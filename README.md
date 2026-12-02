@@ -10,5 +10,6 @@ Pagine autonome, senza dipendenze esterne: funzionano anche offline.
 - Online: <https://manzolo.github.io/piccolo-elettronico/>
 - Tutto in un file: `il-piccolo-elettronico.html`; in PDF: `il-piccolo-elettronico.pdf`
 - Come rifare PDF e file unico, e i controlli: `tools/README.md`
+- Dove siamo e cosa manca: `BACKLOG.md`
 
 Licenza MIT.

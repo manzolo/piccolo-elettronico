@@ -1,0 +1,111 @@
+# Backlog del Piccolo elettronico
+
+Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si aggiorna a ogni sezione chiusa.
+
+## Stato (2026-12-02)
+
+- **Sezione 1, I pezzi di base: fatta e pubblicata.** Sei schede e sei laboratori dei guasti, 81 casi noti nei
+  controlli.
+- **Sezione 2, L'alimentazione: in corso.**
+- Sezioni 3, 4 e 5: da fare, in quest'ordine.
+
+## L'idea
+
+Le schede sono divise **per il posto dove il pezzo sta dentro un apparecchio**, non fra base e avanzato o fra
+analogico e digitale. Si ripara così: prima l'alimentazione, poi chi comanda, poi i segnali. Ogni sezione è un
+catalogo di pezzi e insieme un pezzo del metodo di riparazione.
+
+Ogni sezione ha **una scheda per componente** e **un laboratorio dei guasti per componente**, più un **laboratorio
+di sezione**: un circuito piccolo ma vero, che mette insieme i pezzi della sezione, con i suoi guasti tipici e la
+modalità «indovina il guasto».
+
+## Le sezioni
+
+Legenda: ✅ fatta · 🔶 in corso · ⬜ da fare.
+
+### 1. I pezzi di base ✅
+
+| | Scheda | Laboratorio dei guasti |
+|---|---|---|
+| ✅ | Resistenza: legge di Ohm | partitore: aperta, in corto, valore sbagliato |
+| ✅ | Condensatore: il serbatoio, R·C | aperto, in corto, perdita |
+| ✅ | Bobina: il volano, il colpo all'apertura | aperta, diodo di ricircolo mancante o girato |
+| ✅ | Diodo: il senso unico, 0,7 V | aperto, in corto, girato; prova diodi |
+| ✅ | LED: soglia 2 V, la resistenza in serie | aperto, girato, resistenza troppo piccola |
+| ✅ | Transistor NPN come interruttore: 0,7 V fra base ed emettitore | nove guasti, multimetro su ogni punto |
+
+### 2. L'alimentazione 🔶
+
+Da dove arriva l'energia e chi la protegge. È la parte che si rompe più spesso.
+
+| | Scheda | Cosa deve far vedere | Laboratorio dei guasti |
+|---|---|---|---|
+| ⬜ | Trasformatore | abbassa l'alternata; il rapporto delle spire; primario e secondario separati | primario aperto, secondario aperto, spire in corto (scalda, tensione bassa) |
+| ⬜ | Ponte raddrizzatore | l'alternata diventa onde tutte positive; con il condensatore diventa continua, il picco (12 V efficaci → circa 16 V a vuoto) e il ripple | un diodo aperto (ripple doppio, a 50 Hz), un diodo in corto (fusibile), condensatore secco |
+| ⬜ | Diodo zener | tiene ferma una tensione con la sua resistenza; al contrario del diodo normale | zener aperto (la tensione sale), in corto (0 V), resistenza sbagliata |
+| ⬜ | Regolatore 7805 | entra fra 7 e 30 V, esce 5 V; la caduta minima; il calore = (Vin − 5) × I | regolatore aperto, ingresso troppo basso, uscita in corto, condensatori mancanti (oscilla) |
+| ⬜ | Fusibile | si sacrifica; rapido e ritardato; la domanda vera è *perché* è saltato | fusibile aperto con la causa a valle da trovare |
+| ⬜ | NTC e varistore | l'NTC frena il colpo all'accensione e poi si scalda; il varistore taglia le sovratensioni | NTC aperta, varistore in corto o esploso |
+
+**Laboratorio di sezione**: un alimentatore lineare completo dalla presa ai 5 V (fusibile, trasformatore, ponte,
+elettrolitico, 7805), con il multimetro e l'oscilloscopio virtuali. Guasti: elettrolitico con la ESR alta, diodo
+del ponte aperto, regolatore che scalda, carico in corto. La rete resta disegnata ma non si misura: come al banco,
+le misure si fanno dal secondario in giù.
+
+Al banco va d'accordo con la strada del raddrizzatore e degli elettrolitici (tappa 06, strade B ed E del quaderno).
+
+### 3. Comandare ⬜
+
+Come un segnale piccolo accende una cosa grossa. È il seguito del transistor.
+
+| | Scheda | Laboratorio dei guasti |
+|---|---|---|
+| ⬜ | MOSFET a canale N: comandato a tensione, la soglia, la resistenza da acceso | gate aperto (appeso: si accende da solo), drain‑source in corto, resistenza verso massa sul gate mancante |
+| ⬜ | Transistor PNP: l'NPN capovolto, comanda dal lato del + | come l'NPN, a specchio |
+| ⬜ | Relè: un interruttore mosso da una bobina, col diodo | bobina aperta, contatti bruciati, diodo mancante (il transistor muore) |
+| ⬜ | Fotoaccoppiatore: un LED e un fototransistor chiusi insieme, l'isolamento | LED aperto, uscita in corto |
+| ⬜ | Potenziometro e trimmer: il partitore regolabile | pista interrotta, cursore che gracchia (salti nella lettura) |
+
+**Laboratorio di sezione**: un relè comandato da un transistor (o da un MOSFET), con un carico sul contatto.
+
+### 4. Il tempo e i segnali ⬜
+
+Quello che si vede solo con l'oscilloscopio.
+
+| | Scheda | Laboratorio dei guasti |
+|---|---|---|
+| ⬜ | Timer 555: il lampeggiatore, la frequenza da R e C | condensatore aperto (non oscilla), resistenza sbagliata (frequenza sbagliata) |
+| ⬜ | Amplificatore operazionale: confronta e amplifica, il guadagno dalle resistenze | retroazione aperta (uscita incollata al +), alimentazione mancante |
+| ⬜ | Quarzo: il diapason del circuito digitale | quarzo morto (niente clock), condensatori di carico sbagliati |
+| ⬜ | Buzzer e altoparlante | bobina aperta, cono bloccato |
+
+**Laboratorio di sezione**: il lampeggiatore con il 555 visto con l'oscilloscopio.
+
+### 5. Il digitale ⬜
+
+Zeri e uni, visti da chi ripara.
+
+| | Scheda | Laboratorio dei guasti |
+|---|---|---|
+| ⬜ | Livelli logici: cosa è uno zero e cosa è un uno, 3,3 V e 5 V, l'ingresso appeso | ingresso senza resistenza di pull‑up che legge a caso |
+| ⬜ | Porte logiche: AND, OR, NOT con interruttori e LED | uscita bloccata alta o bassa |
+| ⬜ | Il microcontrollore visto da fuori: alimentazione, clock e reset | le tre misure quando un circuito digitale non parte |
+
+**Laboratorio di sezione**: una scheda che non parte, da diagnosticare con le tre misure.
+
+## Come si fa una sezione
+
+1. **Codex disegna** le schede e i laboratori, un prompt per pagina (`codex exec`, credito a finestre di 5 ore:
+   circa una sezione per finestra). Riusa il risolutore e il multimetro dei laboratori già fatti.
+2. **Claude rivede** la fisica e i testi e corregge. I testi sono semplici, a frasi corte, con le immagini già usate
+   (l'acqua, la diga per il circuito interrotto, il dito che preme l'interruttore del transistor).
+3. **Controlli** (`tools/README.md`): casi noti in `tools/check.js` per ogni pagina nuova; un errore iniettato in una
+   copia, con la copia identica come controprova; `tools/layout.js` a 360 e 412 px in tema chiaro e scuro.
+4. **Indice, PDF e file unico**: `tools/build.js`.
+5. **Commit e push su `main`**: GitHub Pages pubblica da solo. Nessun riferimento personale né percorso di casa
+   nei file.
+6. Il PDF e il file unico arrivano ad Andrea su Telegram; questo backlog si aggiorna (stato in testa, ✅ nelle
+   tabelle).
+
+Se Codex finisce il credito a metà, le pagine che mancano non si rifanno alla meno peggio: si lasciano ⬜ qui, con il
+prompt pronto, e si riprende alla finestra successiva.
