@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Scopri perché un LED ha bisogno della resistenza: cambia tensione e corrente in un circuito interattivo, anche offline.">
+  <title>LED · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+      --warning-bg: #fff0c2;
+      --warning-ink: #795000;
+      --danger-bg: #ffe3df;
+      --danger-ink: #a12520;
+      --led-off: #733b3b;
+      --led-on: #ff3535;
+      --led-burnt: #292526;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+        --warning-bg: #40351b;
+        --warning-ink: #ffda7e;
+        --danger-bg: #442725;
+        --danger-ink: #ffb0a7;
+        --led-off: #794747;
+        --led-on: #ff6767;
+        --led-burnt: #171415;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+  
+    .light-ray { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .led-body { fill: var(--led-off); stroke: var(--wire); stroke-width: 2; }
+    #led-light, #led-halo { fill: var(--led-on); }
+    #led-light { stroke: none; }
+    #led-smoke { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+    .result[data-state="warning"] { background: var(--warning-bg); }
+    .result[data-state="warning"] #big, .result[data-state="warning"] #status { color: var(--warning-ink); }
+    .result[data-state="burnt"] { background: var(--danger-bg); }
+    .result[data-state="burnt"] #big, .result[data-state="burnt"] #status { color: var(--danger-ink); }
+    #status { margin-top: 8px; font-weight: 700; }
+    #explanation, .model-note { margin-top: 8px; font-size: 14px; }
+    .model-note { color: var(--muted); }
+    [hidden] { display: none !important; }
+  </style>
+<style>.lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}.lab-link small{display:block;font-weight:400;opacity:.9}</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>LED</h1>
+        <p>Il LED è un diodo che fa luce: per accendersi vuole più tensione di un diodo normale, circa 2 V se è rosso.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo e il pezzo vero</figcaption>
+        <svg viewBox="0 0 400 220" role="img" aria-labelledby="symbol-title">
+          <title id="symbol-title">LED: simbolo del diodo con due frecce di luce uscenti. Sul pezzo vero il piedino lungo è l’anodo positivo; quello corto e il lato piatto indicano il catodo negativo.</title>
+          <path class="wire" d="M16 70 H62 M102 70 H158"/>
+          <path class="wire primary-symbol" d="M62 50 L97 70 L62 90 Z M102 48 V92"/>
+          <path class="light-ray" d="M89 40 L110 19 M103 20 L110 19 L109 26 M111 51 L132 30 M125 31 L132 30 L131 37"/>
+          <text x="31" y="116" text-anchor="middle">A (+)</text>
+          <text x="137" y="116" text-anchor="middle">K (−)</text>
+          <text x="87" y="150" text-anchor="middle">Le frecce sono luce</text>
+          <path class="wire" d="M262 96 V176 M288 96 V150"/>
+          <path class="led-body" d="M246 88 V58 a28 28 0 0 1 56 0 V88 H298 V96 H246 Z"/>
+          <path class="wire" d="M298 52 V96"/>
+          <path class="light-ray" d="M306 60 H334 V80"/>
+          <text x="338" y="98" text-anchor="middle">lato piatto</text>
+          <text x="262" y="196" text-anchor="middle">A (+)</text>
+          <text x="262" y="214" text-anchor="middle">lungo</text>
+          <text x="318" y="160" text-anchor="middle">K (−)</text>
+          <text x="318" y="178" text-anchor="middle">corto</text>
+        </svg>
+      </figure>
+
+      <section class="experiment" aria-label="Prova il circuito">
+        <h2 class="section-label">Prova: quanta luce, quanta corrente?</h2>
+        <svg class="circuit" viewBox="0 0 360 270" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Pila, resistenza e LED rosso in serie</title>
+          <desc id="circuit-description">Le frecce arancioni seguono la corrente dal più al meno. Il LED brilla di più quando la corrente aumenta. Oltre 30 milliampere diventa nero e compare un filo di fumo.</desc>
+          <defs>
+            <radialGradient id="glow-gradient">
+              <stop offset="0" stop-color="var(--led-on)" stop-opacity="0.65"/>
+              <stop offset="1" stop-color="var(--led-on)" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <path class="wire" d="M40 126 V56 H150 M214 56 H300 V118 M300 162 V220 H40 V146"/>
+          <rect class="wire component" x="150" y="44" width="64" height="24" rx="1"/>
+          <text id="resistor-label" class="value" x="182" y="29" text-anchor="middle">470 Ω</text>
+          <path class="wire" d="M20 126 H60 M29 146 H51"/>
+          <text class="polarity" x="15" y="113">+</text>
+          <text class="polarity" x="15" y="169">−</text>
+          <text x="70" y="143">Pila</text>
+          <text id="battery-label" class="value" x="70" y="165">9 V</text>
+          <circle id="led-halo" cx="300" cy="140" r="44" style="fill: url(#glow-gradient)" opacity="0"/>
+          <path id="led-body" class="led-body" d="M280 118 H320 L300 154 Z"/>
+          <path id="led-light" d="M283 120 H317 L300 150 Z" opacity="0"/>
+          <path class="wire" d="M278 158 H322 M300 158 V162"/>
+          <path class="light-ray" d="M323 129 L341 111 M334 112 L341 111 L340 118 M327 149 L345 131 M338 132 L345 131 L344 138"/>
+          <path id="led-smoke" d="M306 110 C288 100 319 93 305 84 C295 77 310 72 305 66" hidden/>
+          <text x="260" y="111" text-anchor="end">A (+)</text>
+          <text x="260" y="173" text-anchor="end">K (−)</text>
+          <text id="led-state" class="value" x="190" y="196" text-anchor="middle">LED rosso</text>
+          <path id="flow-path" d="M40 124 V56 H300 V220 H40 V148" fill="none" stroke="none"/>
+          <g id="flow-arrows" aria-hidden="true"></g>
+          <text x="180" y="253" text-anchor="middle">Corrente dal + al −</text>
+        </svg>
+
+        <div class="controls">
+          <div class="control">
+            <label for="v">Tensione della pila <output id="voltage-value" for="v">9 V</output></label>
+            <input id="v" type="range" min="0" max="12" step="0.5" value="9" aria-valuetext="9 V">
+            <div class="range-limits" aria-hidden="true"><span>0 V</span><span>12 V</span></div>
+          </div>
+          <div class="control">
+            <label for="r">Resistenza in serie <output id="resistance-value" for="r">470 Ω</output></label>
+            <input id="r" type="range" min="50" max="1000" step="10" value="470" aria-valuetext="470 Ω">
+            <div class="range-limits" aria-hidden="true"><span>50 Ω</span><span>1000 Ω</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="result" class="result" aria-label="Corrente calcolata nel LED" aria-live="polite" aria-atomic="true" data-state="normal">
+        <h2 class="section-label">La corrente nel LED</h2>
+        <output id="big" for="v r" data-amps="0.014893617021276596" data-burnt="0">14,9 mA</output>
+        <p id="zero-note" hidden>(praticamente niente)</p>
+        <p id="calculation">(9 V − 2 V) ÷ 470 Ω = 14,9 mA</p>
+        <p id="explanation">I 2 V se li prende il LED; il resto lo frena la resistenza.</p>
+        <p id="status" hidden></p>
+        <p id="burn-note" class="model-note" hidden>Il conto indica la corrente che lo brucerebbe. Qui basta ridurla per riprovare; al banco il danno resta.</p>
+      </section>
+
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Come una valvola con la molla dura</h2>
+        <p>È una valvola a senso unico, come il diodo, ma con una molla più dura. L’acqua deve spingere fino a 2 V prima che si apra.<br>La resistenza è il tubo stretto che decide quanta acqua passa.</p>
+      </section>
+
+      <a class="lab-link" href="led-faults.html"><span>Guasti col LED<small>Rompi un pezzo, misura col multimetro, trova il colpevole.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>A circuito spento, in <strong>prova diodi</strong>, metti il rosso sull’anodo (piedino lungo) e il nero sul catodo: molti multimetri lo accendono appena e leggono circa 1,6–2&nbsp;V. Se sulla scheda alimentata è spento, misura prima la tensione ai suoi capi: 0 V può indicare che non arriva alimentazione (cerca prima a monte), circa 2 V con LED spento fa sospettare un LED rotto; conferma la prova con un piedino scollegato, a circuito spento.</p>
+      </aside>
+    </main>
+
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="diode.html" rel="prev"><span>Precedente</span>← Diodo</a>
+      <a href="transistor.html" rel="next"><span>Successiva</span>Transistor NPN →</a>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const LED_VF = 2.0;
+      // Modello a tratti del LED rosso: volt, ohm e ampere.
+      window.model = (v, r) => Math.max(0, (v - LED_VF) / r);
+
+      const voltageInput = document.getElementById('v');
+      const resistanceInput = document.getElementById('r');
+      const big = document.getElementById('big');
+      const flowPath = document.getElementById('flow-path');
+      const flowGroup = document.getElementById('flow-arrows');
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const number = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+      const smallVoltage = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const formatOhms = ohms => `${number.format(ohms)} Ω`;
+      const formatVolts = volts => `${volts > 0 && volts < 1 ? smallVoltage.format(volts) : number.format(volts)} V`;
+      const formatCurrent = amps => {
+        if (amps < 0.0000001) return '0 µA';
+        if (amps < 0.001) return `${number.format(amps * 1000000)} µA`;
+        return `${number.format(amps * 1000)} mA`;
+      };
+      const pathLength = flowPath.getTotalLength();
+      const arrows = Array.from({ length: 14 }, () => {
+        const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        arrow.setAttribute('d', 'M-5 -4 L0 0 L-5 4');
+        arrow.setAttribute('class', 'flow-arrow');
+        flowGroup.appendChild(arrow);
+        return arrow;
+      });
+      let speed = 0;
+      let offset = 0;
+      let lastTime = null;
+      let frameId = null;
+
+      function drawArrows() {
+        arrows.forEach((arrow, index) => {
+          const distance = (offset + index * pathLength / arrows.length) % pathLength;
+          const point = flowPath.getPointAtLength(distance);
+          const before = flowPath.getPointAtLength(Math.max(0, distance - 0.5));
+          const after = flowPath.getPointAtLength(Math.min(pathLength, distance + 0.5));
+          const angle = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI;
+          arrow.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${angle})`);
+        });
+      }
+
+      function animate(time) {
+        frameId = null;
+        if (lastTime !== null) offset = (offset + speed * Math.min((time - lastTime) / 1000, 0.05)) % pathLength;
+        lastTime = time;
+        drawArrows();
+        if (speed > 0 && !motionPreference.matches && !document.hidden) frameId = requestAnimationFrame(animate);
+      }
+
+      function syncAnimation() {
+        if (frameId !== null) cancelAnimationFrame(frameId);
+        frameId = null;
+        lastTime = null;
+        drawArrows();
+        if (speed > 0 && !motionPreference.matches && !document.hidden) frameId = requestAnimationFrame(animate);
+      }
+
+      function update() {
+        const volts = Number(voltageInput.value);
+        const ohms = Number(resistanceInput.value);
+        const amps = window.model(volts, ohms);
+        const burnt = amps > 0.03;
+        const warning = !burnt && amps >= 0.02;
+        const voltageText = formatVolts(volts);
+        const resistanceText = formatOhms(ohms);
+        const currentText = formatCurrent(amps);
+        voltageInput.setAttribute('aria-valuetext', voltageText);
+        resistanceInput.setAttribute('aria-valuetext', resistanceText);
+        document.getElementById('voltage-value').textContent = voltageText;
+        document.getElementById('resistance-value').textContent = resistanceText;
+        document.getElementById('battery-label').textContent = voltageText;
+        document.getElementById('resistor-label').textContent = resistanceText;
+        big.dataset.amps = String(amps);
+        big.dataset.burnt = burnt ? '1' : '0';
+        big.textContent = currentText;
+        document.getElementById('zero-note').hidden = amps >= 0.0000001;
+        document.getElementById('calculation').textContent = volts < LED_VF
+          ? 'La pila non arriva alla soglia: il LED resta spento'
+          : `(${voltageText} − ${formatVolts(LED_VF)}) ÷ ${resistanceText} = ${currentText}`;
+        document.getElementById('explanation').hidden = volts < LED_VF;
+        document.getElementById('result').dataset.state = burnt ? 'burnt' : warning ? 'warning' : 'normal';
+        const status = document.getElementById('status');
+        status.hidden = !burnt && !warning;
+        status.textContent = burnt ? 'Troppa corrente: il LED si brucia'
+          : warning ? 'Al limite: i LED comuni vogliono 20 mA o meno' : '';
+        document.getElementById('burn-note').hidden = !burnt;
+
+        // Luce e alone crescono in proporzione alla corrente, fino a 20 mA.
+        const brightness = burnt ? 0 : Math.min(1, amps / 0.02);
+        document.getElementById('led-light').setAttribute('opacity', String(brightness));
+        document.getElementById('led-halo').setAttribute('opacity', String(brightness));
+        document.getElementById('led-body').style.fill = burnt ? 'var(--led-burnt)' : 'var(--led-off)';
+        document.getElementById('led-smoke').toggleAttribute('hidden', !burnt);
+        document.getElementById('led-state').textContent = burnt ? 'LED bruciato' : amps === 0 ? 'LED spento' : 'LED acceso';
+
+        // Come nella scheda resistenza: anche 1 e 20 mA hanno velocità diverse.
+        speed = amps < 0.0000001 ? 0 : Math.min(190, 14 * Math.sqrt(amps * 1000));
+        flowGroup.style.opacity = speed === 0 ? '0' : '1';
+        syncAnimation();
+      }
+
+      voltageInput.addEventListener('input', update);
+      resistanceInput.addEventListener('input', update);
+      motionPreference.addEventListener('change', syncAnimation);
+      document.addEventListener('visibilitychange', syncAnimation);
+      update();
+    })();
+  </script>
+</body>
+</html>

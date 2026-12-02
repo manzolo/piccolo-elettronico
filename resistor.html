@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Scopri come una resistenza frena la corrente. Cambia tensione e resistenza in un circuito interattivo, anche offline.">
+  <title>Resistenza · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+  </style>
+<style>.lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}.lab-link small{display:block;font-weight:400;opacity:.9}</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Resistenza</h1>
+        <p>La resistenza frena la corrente: più è grande, meno corrente passa.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo nello schema</figcaption>
+        <svg viewBox="0 0 400 88" role="img" aria-labelledby="symbol-title">
+          <title id="symbol-title">Rettangolo europeo e zig-zag americano: indicano la stessa resistenza.</title>
+          <path class="wire" d="M14 35 H55 M135 35 H176"/>
+          <rect class="wire primary-symbol" x="55" y="23" width="80" height="24"/>
+          <text x="95" y="77" text-anchor="middle">Europeo · IEC</text>
+          <path class="wire" d="M239 35 H252 L257 27 L267 43 L277 27 L287 43 L297 27 L307 43 L312 35 H326"/>
+          <text x="283" y="77" text-anchor="middle">stesso pezzo</text>
+        </svg>
+      </figure>
+
+      <section class="experiment" aria-label="Prova il circuito">
+        <h2 class="section-label">Prova: cambia spinta e ostacolo</h2>
+        <svg class="circuit" viewBox="0 0 360 270" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Una pila e una resistenza in un circuito chiuso</title>
+          <desc id="circuit-description">Le frecce arancioni seguono la corrente convenzionale, dal più al meno. Più corrente passa, più corrono. Il tubo d’acqua accanto alla resistenza si stringe quando la resistenza aumenta.</desc>
+          <path class="wire" d="M40 126 V56 H160 M224 56 H318 V220 H40 V146"/>
+          <rect class="wire component" x="160" y="44" width="64" height="24" rx="1"/>
+          <text id="resistor-label" class="value" x="192" y="29" text-anchor="middle">470 Ω</text>
+          <path class="wire" d="M20 126 H60 M29 146 H51"/>
+          <text class="polarity" x="15" y="113">+</text>
+          <text class="polarity" x="15" y="169">−</text>
+          <text x="70" y="143">Pila</text>
+          <text id="battery-label" class="value" x="70" y="165">9 V</text>
+          <text x="219" y="108" text-anchor="middle">Tubo d’acqua</text>
+          <path id="water-pipe" class="pipe" d="M154 128 H174 C194 128 194 140 210 140 H228 C244 140 244 128 264 128 H284 V168 H264 C244 168 244 156 228 156 H210 C194 156 194 168 174 168 H154 Z"/>
+          <path d="M166 148 H186 M178 143 L186 148 L178 153" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="219" y="192" text-anchor="middle">Più R, più stretto</text>
+          <path id="flow-path" d="M40 124 V56 H318 V220 H40 V148" fill="none" stroke="none"/>
+          <g id="flow-arrows" aria-hidden="true"></g>
+          <text x="180" y="253" text-anchor="middle">Corrente dal + al −</text>
+        </svg>
+
+        <div class="controls">
+          <div class="control">
+            <label for="v">Tensione della pila <output id="voltage-value" for="v">9 V</output></label>
+            <input id="v" type="range" min="0" max="12" step="0.5" value="9" aria-valuetext="9 V">
+            <div class="range-limits" aria-hidden="true"><span>0 V</span><span>12 V</span></div>
+          </div>
+          <div class="control">
+            <label for="r">Resistenza <output id="resistance-value" for="r">470 Ω</output></label>
+            <input id="r" type="range" min="0" max="100" step="any" value="55.736595264524" data-ohms="470" aria-valuetext="470 Ω" aria-describedby="resistance-scale">
+            <div class="range-limits"><span>10 Ω</span><span id="resistance-scale">Scala log · E12</span><span>10 kΩ</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Corrente calcolata" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">La corrente che passa</h2>
+        <output id="big" for="v r" data-amps="0.019148936170212766">19,1 mA</output>
+        <p id="zero-note" hidden>(praticamente niente)</p>
+        <p id="calculation">9 V ÷ 470 Ω = 19,1 mA</p>
+      </section>
+
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Come l’acqua in un tubo</h2>
+        <p>La tensione è la spinta dell’acqua. La corrente è quanta acqua passa. La resistenza è un tubo stretto.<br>Tubo più stretto, meno acqua. Più spinta, più acqua.</p>
+      </section>
+
+      <a class="lab-link" href="resistor-faults.html"><span>Guasti con le resistenze<small>Rompi un pezzo, misura col multimetro, trova il colpevole.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Misura la resistenza col multimetro <strong>a circuito spento</strong>, meglio con un piedino staccato: gli altri pezzi collegati falsano la lettura. Se leggi molto più del valore dei colori, o infinito («OL»), è interrotta; se è annerita, cerca anche perché ha scaldato.</p>
+      </aside>
+    </main>
+
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="transistor.html" rel="prev"><span>Precedente · fine del giro</span>← Transistor NPN</a>
+      <a href="capacitor.html" rel="next"><span>Successiva</span>Condensatore →</a>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // Modello puro: tensione in volt, resistenza in ohm, corrente in ampere.
+      window.model = (v, r) => v / r;
+
+      const voltageInput = document.getElementById('v');
+      const resistanceInput = document.getElementById('r');
+      const big = document.getElementById('big');
+      const pipe = document.getElementById('water-pipe');
+      const flowPath = document.getElementById('flow-path');
+      const flowGroup = document.getElementById('flow-arrows');
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const number = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+      const smallVoltage = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const e12Base = [10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82];
+      const e12Values = [1, 10, 100].flatMap(decade => e12Base.map(value => value * decade)).concat(10000);
+      const positionFor = ohms => Math.log10(ohms / 10) / 3 * 100;
+      const ohmsFor = position => {
+        const target = 10 * Math.pow(1000, position / 100);
+        // Distanza logaritmica: gli scatti rispettano la scala del cursore.
+        return e12Values.reduce((nearest, value) =>
+          Math.abs(Math.log(value / target)) < Math.abs(Math.log(nearest / target)) ? value : nearest);
+      };
+      const formatOhms = ohms => ohms >= 1000 ? `${number.format(ohms / 1000)} kΩ` : `${number.format(ohms)} Ω`;
+      const formatVolts = volts => `${volts > 0 && volts < 1 ? smallVoltage.format(volts) : number.format(volts)} V`;
+      const formatCurrent = amps => {
+        if (amps < 0.0000001) return '0 µA';
+        if (amps < 0.001) return `${number.format(amps * 1000000)} µA`;
+        return `${number.format(amps * 1000)} mA`;
+      };
+
+      const pathLength = flowPath.getTotalLength();
+      const arrows = Array.from({ length: 14 }, () => {
+        const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        arrow.setAttribute('d', 'M-5 -4 L0 0 L-5 4');
+        arrow.setAttribute('class', 'flow-arrow');
+        flowGroup.appendChild(arrow);
+        return arrow;
+      });
+      let speed = 0;
+      let offset = 0;
+      let lastTime = null;
+      let frameId = null;
+
+      function drawArrows() {
+        arrows.forEach((arrow, index) => {
+          const distance = (offset + index * pathLength / arrows.length) % pathLength;
+          const point = flowPath.getPointAtLength(distance);
+          const before = flowPath.getPointAtLength(Math.max(0, distance - 0.5));
+          const after = flowPath.getPointAtLength(Math.min(pathLength, distance + 0.5));
+          const angle = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI;
+          arrow.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${angle})`);
+        });
+      }
+
+      function animate(time) {
+        frameId = null;
+        if (lastTime !== null) offset = (offset + speed * Math.min((time - lastTime) / 1000, 0.05)) % pathLength;
+        lastTime = time;
+        drawArrows();
+        if (speed > 0 && !motionPreference.matches && !document.hidden) frameId = requestAnimationFrame(animate);
+      }
+
+      function syncAnimation() {
+        if (frameId !== null) cancelAnimationFrame(frameId);
+        frameId = null;
+        lastTime = null;
+        drawArrows();
+        if (speed > 0 && !motionPreference.matches && !document.hidden) frameId = requestAnimationFrame(animate);
+      }
+
+      function update() {
+        const volts = Number(voltageInput.value);
+        const ohms = ohmsFor(Number(resistanceInput.value));
+        const amps = window.model(volts, ohms);
+        const voltageText = formatVolts(volts);
+        const resistanceText = formatOhms(ohms);
+        const currentText = formatCurrent(amps);
+        resistanceInput.dataset.ohms = String(ohms);
+        voltageInput.setAttribute('aria-valuetext', voltageText);
+        resistanceInput.setAttribute('aria-valuetext', resistanceText);
+        document.getElementById('voltage-value').textContent = voltageText;
+        document.getElementById('resistance-value').textContent = resistanceText;
+        document.getElementById('battery-label').textContent = voltageText;
+        document.getElementById('resistor-label').textContent = resistanceText;
+        big.dataset.amps = String(amps);
+        big.textContent = currentText;
+        document.getElementById('zero-note').hidden = amps >= 0.0000001;
+        document.getElementById('calculation').textContent = `${voltageText} ÷ ${resistanceText} = ${currentText}`;
+
+        // La gola passa da 36 a 5 unità SVG, seguendo il logaritmo di R.
+        const halfWidth = 18 - 15.5 * positionFor(ohms) / 100;
+        const top = 148 - halfWidth;
+        const bottom = 148 + halfWidth;
+        pipe.setAttribute('d', `M154 128 H174 C194 128 194 ${top} 210 ${top} H228 C244 ${top} 244 128 264 128 H284 V168 H264 C244 168 244 ${bottom} 228 ${bottom} H210 C194 ${bottom} 194 168 174 168 H154 Z`);
+
+        // Radice della corrente: anche 1 mA e 20 mA sono visibilmente diversi.
+        speed = amps < 0.0000001 ? 0 : Math.min(190, 14 * Math.sqrt(amps * 1000));
+        flowGroup.style.opacity = speed === 0 ? '0' : '1';
+        syncAnimation();
+      }
+
+      window.setOhms = n => {
+        if (!e12Values.includes(n)) throw new RangeError('Scegli un valore E12 fra 10 Ω e 10 kΩ.');
+        resistanceInput.value = String(positionFor(n));
+        update();
+      };
+
+      voltageInput.addEventListener('input', update);
+      resistanceInput.addEventListener('input', update);
+      motionPreference.addEventListener('change', syncAnimation);
+      document.addEventListener('visibilitychange', syncAnimation);
+      window.setOhms(470);
+    })();
+  </script>
+</body>
+</html>

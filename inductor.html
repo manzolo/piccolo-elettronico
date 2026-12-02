@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Scopri perché una bobina genera un colpo di tensione e come il diodo la protegge. Circuito e grafici interattivi, anche offline.">
+  <title>Bobina · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+
+    :root { --danger: #b52e28; }
+    @media (prefers-color-scheme: dark) { :root { --danger: #ff9186; } }
+    [hidden] { display: none !important; }
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .subtitle { display: block; margin: -2px 0 12px; color: var(--muted); font-size: 16px; }
+    .symbol-note, .hint { color: var(--muted); font-size: 14px; }
+    .symbol-note { margin-top: 6px; }
+    .switch-button { width: 100%; min-height: 52px; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--accent); color: var(--surface); font-weight: 700; cursor: pointer; }
+    .diode-control { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 8px 0 14px; cursor: pointer; }
+    .diode-control input { flex: 0 0 28px; width: 28px; height: 28px; margin: 0; accent-color: var(--accent); }
+    .experiment-note { padding: 0 18px 16px; }
+    #state-note { min-height: 3.1em; margin-bottom: 6px; }
+    .charts { padding: 0 4px 8px; border-top: 1px solid var(--line); }
+    .charts .section-label { margin: 16px 14px 0; }
+    .chart-grid { fill: none; stroke: var(--line); stroke-width: 1; }
+    .chart-current { fill: none; stroke: var(--current); stroke-width: 2.5; stroke-linejoin: round; }
+    .chart-voltage { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+    .chart-title { fill: var(--ink); font-weight: 650; }
+    .chart-axis { font-size: 12px; }
+    .chart-spike { fill: none; stroke: var(--danger); stroke-width: 3; stroke-linejoin: round; }
+    .chart-spike-label { fill: var(--danger); font-size: 16px; font-weight: 750; }
+    .spark { fill: var(--current-soft); stroke: var(--danger); stroke-width: 2; stroke-linejoin: round; }
+    .result-secondary { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+    #spike { display: block; color: var(--accent); font-size: 44px; font-weight: 750; line-height: 1.25; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+    #spike.danger { color: var(--danger); }
+    #spike-note { margin-top: 6px; color: var(--muted); font-size: 14px; }
+  </style>
+<style>.lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}.lab-link small{display:block;font-weight:400;opacity:.9}</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Bobina</h1>
+        <small class="subtitle">induttore</small>
+        <p>La bobina non vuole che la corrente cambi: la fa salire piano e, se la interrompi di colpo, si ribella con un colpo di tensione.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo nello schema</figcaption>
+        <svg viewBox="0 0 400 88" role="img" aria-labelledby="symbol-title">
+          <title id="symbol-title">Una serie di spire indica la bobina. Due linee parallele accanto alle spire indicano il nucleo.</title>
+          <path class="wire" d="M18 42 H45 c0 -24 24 -24 24 0 c0 -24 24 -24 24 0 c0 -24 24 -24 24 0 c0 -24 24 -24 24 0 H172"/>
+          <path class="wire" d="M222 42 H249 c0 -24 24 -24 24 0 c0 -24 24 -24 24 0 c0 -24 24 -24 24 0 c0 -24 24 -24 24 0 H376 M249 13 H345 M249 7 H345"/>
+          <text x="95" y="78" text-anchor="middle">Bobina</text>
+          <text x="297" y="78" text-anchor="middle">Con nucleo</text>
+        </svg>
+        <p class="symbol-note">La trovi nei relè, nei motori, negli alimentatori.</p>
+      </figure>
+
+      <section class="experiment" aria-label="Prova il circuito">
+        <h2 class="section-label">Prova: apri e chiudi il circuito</h2>
+        <svg class="circuit" viewBox="0 0 360 310" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Pila, interruttore e bobina con diodo di protezione opzionale</title>
+          <desc id="circuit-description">La pila è da 12 volt. La resistenza totale della bobina è 100 ohm. Le frecce vanno dal più al meno. Con il diodo, all’apertura girano ancora nella bobina, scendendo nelle spire e risalendo nel diodo. Il catodo, segnato dalla barretta, è verso il più.</desc>
+          <path class="wire" d="M36 143 V58 H90 M140 58 H285 V97 M285 177 V204 M285 238 V268 H36 V167"/>
+          <path id="switch-arm" class="wire" d="M90 58 L132 32"/>
+          <circle class="wire component" cx="90" cy="58" r="3"/>
+          <circle class="wire component" cx="140" cy="58" r="3"/>
+          <text id="switch-label" x="112" y="88" text-anchor="middle">Aperto</text>
+          <path class="wire" d="M16 143 H56 M25 167 H47"/>
+          <text class="polarity" x="12" y="129">+</text>
+          <text class="polarity" x="12" y="190">−</text>
+          <text x="64" y="145">Pila</text>
+          <text class="value" x="64" y="168">12 V</text>
+          <path class="wire" d="M285 97 c-24 0 -24 20 0 20 c-24 0 -24 20 0 20 c-24 0 -24 20 0 20 c-24 0 -24 20 0 20"/>
+          <text x="285" y="23" text-anchor="middle">Bobina</text>
+          <text id="coil-label" class="value" x="285" y="45" text-anchor="middle">100 mH</text>
+          <rect class="wire component" x="274" y="204" width="22" height="34" rx="1"/>
+          <text class="value" x="261" y="226" text-anchor="end">100 Ω</text>
+          <g id="diode-branch" hidden>
+            <path class="wire" d="M285 83 H183 V150 M183 172 V254 H285"/>
+            <path class="wire component" d="M171 172 L183 150 L195 172 Z M170 150 H196"/>
+            <circle cx="285" cy="83" r="3" fill="var(--wire)"/>
+            <circle cx="285" cy="254" r="3" fill="var(--wire)"/>
+            <text x="169" y="120" text-anchor="end">Catodo (+)</text>
+            <text x="166" y="196" text-anchor="end">Diodo</text>
+          </g>
+          <path id="flow-path" d="M36 141 V58 H285 V268 H36 V169" fill="none" stroke="none"/>
+          <path id="loop-path" d="M285 83 V254 H183 V83 Z" fill="none" stroke="none"/>
+          <g id="flow-arrows" aria-hidden="true"></g>
+          <g id="loop-arrows" aria-hidden="true"></g>
+          <path id="spark" class="spark" d="M119 34 L107 53 L119 51 L110 76 L135 48 L122 51 L131 34 Z" hidden/>
+          <text id="flow-label" x="180" y="297" text-anchor="middle">Chiudi per far partire la corrente</text>
+        </svg>
+
+        <div class="controls">
+          <button id="sw" class="switch-button" type="button" aria-pressed="false">Chiudi l’interruttore</button>
+          <label class="diode-control" for="diode"><input id="diode" type="checkbox">Diodo di protezione</label>
+          <div class="control">
+            <label for="l">Induttanza <output id="inductance-value" for="l">100 mH</output></label>
+            <input id="l" type="range" min="0" max="100" step="any" value="50" data-henries="0.1" aria-valuetext="100 mH" aria-describedby="inductance-scale">
+            <div class="range-limits"><span>10 mH</span><span id="inductance-scale">Scala log · fino a 1 H</span><span>1 H</span></div>
+          </div>
+        </div>
+        <div class="experiment-note">
+          <p id="state-note" role="status">Prima prova senza diodo. Chiudi, lascia salire la corrente, poi apri.</p>
+          <p class="hint"><strong>Al rallentatore</strong> · <span id="real-time">0 ms dalla chiusura</span>.</p>
+          <p class="hint" id="time-scale">3 s sullo schermo sono 5 ms reali. Più induttanza, più tempo vero.</p>
+          <p class="hint">100 Ω in tutto: il rettangolo rappresenta la resistenza del filo della bobina.</p>
+          <p class="hint">Il catodo del diodo va verso il +. A interruttore chiuso il diodo è al contrario e non conduce; all’apertura offre una via di ritorno.</p>
+        </div>
+
+        <div class="charts">
+          <h3 class="section-label">Le due tracce, dal vivo</h3>
+          <svg viewBox="0 0 360 326" role="img" aria-labelledby="chart-title chart-description">
+            <title id="chart-title">Corrente e tensione nella bobina nel tempo</title>
+            <desc id="chart-description">La corrente sale alla chiusura. All’apertura crolla senza diodo, oppure cala lentamente col diodo. La tensione sulle spire cambia segno all’apertura: il picco senza diodo esce dalla scala. Il grafico scorre con la prova.</desc>
+            <defs>
+              <clipPath id="current-clip"><rect x="46" y="30" width="292" height="80"/></clipPath>
+              <clipPath id="voltage-clip"><rect x="46" y="176" width="292" height="80"/></clipPath>
+            </defs>
+            <text class="chart-title" x="46" y="21">Corrente nella bobina</text>
+            <path class="chart-grid" d="M46 34 H338 M46 72 H338 M46 110 H338 M46 34 V110"/>
+            <text class="chart-axis" x="40" y="38" text-anchor="end">120</text>
+            <text class="chart-axis" x="40" y="76" text-anchor="end">60</text>
+            <text class="chart-axis" x="40" y="113" text-anchor="end">0</text>
+            <text class="chart-axis" x="6" y="21">mA</text>
+            <path id="current-trace" class="chart-current" clip-path="url(#current-clip)" d="M46 110"/>
+            <circle id="current-dot" cx="46" cy="110" r="3" fill="var(--current)"/>
+            <text class="chart-title" x="46" y="153">Tensione sulle spire</text>
+            <path class="chart-grid" d="M46 178 H338 M46 216 H338 M46 254 H338 M46 178 V254"/>
+            <text class="chart-axis" x="40" y="182" text-anchor="end">+12</text>
+            <text class="chart-axis" x="40" y="220" text-anchor="end">0</text>
+            <text class="chart-axis" x="40" y="258" text-anchor="end">−12</text>
+            <text class="chart-axis" x="12" y="153">V</text>
+            <path id="voltage-trace" class="chart-voltage" clip-path="url(#voltage-clip)" d="M46 216"/>
+            <g id="spike-marker" hidden>
+              <path id="spike-line" class="chart-spike" d="M46 216 V282 l-4 -7 m4 7 l4 -7"/>
+              <text id="spike-label" class="chart-spike-label" x="54" y="296">1200 V!</text>
+            </g>
+            <text id="clamp-label" x="190" y="241" hidden>ai capi: −0,7 V (diodo)</text>
+            <text id="chart-start" class="chart-axis" x="46" y="319">0 ms</text>
+            <text class="chart-axis" x="192" y="319" text-anchor="middle">tempo vero →</text>
+            <text id="chart-end" class="chart-axis" x="338" y="319" text-anchor="end">20 ms</text>
+          </svg>
+          <p class="hint" style="padding: 0 14px 8px">Sotto lo zero, la bobina restituisce energia. Il picco è indicativo: dipende anche dai contatti.</p>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Corrente e ultimo colpo di tensione">
+        <h2 class="section-label">La corrente nella bobina adesso</h2>
+        <output id="big" for="l sw diode" data-amps="0" data-closed="0" data-diode="0">0 µA</output>
+        <p id="zero-note">(praticamente niente)</p>
+        <p id="calculation">A regime: 12 V ÷ 100 Ω = 120 mA.</p>
+        <div class="result-secondary" aria-live="polite" aria-atomic="true">
+          <h2 id="spike-heading" class="section-label">Colpo all’ultima apertura</h2>
+          <output id="spike" data-volts="0">— V</output>
+          <p id="spike-note">Apri mentre passa corrente per vedere il colpo.</p>
+        </div>
+      </section>
+
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Come una ruota d’acqua pesante</h2>
+        <p>Nel tubo gira una ruota pesante, come un volano: ci vuole tempo per avviarla.<br>Se chiudi il tubo di colpo, l’acqua sbatte: è il colpo d’ariete.<br>Il diodo è un tubo di ritorno: l’acqua gira in tondo finché la ruota si ferma da sola.</p>
+      </section>
+
+      <a class="lab-link" href="inductor-faults.html"><span>Guasti con la bobina<small>Rompi un pezzo, misura col multimetro, trova il colpevole.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Il diodo messo al contrario sulla bobina di un relè o su un motore protegge il transistor che la comanda: se manca o è rotto (aperto), a ogni apertura il colpo di tensione può bruciare il transistor. Se trovi un transistor bruciato vicino a un relè, prima di cambiarlo controlla il diodo in <strong>prova diodi, a circuito spento e con un piedino staccato</strong>: un diodo al silicio sano conduce in un solo verso (circa 0,5–0,8 V), «OL» nei due versi significa aperto; altrimenti rischi di bruciare anche il transistor nuovo.</p>
+      </aside>
+    </main>
+
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="capacitor.html" rel="prev"><span>Precedente</span>← Condensatore</a>
+      <a href="diode.html" rel="next"><span>Successiva</span>Diodo →</a>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // Secondi, henry, ampere. Il picco è il valore assoluto in volt.
+      window.model = (t, l) => 0.12 * (1 - Math.exp(-t * 100 / l));
+      window.spike = (i, diode) => diode ? 0.7 : i * 10000;
+
+      const get = id => document.getElementById(id);
+      const setHidden = (id, hidden) => get(id).toggleAttribute('hidden', hidden);
+      const inductanceInput = get('l');
+      const diodeInput = get('diode');
+      const switchButton = get('sw');
+      const big = get('big');
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const number = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+      const smallVoltage = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const values = [0.01, 0.022, 0.047, 0.1, 0.22, 0.47, 1];
+      const positionFor = henries => Math.log10(henries / 0.01) / 2 * 100;
+      const henriesFor = position => {
+        const target = 0.01 * Math.pow(100, position / 100);
+        return values.reduce((nearest, value) =>
+          Math.abs(Math.log(value / target)) < Math.abs(Math.log(nearest / target)) ? value : nearest);
+      };
+      const formatHenries = value => value === 1 ? '1 H' : `${number.format(value * 1000)} mH`;
+      const formatCurrent = amps => amps < 0.0000001 ? '0 µA' :
+        amps < 0.001 ? `${number.format(amps * 1000000)} µA` : `${number.format(amps * 1000)} mA`;
+      const formatVolts = volts => `${volts > 0 && volts < 1 ? smallVoltage.format(volts) : number.format(volts)} V`;
+
+      let henries = 0.1;
+      let closed = false;
+      let mode = 'idle';
+      let amps = 0;
+      let initialAmps = 0;
+      let phaseStart = 0;
+      let elapsed = 0;
+      let phaseTime = 0;
+      let phaseOrigin = 'dall’apertura';
+      let volts = 0;
+      let lastTime = null;
+      let frameId = null;
+      let lastSample = 0;
+      let lastSpike = null;
+      let sparkUntil = 0;
+      let samples = [{ time: 0, amps: 0, volts: 0 }];
+      // Una costante di tempo dura 0,6 s sullo schermo, cinque durano 3 s.
+      const secondsPerTau = 0.6;
+      const chartWindow = 12;
+
+      function makeFlow(pathId, groupId, count) {
+        const path = get(pathId);
+        const group = get(groupId);
+        const length = path.getTotalLength();
+        const arrows = Array.from({ length: count }, () => {
+          const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          arrow.setAttribute('d', 'M-5 -4 L0 0 L-5 4');
+          arrow.setAttribute('class', 'flow-arrow');
+          group.appendChild(arrow);
+          return arrow;
+        });
+        return { path, group, length, arrows, offset: 0 };
+      }
+      const mainFlow = makeFlow('flow-path', 'flow-arrows', 14);
+      const loopFlow = makeFlow('loop-path', 'loop-arrows', 10);
+
+      function drawFlow(flow, active, delta) {
+        const speed = amps < 0.0000001 ? 0 : Math.min(190, 14 * Math.sqrt(amps * 1000));
+        flow.group.style.opacity = active && speed > 0 ? '1' : '0';
+        if (active && !motionPreference.matches) flow.offset = (flow.offset + speed * delta) % flow.length;
+        flow.arrows.forEach((arrow, index) => {
+          const distance = (flow.offset + index * flow.length / flow.arrows.length) % flow.length;
+          const point = flow.path.getPointAtLength(distance);
+          const before = flow.path.getPointAtLength(Math.max(0, distance - 0.5));
+          const after = flow.path.getPointAtLength(Math.min(flow.length, distance + 0.5));
+          const angle = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI;
+          arrow.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${angle})`);
+        });
+      }
+
+      function calculate() {
+        phaseTime = Math.max(0, elapsed - phaseStart) / secondsPerTau * henries / 100;
+        if (closed) {
+          // Resta continua anche se richiudi durante il ricircolo.
+          amps = initialAmps * Math.exp(-phaseTime * 100 / henries) + window.model(phaseTime, henries);
+          volts = 12 - amps * 100;
+        } else if (mode === 'decay') {
+          amps = initialAmps * Math.exp(-phaseTime * 100 / henries);
+          // Ai capi della bobina (morsetti) c'è il diodo: −0,7 V. Sulle spire, cioè senza la sua
+          // resistenza interna, la tensione è −(0,7 V + corrente × 100 Ω): parte da circa −12,7 V e cala.
+          volts = amps >= 0.0000001 ? -(0.7 + amps * 100) : 0;
+        } else {
+          amps = 0;
+          volts = 0;
+        }
+      }
+
+      function recordSample() {
+        samples.push({ time: elapsed, amps, volts });
+        lastSample = elapsed;
+        const start = Math.max(0, elapsed - chartWindow);
+        while (samples.length > 2 && samples[1].time < start) samples.shift();
+      }
+
+      function drawChart() {
+        const start = Math.max(0, elapsed - chartWindow);
+        const x = time => 46 + (time - start) / chartWindow * 292;
+        const currentY = current => 110 - current / 0.12 * 76;
+        const voltageY = voltage => 216 - voltage / 12 * 38;
+        const points = samples.concat({ time: elapsed, amps, volts });
+        const pathFor = ordinate => points.map((point, index) =>
+          `${index ? 'L' : 'M'}${x(point.time).toFixed(2)} ${ordinate(point).toFixed(2)}`).join(' ');
+        get('current-trace').setAttribute('d', pathFor(point => currentY(point.amps)));
+        get('voltage-trace').setAttribute('d', pathFor(point => voltageY(point.volts)));
+        get('current-dot').setAttribute('cx', x(elapsed));
+        get('current-dot').setAttribute('cy', currentY(amps));
+        const msPerScreenSecond = henries / 100 / secondsPerTau * 1000;
+        get('chart-start').textContent = `${number.format(start * msPerScreenSecond)} ms`;
+        get('chart-end').textContent = `${number.format((start + chartWindow) * msPerScreenSecond)} ms`;
+        const visibleSpike = lastSpike && lastSpike.time >= start;
+        setHidden('spike-marker', !visibleSpike || lastSpike.diode || lastSpike.volts <= 12);
+        setHidden('clamp-label', !visibleSpike || !lastSpike.diode);
+        if (visibleSpike) {
+          const markerX = x(lastSpike.time);
+          get('spike-line').setAttribute('d', `M${markerX} 216 V282 l-4 -7 m4 7 l4 -7`);
+          get('spike-label').setAttribute('x', Math.max(50, Math.min(246, markerX - 30)));
+          get('spike-label').textContent = `circa ${Math.round(lastSpike.volts / 10) * 10} V!`;
+          get('clamp-label').textContent = 'ai capi: −0,7 V (diodo)';
+        }
+      }
+
+      function render(delta = 0) {
+        big.dataset.amps = String(amps);
+        big.dataset.closed = closed ? '1' : '0';
+        big.dataset.diode = diodeInput.checked ? '1' : '0';
+        big.textContent = formatCurrent(amps);
+        get('zero-note').hidden = amps >= 0.0000001;
+        get('real-time').textContent = `${number.format(phaseTime * 1000)} ms ${phaseOrigin}`;
+        setHidden('spark', !(lastSpike && !lastSpike.diode && lastSpike.volts > 12 && !closed && elapsed < sparkUntil));
+        drawFlow(mainFlow, closed, delta);
+        drawFlow(loopFlow, mode === 'decay' && !closed, delta);
+        drawChart();
+      }
+
+      function animate(time) {
+        frameId = null;
+        // Il tempo della prova si ferma quando la pagina è nascosta.
+        const delta = lastTime === null ? 0 : Math.max(0, (time - lastTime) / 1000);
+        lastTime = time;
+        if (mode !== 'idle') elapsed += delta;
+        calculate();
+        if (elapsed - lastSample >= 0.04) recordSample();
+        render(Math.min(delta, 0.05));
+        // A corrente estinta congela la traccia per poterla leggere.
+        if (!closed && (mode === 'cut' || amps < 0.0000001) && elapsed >= sparkUntil) {
+          mode = 'idle';
+          lastTime = null;
+        } else if (mode !== 'idle' && !document.hidden) {
+          frameId = requestAnimationFrame(animate);
+        }
+      }
+
+      function syncAnimation() {
+        if (frameId !== null) cancelAnimationFrame(frameId);
+        frameId = null;
+        lastTime = null;
+        render();
+        if (mode !== 'idle' && !document.hidden) frameId = requestAnimationFrame(animate);
+      }
+
+      function showSpike(diode, removed = false) {
+        const peak = window.spike(amps, diode);
+        lastSpike = { time: elapsed, volts: peak, diode };
+        get('spike').dataset.volts = String(peak);
+        get('spike').textContent = peak > 100 ? `circa ${Math.round(peak / 10) * 10} V` : formatVolts(peak);
+        get('spike').classList.toggle('danger', !diode && peak > 12);
+        get('spike-heading').textContent = removed ? 'Colpo togliendo il diodo' : 'Colpo all’ultima apertura';
+        get('spike-note').textContent = diode
+          ? 'Il diodo tiene i capi della bobina a 0,7 V: niente colpo. La corrente continua a girare nel diodo e cala.'
+          : peak > 12 ? 'La bobina forza il passaggio fra i contatti: scintilla! Il transistor rischia di rompersi.'
+          : 'Con poca corrente immagazzinata, anche il colpo è piccolo.';
+        sparkUntil = elapsed + (diode ? 0 : 1.2);
+        if (!diode) samples.push({ time: elapsed, amps: 0, volts: -peak });
+      }
+
+      switchButton.addEventListener('click', () => {
+        calculate();
+        recordSample();
+        initialAmps = amps;
+        phaseStart = elapsed;
+        closed = !closed;
+        phaseOrigin = closed ? 'dalla chiusura' : 'dall’apertura';
+        if (closed) {
+          mode = 'rise';
+          get('state-note').textContent = 'La corrente prende velocità. Aspetta qualche secondo, poi apri.';
+        } else {
+          showSpike(diodeInput.checked);
+          mode = diodeInput.checked ? 'decay' : 'cut';
+          get('state-note').textContent = diodeInput.checked
+            ? 'La pila è scollegata. La corrente gira ancora nella bobina e nel diodo, poi si spegne.'
+            : 'Corrente interrotta di colpo. Ora attiva il diodo e ripeti la prova.';
+        }
+        switchButton.textContent = closed ? 'Apri l’interruttore' : 'Chiudi l’interruttore';
+        switchButton.setAttribute('aria-pressed', String(closed));
+        get('switch-arm').setAttribute('d', closed ? 'M90 58 H140' : 'M90 58 L132 32');
+        get('switch-label').textContent = closed ? 'Chiuso' : 'Aperto';
+        get('flow-label').textContent = closed ? 'Corrente dal + al −' : diodeInput.checked ? 'Ricircolo: bobina → diodo → bobina' : 'Senza ritorno, la corrente si interrompe';
+        calculate();
+        recordSample();
+        syncAnimation();
+      });
+
+      diodeInput.addEventListener('input', () => {
+        calculate();
+        if (!closed && mode === 'decay' && !diodeInput.checked) {
+          recordSample();
+          showSpike(false, true);
+          initialAmps = amps;
+          phaseStart = elapsed;
+          phaseOrigin = 'dalla rimozione del diodo';
+          mode = 'cut';
+          get('state-note').textContent = 'Hai tolto il diodo mentre passava corrente: anche così interrompi il ritorno e provochi un colpo.';
+          get('flow-label').textContent = 'Ricircolo interrotto';
+          calculate();
+          recordSample();
+        }
+        setHidden('diode-branch', !diodeInput.checked);
+        syncAnimation();
+      });
+
+      function updateInductance() {
+        const next = henriesFor(Number(inductanceInput.value));
+        if (next !== henries) {
+          // Nuova scala dei tempi: mantieni lo stato e la corrente, riparti con le tracce.
+          initialAmps = amps;
+          henries = next;
+          elapsed = 0;
+          phaseStart = 0;
+          phaseOrigin = 'dal cambio di induttanza';
+          lastSample = 0;
+          sparkUntil = 0;
+          samples = [];
+          if (lastSpike) lastSpike.time = -Infinity;
+        }
+        inductanceInput.dataset.henries = String(henries);
+        const label = formatHenries(henries);
+        inductanceInput.setAttribute('aria-valuetext', label);
+        get('inductance-value').textContent = label;
+        get('coil-label').textContent = label;
+        get('time-scale').textContent = `3 s sullo schermo sono ${number.format(henries * 50)} ms reali. Cambiando induttanza ripartono le tracce.`;
+        calculate();
+        recordSample();
+        syncAnimation();
+      }
+
+      window.setHenries = value => {
+        if (!values.includes(value)) throw new RangeError('Scegli 10, 22, 47, 100, 220, 470 mH oppure 1 H.');
+        inductanceInput.value = String(positionFor(value));
+        updateInductance();
+      };
+      inductanceInput.addEventListener('input', updateInductance);
+      motionPreference.addEventListener('change', syncAnimation);
+      document.addEventListener('visibilitychange', syncAnimation);
+      window.setHenries(0.1);
+    })();
+  </script>
+</body>
+</html>

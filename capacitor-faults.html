@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Un laboratorio offline: rompi un pezzo, misura con il multimetro e trova il guasto nel circuito con condensatore.">
+  <title>Guasti col condensatore · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+      /* Estensioni del laboratorio; i componenti comuni sono quelli di Resistenza. */
+    :root { --probe-red: #b52e30; --probe-black: #253743; }
+    @media (prefers-color-scheme: dark) {
+      :root { --probe-red: #ff8587; --probe-black: #cad7e2; }
+    }
+    [hidden] { display: none !important; }
+    button, select { font: inherit; color: var(--ink); }
+    button, select { min-height: 44px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+    button { padding: 8px 12px; cursor: pointer; touch-action: manipulation; }
+    button:hover { border-color: var(--accent); }
+    button:focus-visible, select:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    select { display: block; width: 100%; min-width: 0; padding: 10px 28px 10px 8px; font-size: 14px; }
+    .bench { position: relative; margin-bottom: 24px; }
+    .experiment > .section-label { padding-inline: 16px; }
+    .circuit { padding: 0; }
+    .circuit text { font-size: 13px; }
+    .circuit .value { font-size: 14px; }
+    .node { cursor: pointer; touch-action: manipulation; }
+    .node circle { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+    .node text { fill: var(--ink); font-size: 17px; font-weight: 750; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .node.red circle { stroke: var(--probe-red); stroke-width: 4; }
+    .node.black circle { stroke: var(--probe-black); stroke-width: 4; }
+    .node.red.black circle { stroke: var(--probe-red); stroke-dasharray: 6 4; }
+    .switch-hit { cursor: pointer; }
+    .controls { padding-inline: 16px; }
+    .control label { margin-bottom: 5px; }
+    .switch-button { width: 100%; margin-bottom: 14px; font-weight: 650; }
+    .switch-button[aria-pressed="true"] { background: var(--repair-bg); border-color: var(--accent); }
+    .help { margin: 0 0 10px; font-size: 15px; }
+    .probe-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+    .probe-row button { padding: 6px 0; min-width: 0; font-weight: 700; }
+    .probe-label { font-size: 14px; margin: 10px 0 5px; }
+    .red-label { color: var(--probe-red); }
+    .black-label { color: var(--probe-black); }
+    [data-red][aria-pressed="true"] { background: var(--current-soft); border: 2px solid var(--probe-red); }
+    [data-black][aria-pressed="true"] { background: var(--repair-bg); border: 2px solid var(--probe-black); }
+    .small { font-size: 14px; color: var(--muted); }
+    #next-probe { margin-top: 10px; }
+    .meter { border: 2px solid var(--line); position: relative; }
+    .meter-top, .ports { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .meter-top { font-size: 14px; }
+    .meter-top strong { font-size: 21px; }
+    .meter #big { font-size: clamp(44px, 13vw, 56px); white-space: nowrap; }
+    .ports { margin-top: 15px; font-size: 12px; }
+    .jack { display: inline-block; vertical-align: middle; width: 15px; height: 15px; border: 3px solid var(--surface); border-radius: 50%; box-shadow: 0 0 0 2px currentColor; margin: 3px 6px; background: currentColor; }
+    #leads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; }
+    .lead { fill: none; stroke-width: 2; opacity: .8; }
+    .red-lead { stroke: var(--probe-red); }
+    .black-lead { stroke: var(--probe-black); }
+    .probe-body { stroke-width: 7; stroke-linecap: round; }
+    .measurements { padding: 18px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 14px; margin-top: 10px; }
+    th, td { padding: 10px 4px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+    thead th { color: var(--muted); font-size: 12px; }
+    th:first-child { width: 46%; text-align: left; }
+    tbody th { font-weight: 550; }
+    tbody th span { display: block; font-size: 12px; color: var(--muted); }
+    tr.changed { background: var(--current-soft); }
+    tr.evidence th { box-shadow: inset 3px 0 var(--current); padding-left: 9px; }
+    .legend { margin-top: 10px; font-size: 12px; color: var(--muted); }
+    #fault-explanation { margin-top: 14px; font-size: 15px; }
+    .golden-rule { font-size: 22px; font-weight: 700; line-height: 1.4; margin: 12px 0; }
+    .repair ol { padding-left: 20px; margin: 0; font-size: 15px; }
+    .repair li + li { margin-top: 6px; }
+    .quiz-section { margin: 24px 0; padding: 18px 16px; border: 1px solid var(--line); border-radius: var(--radius); }
+    .primary { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 650; }
+    #quiz { width: 100%; margin-top: 12px; }
+    #quiz-panel > * + * { margin-top: 12px; }
+    #measurement-log { padding-left: 22px; max-height: 220px; overflow-y: auto; font-size: 14px; }
+    #measurement-log li { padding: 5px 2px; }
+    #measurement-log .evidence { background: var(--current-soft); border-left: 3px solid var(--current); }
+    .quiz-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    #quiz-result { font-weight: 650; }
+    details { margin-top: 22px; font-size: 14px; color: var(--muted); }
+    summary { cursor: pointer; min-height: 44px; color: var(--accent); }
+    .probe-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .chart { margin: 18px 0 0; }
+    .chart .axis { stroke: var(--muted); stroke-width: 1; fill: none; }
+    .chart .guide { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 4; }
+    .chart .curve { fill: none; stroke: var(--current); stroke-width: 2.5; stroke-linejoin: round; }
+    .chart text { font-size: 13px; }
+    #water-level { fill: var(--water); }
+    #water-surface { stroke: var(--accent); stroke-width: 2; }
+    .timing { padding: 4px 16px 14px; }
+    .timing output { font-weight: 700; font-variant-numeric: tabular-nums; }
+    #restart, #record { width: 100%; margin-top: 10px; }
+    #chart-context { margin-top: 4px; }
+    #quiz-evidence button { width: 100%; margin-top: 8px; text-align: left; background: var(--current-soft); }
+    button, td, th, p { overflow-wrap: anywhere; }
+    .switch-button { margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar"><a href="index.html">← Indice</a><span>Il piccolo elettronico</span></header>
+    <main>
+      <div class="intro">
+        <h1>Guasti col condensatore</h1>
+        <p>Il condensatore accumula carica: misura quanto sale la tensione e quanto tempo ci mette.</p>
+      </div>
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo nello schema</figcaption>
+        <svg viewBox="0 0 400 112" role="img" aria-labelledby="symbol-title">
+          <title id="symbol-title">Condensatore elettrolitico: piedino positivo e piedino negativo</title>
+          <path class="wire" d="M52 50 H187 M187 22 V78 M211 22 V78 M211 50 H348"/>
+          <text x="162" y="27" class="polarity">+</text>
+          <text x="52" y="103">positivo</text><text x="348" y="103" text-anchor="end">negativo</text>
+        </svg>
+      </figure>
+      <div class="bench" id="bench">
+        <section class="experiment" aria-label="Laboratorio dei guasti">
+          <h2 class="section-label">Segui il circuito · 9 V</h2>
+          <svg id="circuit" class="circuit" viewBox="0 0 320 365" role="group" aria-labelledby="circuit-title circuit-description">
+            <title id="circuit-title">Un condensatore si carica attraverso una resistenza</title>
+            <desc id="circuit-description">Pila da 9 volt, interruttore, resistenza da 10 kiloohm e condensatore da 100 microfarad. Quattro punti numerati per i puntali. Il serbatoio rappresenta la tensione sul condensatore.</desc>
+            <path class="wire" d="M42 166 V52 H86 M126 52 H166 M166 52 V104 M166 152 V225 M166 245 V310 H42 V190"/>
+            <path class="wire" d="M27 166 H57 M33 190 H51 M150 225 H182 M150 245 H182 M152 330 H180 M157 337 H175 M162 344 H170 M166 310 V330"/>
+            <text class="polarity" x="16" y="159">+</text><text x="12" y="218">9 V</text>
+            <rect class="wire component" x="156" y="104" width="20" height="48"/>
+            <text class="value" x="139" y="132" text-anchor="end">10 kΩ</text>
+            <text class="polarity" x="142" y="216">+</text><text class="value" x="138" y="271" text-anchor="end">100 µF</text>
+            <g id="switch-hit" class="switch-hit" role="button" tabindex="0" aria-label="Chiudi l’interruttore" aria-pressed="false">
+              <rect x="81" y="16" width="49" height="60" fill="transparent"/>
+              <path id="switch-arm" class="wire" d="M126 52 L89 28"/>
+              <circle cx="86" cy="52" r="3" fill="var(--wire)"/><circle cx="126" cy="52" r="3" fill="var(--wire)"/>
+            </g>
+            <text x="106" y="90" text-anchor="middle">interruttore</text>
+            <text x="259" y="130" text-anchor="middle">Serbatoio</text>
+            <rect id="water-level" x="235" y="271" width="48" height="0"/>
+            <path class="wire" d="M234 154 V272 H284 V154"/>
+            <path id="water-surface" d="M235 271 H283"/>
+            <text id="fill-label" x="259" y="298" text-anchor="middle">0 %</text>
+            <text x="259" y="318" text-anchor="middle">9 V = pieno</text>
+            <path id="supply-path" d="M42 166 V52 H166 V104" fill="none"/>
+            <path id="resistor-path" d="M166 152 V225" fill="none"/>
+            <path id="return-path" d="M166 245 V310 H42 V190" fill="none"/>
+            <g id="supply-arrows" aria-hidden="true"></g><g id="resistor-arrows" aria-hidden="true"></g><g id="return-arrows" aria-hidden="true"></g>
+            <g class="node" data-node="1" role="button" tabindex="0" aria-label="Punto 1: positivo, 9 volt"><circle cx="42" cy="52" r="22"/><text x="42" y="52">1</text></g>
+            <text x="42" y="17" text-anchor="middle">+ · 9 V</text>
+            <g class="node" data-node="2" role="button" tabindex="0" aria-label="Punto 2: dopo l’interruttore"><circle cx="166" cy="52" r="22"/><text x="166" y="52">2</text></g>
+            <text x="198" y="48">dopo</text><text x="198" y="65">l’interruttore</text>
+            <g class="node" data-node="3" role="button" tabindex="0" aria-label="Punto 3: fra R e condensatore"><circle cx="166" cy="188" r="22"/><text x="166" y="188">3</text></g>
+            <text x="137" y="184" text-anchor="end">fra R e</text><text x="137" y="201" text-anchor="end">condensatore</text>
+            <g class="node" data-node="4" role="button" tabindex="0" aria-label="Punto 4: massa"><circle cx="166" cy="310" r="22"/><text x="166" y="310">4</text></g>
+            <text x="132" y="315" text-anchor="end">massa</text>
+          </svg>
+          <p class="small timing">Tempo: <output id="elapsed-time">0,0 s</output> · 1 s reale = 1 s qui.<br><span id="time-context">Chiudi per iniziare da scarico.</span></p>
+          <div class="controls">
+            <button type="button" id="switch" class="switch-button" data-on="0" aria-pressed="false">Interruttore aperto · chiudi</button>
+            <div class="control" id="fault-control">
+              <label for="fault">Il pezzo da rompere</label>
+              <select id="fault">
+                <option value="ok">Tutto sano</option>
+                <option value="c-open">Condensatore interrotto</option>
+                <option value="c-short">Condensatore in corto · 10 Ω</option>
+                <option value="c-leak">Condensatore che perde · 10 kΩ</option>
+                <option value="switch-dead">Interruttore guasto</option>
+              </select>
+            </div>
+            <button type="button" id="restart">Riparti da scarico</button>
+            <p class="small">Riparti per confrontare la salita. Aprire l’interruttore conserva la carica.</p>
+            <p class="help" style="margin-top:16px">Tocca un punto per il puntale rosso, poi uno per il nero.</p>
+            <div class="probe-label red-label" id="red-label">Puntale rosso · <span id="red-name">3 · fra R e condensatore</span></div>
+            <div class="probe-row" id="red-buttons" role="group" aria-labelledby="red-label"></div>
+            <div class="probe-label black-label" id="black-label">Puntale nero · <span id="black-name">4 · massa</span></div>
+            <div class="probe-row" id="black-buttons" role="group" aria-labelledby="black-label"></div>
+            <p id="next-probe" class="small" aria-live="polite">Prossimo tocco nel circuito: rosso.</p>
+          </div>
+        </section>
+        <section class="result meter" aria-label="Multimetro in volt continui">
+          <div class="meter-top"><h2 class="section-label">Multimetro</h2><strong>V⎓</strong></div>
+          <output id="big" data-volts="0" data-amps="0" aria-live="polite" aria-atomic="true">0,00 V</output>
+          <p id="probe-reading" class="small">Rosso 3 − nero 4</p>
+          <p class="small">Il segno − indica i puntali invertiti.</p>
+          <div class="ports"><span class="red-label"><i class="jack" id="red-jack"></i>V · rosso</span><span class="small">10 MΩ</span><span class="black-label">COM · nero<i class="jack" id="black-jack"></i></span></div>
+        </section>
+        <svg id="leads" viewBox="0 0 320 1000" aria-hidden="true">
+          <path id="red-lead" class="lead red-lead"/><path id="black-lead" class="lead black-lead"/>
+          <g id="red-probe" class="red-lead"><path d="M-23 34 L-8 12" class="probe-body"/><path d="M-8 12 L0 0" stroke-width="2"/></g>
+          <g id="black-probe" class="black-lead"><path d="M23 34 L8 12" class="probe-body"/><path d="M8 12 L0 0" stroke-width="2"/></g>
+        </svg>
+      </div>
+
+
+      <figure class="chart">
+        <figcaption class="section-label">La lettura nel tempo · ultimi 6 s</figcaption>
+        <svg viewBox="0 0 360 200" role="img" aria-labelledby="chart-title chart-description">
+          <title id="chart-title">La tensione letta dal multimetro nel tempo</title>
+          <desc id="chart-description">Traccia da meno 9 a più 9 volt. Cambiando puntali inizia una nuova traccia, senza scaricare il condensatore.</desc>
+          <path class="axis" d="M42 20 V164 H339"/>
+          <path class="guide" d="M42 20 H339 M42 92 H339"/>
+          <text x="36" y="24" text-anchor="end">9 V</text><text x="36" y="96" text-anchor="end">0 V</text><text x="36" y="168" text-anchor="end">−9 V</text>
+          <text id="chart-start" x="42" y="188">0 s</text><text id="chart-end" x="339" y="188" text-anchor="end">6 s</text>
+          <path id="voltage-curve" class="curve" d="M42 92"/><circle id="curve-tip" cx="42" cy="92" r="3" fill="var(--current)"/>
+        </svg>
+        <p class="small" id="chart-context">Rosso 3 − nero 4. Cambiando puntali riparte solo la traccia.</p>
+      </figure>
+      <p class="small" id="current-reading"></p>
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Un serbatoio, una diga</h2>
+        <p>Il tubo stretto è la resistenza: il serbatoio si riempie piano. Un buco perde acqua; un condensatore interrotto non ha più un serbatoio da riempire.</p>
+        <p class="golden-rule">«Dove il circuito è interrotto si trova tutta la tensione; sui pezzi sani, zero.»</p>
+        <p class="small">È la diga nella cascata, quando la corrente si è fermata. Durante la carica anche la resistenza sana ha tensione. A regime, pure un condensatore sano blocca la continua: trovare tutta la tensione su di lui non basta a dire che è guasto.</p>
+      </section>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Il multimetro in volt vede un condensatore in corto o che perde; uno interrotto o con la ESR alta no: serve il misuratore di ESR (es. Peak ESR70) o l’oscilloscopio. E un condensatore grosso resta carico: prima di toccarlo misura e scaricalo con una resistenza.</p>
+        <p style="margin-top:8px">Qui il multimetro aggiorna subito la lettura: puoi vedere la salita. Un multimetro reale può essere troppo lento per coglierla.</p>
+      </aside>
+      <section class="measurements" id="key-table" aria-labelledby="key-title" style="margin-top:24px">
+        <h2 id="key-title">Le misure chiave</h2>
+        <p class="small" id="table-context">Prove separate da scarico, interruttore chiuso. Tensioni dopo 10 s.</p>
+        <table>
+          <thead><tr><th scope="col">Dove misuri</th><th scope="col">In prova</th><th scope="col">Da sano</th></tr></thead>
+          <tbody>
+            <tr data-key="vr" data-volts="0"><th scope="row">Resistenza<span>2 → 3 · a 10 s</span></th><td></td><td></td></tr>
+            <tr data-key="vc" data-volts="0"><th scope="row">Condensatore<span>3 → 4 · a 10 s</span></th><td></td><td></td></tr>
+            <tr data-key="t63" data-volts="0" data-seconds="0" data-unit="s"><th scope="row">Tempo per arrivare a due terzi<span>3 → 4 · 63% del valore finale</span></th><td></td><td></td></tr>
+          </tbody>
+        </table>
+        <p class="legend">Arancio: scarto da sano di almeno 0,05 V o 0,05 s. Barra: indizio forte, almeno 0,30 V o 0,20 s.</p>
+        <p id="fault-explanation"></p>
+        <p class="small" style="margin-top:12px">Ogni riga collega un solo voltmetro da 10 MΩ, fin dall’inizio della sua prova. Il pannello resta riferito a 10 s con interruttore chiuso, anche mentre tu apri o sposti i puntali.</p>
+        <p class="small" style="margin-top:12px">“Due terzi” è il 63% della tensione finale, non sempre di 9 V. Con perdita il traguardo è circa 2,8 V: arriva prima, ma si ferma a 4,5 V. Con interruttore guasto la carica non parte.</p>
+      </section>
+      <section class="quiz-section" aria-labelledby="quiz-title">
+        <h2 id="quiz-title">Indovina il guasto</h2>
+        <p class="small">Un pezzo misterioso, oppure tutto sano. Osserva la salita, aspetta, registra le letture. Prova anche ad aprire l’interruttore.</p>
+        <button type="button" id="quiz" class="primary">Indovina il guasto</button>
+        <div id="quiz-panel" hidden>
+          <p id="quiz-count" aria-live="polite">0 misure</p>
+          <p class="small">La lettura iniziale conta. Una misura si aggiunge scegliendo il nero, cambiando l’interruttore o premendo «Registra la lettura». Il tempo fa parte della prova.</p>
+          <button type="button" id="record">Registra la lettura</button>
+          <ol id="measurement-log" aria-label="Le tue misure"></ol>
+          <div id="guess-control"><label for="guess">Il colpevole è…</label><select id="guess"></select></div>
+          <button type="button" id="verify" class="primary">Verifica</button>
+          <p id="quiz-result" role="status" hidden></p>
+          <div id="quiz-evidence" hidden></div>
+          <div class="quiz-actions"><button type="button" id="again" hidden>Un altro</button><button type="button" id="exit-quiz">Torna al laboratorio</button></div>
+        </div>
+      </section>
+      <details>
+        <summary>Cosa c’è dentro questo laboratorio</summary>
+        <p>Il risolutore nodale usa Newton–Raphson con smorzamento e una dispersione minima verso massa (GMIN). Ogni passo dura 5 ms: Eulero all’indietro sostituisce il condensatore con una conduttanza e una sorgente di corrente che ricorda la carica precedente. Le letture vengono tutte da qui.</p>
+        <p style="margin-top:8px">Il voltmetro è una resistenza da 10 MΩ tra i puntali. Sano, a regime misuri circa 8,99 V sul condensatore: il voltmetro fa passare un filo di corrente nella resistenza. Aprendo, su 3 → 4 si scarica molto piano, in centinaia di secondi. Se misuri sul contatto aperto, il voltmetro può persino ricaricarlo piano.</p>
+        <p style="margin-top:8px">Il condensatore interrotto non ha capacità. Il corto aggiunge 10 Ω in parallelo; la perdita aggiunge 10 kΩ. Il contatto chiuso vale 0,01 Ω. Non sono simulati ESR, calore o ulteriori danni. GMIN è solo un aiuto numerico, trascurabile nei tempi mostrati.</p>
+      </details>
+      <noscript><p>Attiva JavaScript per risolvere il circuito e usare il multimetro. La pagina funziona anche senza connessione.</p></noscript>
+    </main>
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="capacitor.html" rel="prev"><span>Precedente</span>← Condensatore</a>
+      <a href="inductor.html" rel="next"><span>Successiva</span>Bobina →</a>
+    </nav>
+  </div>
+  <script>
+    (() => {
+      'use strict';
+      const GMIN = 1e-12, METER = 1e7, DT = .005, CAPACITY = 100e-6;
+      const faultNames = ['ok', 'c-open', 'c-short', 'c-leak', 'switch-dead'];
+      const nodeNames = ['vcc', 'cmd', 'cap', 'gnd'];
+      const nodeLabels = ['+', 'dopo l’interruttore', 'fra R e condensatore', 'massa'];
+      const unknowns = ['cmd', 'cap'];
+      const nodeIndex = Object.fromEntries(unknowns.map((name, i) => [name, i]));
+      const checkFault = fault => { if (!faultNames.includes(fault)) throw new RangeError('Guasto sconosciuto.'); };
+      const checkProbe = n => { if (!Number.isInteger(n) || n < 1 || n > 4) throw new RangeError('Il punto deve essere fra 1 e 4.'); };
+      const checkTime = t => { if (!Number.isFinite(t) || t < 0) throw new RangeError('Il tempo deve essere finito e non negativo.'); };
+
+      // Stessa eliminazione di Gauss con pivot parziale del laboratorio transistor.
+      function gaussian(matrix, rhs) {
+        const n = rhs.length, a = matrix.map((row, i) => [...row, rhs[i]]);
+        for (let k = 0; k < n; k++) {
+          let pivot = k;
+          for (let i = k + 1; i < n; i++) if (Math.abs(a[i][k]) > Math.abs(a[pivot][k])) pivot = i;
+          [a[k], a[pivot]] = [a[pivot], a[k]];
+          if (Math.abs(a[k][k]) < 1e-25) throw new Error('Sistema singolare.');
+          for (let i = k + 1; i < n; i++) {
+            const factor = a[i][k] / a[k][k];
+            for (let j = k; j <= n; j++) a[i][j] -= factor * a[k][j];
+          }
+        }
+        const result = Array(n).fill(0);
+        for (let i = n - 1; i >= 0; i--) {
+          let value = a[i][n];
+          for (let j = i + 1; j < n; j++) value -= a[i][j] * result[j];
+          result[i] = value / a[i][i];
+        }
+        return result;
+      }
+
+      // Modello compagno BE: i = (C/dt) * v - (C/dt) * v_precedente.
+      // dt = 0 conserva esattamente la carica all'istante di un cambio di contatto/puntali.
+      function stepCircuit(fault, switchOn, red, black, previous = null, dt = 0) {
+        const capacity = fault === 'c-open' ? 0 : CAPACITY;
+        const oldVoltage = previous ? previous.v.cap : 0;
+        const hold = capacity > 0 && dt === 0;
+        function evaluate(x) {
+          const v = {vcc: 9, cmd: x[0], cap: x[1], gnd: 0};
+          const f = x.map(value => GMIN * value);
+          const j = x.map((_, i) => x.map((__, k) => i === k ? GMIN : 0));
+          function branch(a, b, amps, conductance) {
+            const ia = nodeIndex[a], ib = nodeIndex[b];
+            if (ia !== undefined) {
+              f[ia] += amps; j[ia][ia] += conductance;
+              if (ib !== undefined) j[ia][ib] -= conductance;
+            }
+            if (ib !== undefined) {
+              f[ib] -= amps; j[ib][ib] += conductance;
+              if (ia !== undefined) j[ib][ia] -= conductance;
+            }
+          }
+          function resistor(a, b, ohms) { branch(a, b, (v[a] - v[b]) / ohms, 1 / ohms); }
+          const connected = switchOn && fault !== 'switch-dead';
+          if (connected) resistor('vcc', 'cmd', .01);
+          resistor('cmd', 'cap', 1e4);
+          if (fault === 'c-short') resistor('cap', 'gnd', 10);
+          if (fault === 'c-leak') resistor('cap', 'gnd', 1e4);
+          if (red !== null && black !== null && red !== black) resistor(nodeNames[red - 1], nodeNames[black - 1], METER);
+          // La corrente istantanea del condensatore chiude il bilancio del nodo.
+          let ic = capacity ? -f[1] : 0;
+          if (capacity && dt > 0) {
+            const conductance = capacity / dt;
+            ic = conductance * (v.cap - oldVoltage);
+            branch('cap', 'gnd', ic, conductance);
+          }
+          if (hold) { f[1] = v.cap - oldVoltage; j[1] = [0, 1]; }
+          const ir = (v.cmd - v.cap) / 1e4;
+          const leak = fault === 'c-leak' ? v.cap / 1e4 : fault === 'c-short' ? v.cap / 10 : 0;
+          return {v, f, j, ir, ic, leak, isupply: connected ? (9 - v.cmd) / .01 : 0};
+        }
+        let x = previous ? [previous.v.cmd, previous.v.cap] : [0, 0];
+        for (let iterations = 1; iterations <= 500; iterations++) {
+          const state = evaluate(x);
+          const step = gaussian(state.j, state.f.map(value => -value));
+          const largest = Math.max(...step.map(Math.abs));
+          if (!Number.isFinite(largest)) throw new Error('Soluzione non finita.');
+          const damping = largest > .1 ? .1 / largest : 1;
+          x = x.map((value, i) => value + damping * step[i]);
+          if (largest < 1e-9) {
+            const result = evaluate(x);
+            return {v: result.v, ir: result.ir, ic: result.ic, leak: result.leak, isupply: result.isupply, iterations};
+          }
+        }
+        throw new Error('Il risolutore non converge in 500 iterazioni.');
+      }
+      // API pura: tempo in secondi da scarico; puntali collegati per tutta la prova.
+      function solve(fault = 'ok', switchOn = true, red = null, black = null, t = 10) {
+        checkFault(fault); checkTime(t);
+        if (red !== null) checkProbe(red);
+        if (black !== null) checkProbe(black);
+        let state = stepCircuit(fault, switchOn, red, black);
+        const steps = Math.floor(t / DT + 1e-10);
+        for (let i = 0; i < steps; i++) state = stepCircuit(fault, switchOn, red, black, state, DT);
+        const remainder = t - steps * DT;
+        if (remainder > 1e-10) state = stepCircuit(fault, switchOn, red, black, state, remainder);
+        return {...state, time: t};
+      }
+      const reading = (state, r, b) => state.v[nodeNames[r - 1]] - state.v[nodeNames[b - 1]];
+      window.solve = solve;
+      window.model = solve;
+      window.measure = (red, black, fault = 'ok', switchOn = true, t = 10) => {
+        checkProbe(red); checkProbe(black);
+        return reading(solve(fault, switchOn, red, black, t), red, black);
+      };
+
+      // Tutti i riferimenti vengono dal medesimo risolutore, mai da valori precalcolati.
+      const keyCache = new Map();
+      function keyMeasurements(name) {
+        if (keyCache.has(name)) return keyCache.get(name);
+        const vr = window.measure(2, 3, name, true, 10);
+        const vc = window.measure(3, 4, name, true, 10);
+        let t63 = null;
+        if (vc > 1e-6) {
+          const target = vc * (1 - Math.exp(-1));
+          let state = stepCircuit(name, true, 3, 4);
+          if (state.v.cap >= target) t63 = 0;
+          for (let i = 1; t63 === null && i <= 2000; i++) {
+            const previousVoltage = state.v.cap;
+            state = stepCircuit(name, true, 3, 4, state, DT);
+            if (state.v.cap >= target) {
+              // Interpolazione dell'attraversamento tra due campioni del risolutore.
+              t63 = (i - 1 + (target - previousVoltage) / (state.v.cap - previousVoltage)) * DT;
+            }
+          }
+        }
+        const values = {vr, vc, t63}; keyCache.set(name, values); return values;
+      }
+      const $ = id => document.getElementById(id);
+      const number = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 1});
+      const smallVoltage = new Intl.NumberFormat('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      const largeVoltage = new Intl.NumberFormat('it-IT', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+      const timeFormat = new Intl.NumberFormat('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      const volts = value => `${(Math.abs(value) < 1 ? smallVoltage : largeVoltage).format(Math.abs(value) < .005 ? 0 : value).replace('-', '−')} V`;
+      const seconds = value => value === null ? 'Non parte' : value > 0 && value < DT ? '< 0,005 s' : `${timeFormat.format(value)} s`;
+      const current = amps => {
+        const a = Math.abs(amps);
+        if (a < 1e-7) return '0 µA (praticamente niente)';
+        return a < .001 ? `${number.format(a * 1e6)} µA` : `${number.format(a * 1e3)} mA`;
+      };
+      const faultLabels = Object.fromEntries([...$('fault').options].map(option => [option.value, option.textContent]));
+      const explanations = {
+        ok: 'Sano: la tensione sale piano, in circa 1 s arriva al 63% del valore finale. Dopo 10 s la resistenza ha quasi zero volt e il condensatore quasi 9 V.',
+        'c-open': 'Un piedino è staccato dentro: niente capacità. Il punto 3 sale a 9 V di colpo invece che piano. A regime le tensioni in continua sono uguali a quelle da sano: la differenza si vede solo nel tempo. Il voltmetro fa leggere circa 8,99 V in entrambi i casi.',
+        'c-short': 'Il corto da 10 Ω lascia il condensatore quasi a zero: circa 0,009 V. Quasi tutti i 9 V cadono sulla resistenza. La corrente continua a passare, invece di spegnersi dopo la carica.',
+        'c-leak': 'Il serbatoio ha un buco: 10 kΩ in parallelo. La tensione si ferma a circa 4,5 V e altrettanti restano sulla resistenza. Arriva al 63% del suo valore finale in circa mezzo secondo, ma non raggiunge mai i due terzi di 9 V.',
+        'switch-dead': 'Anche se chiudi, il contatto resta interrotto. Da scarico, 3 → 4 resta a zero. La diga è il contatto: prova 1 → 2. Attenzione: il voltmetro sul contatto lo scavalca e può caricare il condensatore molto lentamente.'
+      };
+      let fault = 'ok', switchOn = false, red = 3, black = 4, nextProbe = 'red';
+      let quizActive = false, quizRevealed = false, records = [];
+      window.quizFault = null;
+      let activeSolution, healthySolution, elapsed = 0, started = false, accumulator = 0;
+      let lastClock = performance.now(), samples = [], traceStart = 0;
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const flows = ['supply', 'resistor', 'return'].map(name => {
+        const path = $(`${name}-path`), group = $(`${name}-arrows`);
+        const arrows = Array.from({length: name === 'resistor' ? 3 : 7}, () => {
+          const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          arrow.setAttribute('d', 'M-5 -4 L0 0 L-5 4');
+          arrow.setAttribute('class', 'flow-arrow'); group.appendChild(arrow); return arrow;
+        });
+        return {path, group, arrows, length: path.getTotalLength(), offset: 0, speed: 0, direction: 1};
+      });
+      function drawArrows() {
+        for (const flow of flows) flow.arrows.forEach((arrow, i) => {
+          const d = (flow.offset + i * flow.length / flow.arrows.length) % flow.length;
+          const p = flow.path.getPointAtLength(d);
+          const before = flow.path.getPointAtLength(Math.max(0, d - .5));
+          const after = flow.path.getPointAtLength(Math.min(flow.length, d + .5));
+          const angle = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI + (flow.direction < 0 ? 180 : 0);
+          arrow.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${angle})`);
+        });
+      }
+      function drawLeads() {
+        const bounds = $('bench').getBoundingClientRect();
+        $('leads').setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
+        for (const [color, point, direction] of [['red', red, -1], ['black', black, 1]]) {
+          const node = document.querySelector(`[data-node="${point}"] circle`).getBoundingClientRect();
+          const jack = $(`${color}-jack`).getBoundingClientRect();
+          const x = node.x + node.width / 2 - bounds.x, y = node.y + node.height / 2 - bounds.y;
+          const startX = jack.x + jack.width / 2 - bounds.x, startY = jack.y + jack.height / 2 - bounds.y;
+          const edge = direction < 0 ? 6 : bounds.width - 6;
+          $(`${color}-lead`).setAttribute('d', `M${startX} ${startY} Q${edge} ${startY + 10} ${edge} ${startY - 30} V${y + 60} Q${edge} ${y + 34} ${x + direction * 23} ${y + 34}`);
+          $(`${color}-probe`).setAttribute('transform', `translate(${x} ${y})`);
+        }
+      }
+      function addSample(force = false) {
+        if (force || !samples.length || elapsed - samples[samples.length - 1].t >= .025 - 1e-10) {
+          samples.push({t: elapsed, value: reading(activeSolution, red, black)});
+          while (samples.length > 1 && samples[0].t < elapsed - 6) samples.shift();
+        }
+      }
+      function clearTrace() { samples = []; traceStart = elapsed; addSample(true); }
+      function drawChart() {
+        const start = Math.max(traceStart, elapsed - 6), end = start + 6;
+        const point = sample => `${42 + (sample.t - start) / 6 * 297} ${92 - sample.value * 8}`;
+        const visible = samples.filter(sample => sample.t >= start);
+        const latest = {t: elapsed, value: reading(activeSolution, red, black)};
+        visible.push(latest);
+        $('voltage-curve').setAttribute('d', visible.map((sample, i) => `${i ? 'L' : 'M'}${point(sample)}`).join(' '));
+        $('curve-tip').setAttribute('cx', String(42 + (elapsed - start) / 6 * 297));
+        $('curve-tip').setAttribute('cy', String(92 - latest.value * 8));
+        $('chart-start').textContent = `${number.format(start)} s`;
+        $('chart-end').textContent = `${number.format(end)} s`;
+        $('chart-context').textContent = `Rosso ${red} − nero ${black}. Cambiando puntali riparte solo la traccia.`;
+      }
+      function updateTable() {
+        const values = keyMeasurements(fault), healthy = keyMeasurements('ok');
+        for (const key of ['vr', 'vc', 't63']) {
+          const value = values[key], reference = healthy[key], isTime = key === 't63';
+          const row = document.querySelector(`[data-key="${key}"]`);
+          // Il gancio comune data-volts resta; data-unit/data-seconds distinguono la riga tempo.
+          row.dataset.volts = value === null ? 'NaN' : String(value);
+          row.dataset.healthy = String(reference);
+          if (isTime) row.dataset.seconds = value === null ? 'NaN' : String(value);
+          const difference = value === null ? Infinity : Math.abs(value - reference);
+          row.classList.toggle('changed', difference >= .05);
+          row.classList.toggle('evidence', difference >= (isTime ? .2 : .3));
+          row.cells[1].textContent = isTime ? seconds(value) : volts(value);
+          row.cells[2].textContent = isTime ? seconds(reference) : volts(reference);
+        }
+        $('fault-explanation').textContent = explanations[fault];
+      }
+      function render(delta = 0) {
+        const value = reading(activeSolution, red, black);
+        $('big').textContent = volts(value); $('big').dataset.volts = String(value);
+        $('big').dataset.amps = String(red === black ? 0 : value / METER);
+        $('big').dataset.seconds = String(elapsed);
+        $('elapsed-time').textContent = `${largeVoltage.format(elapsed)} s`;
+        $('time-context').textContent = !started ? 'Chiudi per iniziare da scarico.' : switchOn ? 'Interruttore chiuso: osserva la salita.' : 'Interruttore aperto: la carica non si azzera.';
+        const hidden = quizActive && !quizRevealed;
+        const level = Math.max(0, Math.min(1, activeSolution.v.cap / 9));
+        // Nel quiz nessuna indicazione della tensione fuori dai puntali scelti.
+        $('water-level').style.visibility = hidden ? 'hidden' : 'visible'; $('water-surface').style.visibility = hidden ? 'hidden' : 'visible';
+        $('water-level').setAttribute('y', String(271 - 115 * level));
+        $('water-level').setAttribute('height', String(115 * level));
+        $('fill-label').textContent = hidden ? 'Misura tu' : `${number.format(level * 100)} %`;
+        $('water-surface').setAttribute('d', `M235 ${271 - 115 * level} H283`);
+        [activeSolution.isupply, activeSolution.ir, activeSolution.ic + activeSolution.leak].forEach((amps, i) => {
+          const flow = flows[i]; flow.direction = amps < 0 ? -1 : 1;
+          flow.speed = Math.abs(amps) < 1e-7 ? 0 : Math.min(190, 25 * Math.sqrt(Math.abs(amps) * 1000));
+          flow.group.style.opacity = hidden || flow.speed === 0 ? '0' : '1';
+          if (!motionPreference.matches) flow.offset = (flow.offset + flow.direction * flow.speed * delta + flow.length) % flow.length;
+        });
+        $('current-reading').hidden = hidden;
+        $('current-reading').textContent = `Corrente nella resistenza: ${current(activeSolution.ir)}.`;
+        drawArrows(); drawChart();
+      }
+      function updateControls() {
+        $('probe-reading').textContent = `Rosso ${red} − nero ${black}`;
+        $('red-name').textContent = `${red} · ${nodeLabels[red - 1]}`;
+        $('black-name').textContent = `${black} · ${nodeLabels[black - 1]}`;
+        $('next-probe').textContent = `Prossimo tocco nel circuito: ${nextProbe === 'red' ? 'rosso' : 'nero'}.`;
+        $('switch').dataset.on = switchOn ? '1' : '0';
+        $('switch').setAttribute('aria-pressed', String(switchOn));
+        $('switch').textContent = `Interruttore ${switchOn ? 'chiuso · apri' : 'aperto · chiudi'}`;
+        $('switch-hit').setAttribute('aria-pressed', String(switchOn));
+        $('switch-hit').setAttribute('aria-label', switchOn ? 'Apri l’interruttore' : 'Chiudi l’interruttore');
+        $('switch-arm').setAttribute('d', switchOn ? 'M126 52 L86 52' : 'M126 52 L89 28');
+        const hidden = quizActive && !quizRevealed;
+        $('fault').value = hidden ? 'ok' : fault;
+        $('key-table').hidden = hidden; $('fault-control').hidden = hidden;
+        if (!hidden) updateTable();
+        document.querySelectorAll('[data-red]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.red) === red)));
+        document.querySelectorAll('[data-black]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.black) === black)));
+        document.querySelectorAll('[data-node]').forEach(node => {
+          node.classList.toggle('red', Number(node.dataset.node) === red);
+          node.classList.toggle('black', Number(node.dataset.node) === black);
+        });
+        render(); drawLeads();
+      }
+      function advance(now) {
+        const delta = Math.max(0, (now - lastClock) / 1000); lastClock = now;
+        if (!started) return;
+        accumulator += delta;
+        // Nessun limite al tempo recuperato: anche dopo una scheda in background,
+        // un secondo trascorso è un secondo simulato. Ogni passo resta di 5 ms.
+        while (accumulator >= DT - 1e-12) {
+          activeSolution = stepCircuit(fault, switchOn, red, black, activeSolution, DT);
+          healthySolution = stepCircuit('ok', switchOn, red, black, healthySolution, DT);
+          accumulator -= DT; elapsed += DT; addSample();
+        }
+      }
+      function resetSimulation(t = 0) {
+        activeSolution = solve(fault, switchOn, red, black, t);
+        healthySolution = solve('ok', switchOn, red, black, t);
+        elapsed = t; accumulator = 0; lastClock = performance.now(); started = switchOn || t > 0;
+        clearTrace(); updateControls();
+      }
+      function reconnect() {
+        activeSolution = stepCircuit(fault, switchOn, red, black, activeSolution);
+        healthySolution = stepCircuit('ok', switchOn, red, black, healthySolution);
+      }
+      function renderLog() {
+        $('quiz-count').textContent = `${records.length} ${records.length === 1 ? 'misura' : 'misure'}`;
+        $('measurement-log').replaceChildren();
+        records.forEach(record => {
+          const li = document.createElement('li');
+          const evidence = Math.abs(record.value - record.healthy) >= .3;
+          li.textContent = `${seconds(record.time)} · rosso ${record.red}, nero ${record.black}: ${volts(record.value)} · interruttore ${record.on ? 'chiuso' : 'aperto'}`;
+          if (quizRevealed && (evidence || fault === 'ok')) {
+            li.classList.add('evidence'); li.textContent += ` · da sano ${volts(record.healthy)}`;
+          }
+          li.dataset.volts = String(record.value); li.dataset.seconds = String(record.time);
+          $('measurement-log').appendChild(li);
+        });
+      }
+      function recordMeasurement() {
+        if (!quizActive || quizRevealed) return;
+        records.push({red, black, on: switchOn, time: elapsed, value: reading(activeSolution, red, black), healthy: reading(healthySolution, red, black)});
+        renderLog();
+      }
+      window.setProbes = (r, b) => {
+        checkProbe(r); checkProbe(b); advance(performance.now());
+        const changed = red !== r || black !== b;
+        red = r; black = b; nextProbe = 'red'; reconnect();
+        if (changed) clearTrace(); updateControls(); recordMeasurement();
+      };
+      window.setSwitch = on => {
+        advance(performance.now());
+        const changed = switchOn !== Boolean(on); switchOn = Boolean(on);
+        if (switchOn) started = true;
+        reconnect(); addSample(true); updateControls(); if (changed) recordMeasurement();
+      };
+      window.setTime = t => { checkTime(t); resetSimulation(t); recordMeasurement(); };
+      function leaveQuiz() {
+        quizActive = false; quizRevealed = false; window.quizFault = null;
+        $('quiz-panel').hidden = true; $('quiz').hidden = false;
+      }
+      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; resetSimulation(); };
+      function selectProbe(color, point) {
+        advance(performance.now());
+        const changed = (color === 'red' ? red : black) !== point;
+        if (color === 'red') { red = point; nextProbe = 'black'; }
+        else { black = point; nextProbe = 'red'; }
+        reconnect(); if (changed) clearTrace(); updateControls();
+        if (color === 'black') recordMeasurement();
+      }
+      function activateWithKeyboard(element, action) {
+        element.addEventListener('click', action);
+        element.addEventListener('keydown', event => {
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); action(); }
+        });
+      }
+      for (let n = 1; n <= 4; n++) for (const color of ['red', 'black']) {
+        const button = document.createElement('button'); button.type = 'button'; button.textContent = n;
+        button.dataset[color] = n; button.setAttribute('aria-label', `${color === 'red' ? 'Rosso' : 'Nero'} su ${n}: ${nodeLabels[n - 1]}`);
+        button.addEventListener('click', () => selectProbe(color, n)); $(`${color}-buttons`).appendChild(button);
+      }
+      document.querySelectorAll('[data-node]').forEach(node => activateWithKeyboard(node, () => selectProbe(nextProbe, Number(node.dataset.node))));
+      activateWithKeyboard($('switch-hit'), () => window.setSwitch(!switchOn));
+      $('switch').addEventListener('click', () => window.setSwitch(!switchOn));
+      $('restart').addEventListener('click', () => { resetSimulation(); recordMeasurement(); });
+      $('record').addEventListener('click', () => { advance(performance.now()); render(); recordMeasurement(); });
+      $('fault').addEventListener('input', () => window.setFault($('fault').value));
+      $('guess').innerHTML = $('fault').innerHTML;
+      function startQuiz() {
+        quizActive = true; quizRevealed = false; records = [];
+        fault = faultNames[Math.floor(Math.random() * faultNames.length)]; window.quizFault = fault;
+        switchOn = true; red = 3; black = 4; nextProbe = 'red';
+        $('quiz').hidden = true; $('quiz-panel').hidden = false; $('quiz-result').hidden = true;
+        $('again').hidden = true; $('verify').hidden = false; $('guess-control').hidden = false; $('guess').value = 'ok';
+        $('record').hidden = false; $('quiz-evidence').hidden = true;
+        resetSimulation(); recordMeasurement();
+        $('big').scrollIntoView({block: 'center', behavior: 'instant'});
+      }
+      $('quiz').addEventListener('click', startQuiz); $('again').addEventListener('click', startQuiz);
+      $('verify').addEventListener('click', () => {
+        advance(performance.now()); recordMeasurement(); quizRevealed = true;
+        const correct = $('guess').value === fault;
+        $('quiz-result').textContent = `${correct ? 'Giusto!' : 'Non è questo.'} ${faultLabels[fault]}. ${fault === 'ok' ? 'Le misure concordano con il circuito sano. Per confermarlo controlla sia la salita sia il valore finale.' : 'Nel tuo elenco le barre arancioni evidenziano gli scarti da sano di almeno 0,30 V, allo stesso tempo e con gli stessi cambi di puntali e interruttore.'}`;
+        $('quiz-result').hidden = false; $('again').hidden = false; $('verify').hidden = true;
+        $('guess-control').hidden = true; $('record').hidden = true;
+        updateControls(); renderLog();
+        // Prove ripetibili da scarico: includere il transitorio è essenziale per c-open.
+        const proofs = [[3,4,.1], [3,4,1], [3,4,10], [2,3,10], [1,2,.1]].map(([r,b,t]) => {
+          const value = window.measure(r,b,fault,true,t), healthy = window.measure(r,b,'ok',true,t);
+          return {r,b,t,value,healthy,difference: Math.abs(value - healthy)};
+        });
+        const evidence = fault === 'ok' ? proofs.slice(1, 3) : proofs.filter(proof => proof.difference >= .3).sort((a,b) => b.difference - a.difference).slice(0,3);
+        $('quiz-evidence').replaceChildren();
+        const title = document.createElement('p');
+        title.textContent = fault === 'ok' ? 'Conferme da ripetere · salita e valore finale' : 'Le prove decisive · da scarico, contatto chiuso';
+        $('quiz-evidence').appendChild(title);
+        evidence.forEach(proof => {
+          const button = document.createElement('button'); button.type = 'button';
+          button.className = 'evidence';
+          button.textContent = `${proof.r} → ${proof.b} a ${seconds(proof.t)}: ${volts(proof.value)} · da sano ${volts(proof.healthy)}. Ripeti`;
+          button.addEventListener('click', () => {
+            red = proof.r; black = proof.b; switchOn = true; nextProbe = 'red'; resetSimulation();
+            $('big').scrollIntoView({block: 'center', behavior: 'instant'});
+          });
+          $('quiz-evidence').appendChild(button);
+        });
+        $('quiz-evidence').hidden = false;
+      });
+      $('exit-quiz').addEventListener('click', () => { leaveQuiz(); updateControls(); });
+      window.addEventListener('resize', drawLeads);
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(drawLeads).observe($('bench'));
+      resetSimulation();
+      let lastPaint = performance.now();
+      function animate(now) {
+        advance(now); render(Math.min((now - lastPaint) / 1000, .05)); lastPaint = now;
+        requestAnimationFrame(animate);
+      }
+      // Reduced motion ferma solo le frecce: il tempo del circuito continua.
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>

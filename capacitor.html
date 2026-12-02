@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Scopri come si carica e si scarica un condensatore. Cambia resistenza, capacità e frequenza in una scheda interattiva, anche offline.">
+  <title>Condensatore · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .mode-control { padding: 14px 18px 0; }
+    #mode { width: 100%; min-height: 48px; border: 2px solid var(--accent); border-radius: 12px; background: var(--repair-bg); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+    .hint { color: var(--muted); font-size: 13px; }
+    .mode-control .hint { margin-top: 6px; }
+    .readings { padding: 0 18px; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .readings output { color: var(--current); font-weight: 700; }
+    .chart { margin: 14px 10px 0; }
+    .chart .axis { stroke: var(--muted); stroke-width: 1; fill: none; }
+    .chart .guide { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 4; }
+    .chart .curve { fill: none; stroke: var(--current); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .chart text { font-size: 13px; }
+    .timing { padding: 0 18px 18px; }
+    .switch-contact { fill: var(--surface); stroke: var(--wire); stroke-width: 2; }
+    #water-level { fill: var(--water); }
+    #water-surface { stroke: var(--accent); stroke-width: 2; }
+    .ac { margin-bottom: 24px; padding: 18px; }
+    .ac p { font-size: 15px; margin-bottom: 14px; }
+    .ac .control { margin-top: 16px; }
+    .ac-reading { display: block; margin-top: 10px; font-size: 26px; font-weight: 700; color: var(--current); font-variant-numeric: tabular-nums; }
+    .current-meter { height: 12px; margin: 8px 0; overflow: hidden; border-radius: 6px; background: var(--track); }
+    #ac-fill { height: 100%; width: 0; background: var(--current); border-radius: inherit; }
+  </style>
+<style>.lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}.lab-link small{display:block;font-weight:400;opacity:.9}</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Condensatore</h1>
+        <p>Il condensatore è un serbatoio di carica: si riempie e si svuota, e non lo fa mai di colpo.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo nello schema</figcaption>
+        <svg viewBox="0 0 400 94" role="img" aria-labelledby="symbol-title">
+          <title id="symbol-title">Condensatore non polarizzato a due piastre e condensatore elettrolitico con il polo positivo segnato</title>
+          <path class="wire" d="M25 35 H82 M82 15 V55 M100 15 V55 M100 35 H157 M235 35 H282 M282 15 V55 M300 15 V55 M300 35 H357"/>
+          <text x="91" y="83" text-anchor="middle">Non polarizzato</text>
+          <text x="264" y="21">+</text>
+          <text x="291" y="83" text-anchor="middle">Elettrolitico</text>
+        </svg>
+        <p class="hint">L’elettrolitico ha un verso: la striscia sul corpo indica il −.</p>
+      </figure>
+
+      <section class="experiment" aria-label="Prova il circuito">
+        <h2 class="section-label">Prova: riempi e svuota</h2>
+        <div class="mode-control">
+          <button id="mode" type="button" aria-pressed="false" aria-describedby="mode-help">Sta caricando · tocca per scaricare</button>
+          <p id="mode-help" class="hint">Ogni tocco cambia verso: la carica riparte da vuoto, la scarica da pieno.</p>
+        </div>
+        <svg class="circuit" viewBox="0 0 360 270" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Pila, deviatore, resistenza e condensatore</title>
+          <desc id="circuit-description">In carica la corrente va dal positivo della pila al condensatore attraverso la resistenza. In scarica il deviatore esclude la pila e la corrente attraversa la stessa resistenza al contrario. Il livello dell’acqua segue la tensione.</desc>
+          <path class="wire" d="M36 124 V70 H88 M36 146 V220 H238 V154 M88 98 V108 H126 V220 M110 70 H146 M206 70 H238 V134"/>
+          <path class="wire" d="M18 124 H54 M25 146 H47"/>
+          <text class="polarity" x="12" y="114">+</text>
+          <text class="polarity" x="12" y="172">−</text>
+          <text x="50" y="168">Pila 9 V</text>
+          <text id="battery-state" x="50" y="189" style="font-size:12px">collegata</text>
+          <text x="93" y="34" text-anchor="middle" style="font-size:12px">Deviatore</text>
+          <path id="switch-arm" class="wire" d="M110 70 L88 70"/>
+          <circle class="switch-contact" cx="88" cy="70" r="3"/>
+          <circle class="switch-contact" cx="88" cy="98" r="3"/>
+          <circle class="switch-contact" cx="110" cy="70" r="3"/>
+          <rect class="wire component" x="146" y="58" width="60" height="24" rx="1"/>
+          <text id="resistor-label" class="value" x="176" y="49" text-anchor="middle">10 kΩ</text>
+          <path class="wire" d="M222 134 H254 M222 154 H254"/>
+          <text class="polarity" x="211" y="126">+</text>
+          <text id="capacitor-label" x="185" y="181" text-anchor="middle">100 µF</text>
+          <text x="314" y="70" text-anchor="middle" style="font-size:12px">Serbatoio</text>
+          <rect id="water-level" x="287" y="210" width="54" height="0"/>
+          <path class="wire" d="M286 98 V211 H342 V98"/>
+          <path id="water-surface" d="M287 210 H341"/>
+          <text id="fill-label" x="314" y="236" text-anchor="middle">0 %</text>
+          <path id="flow-path" d="M36 122 V70 H238 V131" fill="none" stroke="none"/>
+          <path id="return-path" d="M238 157 V220 H36 V149" fill="none" stroke="none"/>
+          <g id="flow-arrows" aria-hidden="true"></g>
+          <text id="flow-label" x="151" y="253" text-anchor="middle" style="font-size:13px">Carica · dalla pila al condensatore</text>
+        </svg>
+        <div class="readings">
+          <p>Tensione sul condensatore: <output id="capacitor-voltage">0,00 V</output></p>
+          <p>Corrente ora: <output id="instant-current">900 µA</output> <span id="zero-note" hidden>(praticamente niente)</span></p>
+        </div>
+        <figure class="chart">
+          <figcaption class="section-label">La tensione nel tempo</figcaption>
+          <svg viewBox="0 0 360 233" role="img" aria-labelledby="chart-title chart-description">
+            <title id="chart-title">Tensione del condensatore da zero a cinque costanti di tempo</title>
+            <desc id="chart-description">In carica la tensione sale verso 9 volt. Dopo una costante di tempo è al 63 per cento, dopo cinque supera il 99 per cento.</desc>
+            <path class="axis" d="M42 35 V153 H328 M99.2 153 V158 M328 153 V158"/>
+            <path class="guide" d="M42 45 H328 M99.2 45 V153 M328 45 V153"/>
+            <text x="34" y="49" text-anchor="end">9 V</text>
+            <text x="34" y="157" text-anchor="end">0 V</text>
+            <text x="42" y="177" text-anchor="middle">0</text>
+            <text id="tau-tick" x="99.2" y="177" text-anchor="middle">1,0 s</text>
+            <text id="end-tick" x="328" y="177" text-anchor="end">5,0 s</text>
+            <path id="voltage-curve" class="curve" d="M42 153"/>
+            <circle id="curve-tip" cx="42" cy="153" r="4" fill="var(--current)"/>
+            <circle id="tau-marker" cx="99.2" cy="84.73" r="4" fill="var(--accent)" visibility="hidden"/>
+            <text id="tau-caption" x="42" y="202">1 R·C: due terzi (63 %)</text>
+            <text id="end-caption" x="42" y="224">5 R·C: quasi pieno</text>
+          </svg>
+        </figure>
+        <p class="timing hint">Animazione: 4 s per cinque R·C.<br><span id="time-scale">Tempo reale totale: 5,0 s · accelerato.</span><br><span id="elapsed-time">Tempo reale trascorso: 0 s</span></p>
+        <div class="controls">
+          <div class="control">
+            <label for="r">Resistenza <output id="resistance-value" for="r">10 kΩ</output></label>
+            <input id="r" type="range" min="0" max="100" step="any" value="50" data-ohms="10000" aria-valuetext="10 kΩ" aria-describedby="resistance-scale">
+            <div class="range-limits"><span>1 kΩ</span><span id="resistance-scale">Scala log · E12</span><span>100 kΩ</span></div>
+          </div>
+          <div class="control">
+            <label for="c">Capacità <output id="capacity-value" for="c">100 µF</output></label>
+            <input id="c" type="range" min="0" max="100" step="any" value="66.66666666666667" data-farads="0.0001" aria-valuetext="100 µF" aria-describedby="capacity-scale">
+            <div class="range-limits"><span>1 µF</span><span id="capacity-scale">Scala log</span><span>1000 µF</span></div>
+          </div>
+          <p class="hint">Cambiando R o C, la prova riparte.</p>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Costante di tempo calcolata" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">Il tempo che conta · R·C</h2>
+        <output id="big" for="r c" data-seconds="1" data-amps="0.0009">1,0 s</output>
+        <p>Dopo R·C è pieno a due terzi; dopo cinque volte R·C è quasi pieno.</p>
+        <p id="calculation">10 kΩ × 100 µF = 1,0 s</p>
+      </section>
+
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Come un serbatoio d’acqua</h2>
+        <p>Un serbatoio attaccato a un tubo stretto si riempie in fretta all’inizio, poi sempre più piano: l’acqua dentro spinge indietro.<br>Tubo più stretto (R) o serbatoio più grande (C): ci vuole più tempo.</p>
+      </section>
+
+      <section class="ac experiment" aria-labelledby="ac-title">
+        <h2 id="ac-title">Con l’alternata</h2>
+        <p>Più sale la frequenza, più il condensatore lascia passare: non fa in tempo a riempirsi, e per l’alternata è quasi un filo. La continua invece, a serbatoio pieno, non passa più.</p>
+        <svg viewBox="0 0 360 140" role="img" aria-labelledby="ac-circuit-title">
+          <title id="ac-circuit-title">Generatore da 5 volt alternati di ampiezza, condensatore attuale e resistenza da 100 ohm in serie</title>
+          <path class="wire" d="M36 56 V32 H137 M155 32 H225 M283 32 H324 V115 H36 V94 M137 17 V47 M155 17 V47"/>
+          <circle class="wire" cx="36" cy="75" r="19"/>
+          <path class="wire" d="M24 75 Q30 60 36 75 T48 75"/>
+          <rect class="wire primary-symbol" x="225" y="22" width="58" height="20"/>
+          <text id="ac-capacitor-label" x="146" y="75" text-anchor="middle">100 µF</text>
+          <text x="254" y="75" text-anchor="middle">100 Ω</text>
+          <text x="70" y="103">5 V alternati · ampiezza</text>
+        </svg>
+        <div class="control">
+          <label for="f">Frequenza <output id="frequency-value" for="f">50 Hz</output></label>
+          <input id="f" type="range" min="0" max="100" step="any" value="23.29900014453396" aria-valuetext="50 Hz" aria-describedby="frequency-scale">
+          <div class="range-limits"><span>10 Hz</span><span id="frequency-scale">Scala log</span><span>10 kHz</span></div>
+        </div>
+        <output id="ac-current" class="ac-reading" for="f c" data-amps="0">47,6 mA</output>
+        <span id="ac-zero-note" class="hint" hidden>(praticamente niente)</span>
+        <div class="current-meter" role="meter" aria-label="Ampiezza della corrente alternata in milliampere" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0" id="ac-meter"><div id="ac-fill"></div></div>
+        <div class="range-limits" aria-hidden="true"><span>0 µA</span><span>50 mA</span></div>
+        <p class="hint">Ampiezza della corrente, con la capacità scelta sopra.</p>
+      </section>
+
+      <a class="lab-link" href="capacitor-faults.html"><span>Guasti col condensatore<small>Rompi un pezzo, misura col multimetro, trova il colpevole.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Un elettrolitico può avere la capacità giusta e funzionare male: col tempo cresce la sua resistenza interna (ESR). Il multimetro non la vede: serve un misuratore di ESR (per esempio il Peak ESR70).<br>E attenzione: un condensatore grosso resta carico anche dopo aver staccato la corrente. <strong>Prima di toccarlo, misura la tensione ai suoi capi e scaricalo attraverso una resistenza.</strong></p>
+      </aside>
+    </main>
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="resistor.html" rel="prev"><span>Precedente</span>← Resistenza</a>
+      <a href="inductor.html" rel="next"><span>Successiva</span>Bobina →</a>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      // Modelli puri: ohm, farad, secondi, hertz, volt e ampere.
+      window.model = (r, c) => r * c;
+      window.modelV = (t, r, c, charging) => charging
+        ? 9 * (1 - Math.exp(-t / (r * c)))
+        : 9 * Math.exp(-t / (r * c));
+      window.modelAC = (f, c) => 5 / Math.sqrt(100 * 100 + Math.pow(1 / (2 * Math.PI * f * c), 2));
+
+      const get = id => document.getElementById(id);
+      const resistanceInput = get('r');
+      const capacityInput = get('c');
+      const frequencyInput = get('f');
+      const big = get('big');
+      const flowGroup = get('flow-arrows');
+      const flowPath = get('flow-path');
+      const returnPath = get('return-path');
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const number = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+      const oneDecimal = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      const smallVoltage = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const secondsNumber = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 3 });
+      const e12Base = [10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82];
+      const ohmValues = [100, 1000].flatMap(decade => e12Base.map(value => value * decade)).concat(100000);
+      const faradValues = [1, 2.2, 4.7, 10, 22, 47, 100, 220, 470, 1000].map(value => value / 1000000);
+      const nearest = (values, target) => values.reduce((best, value) =>
+        Math.abs(Math.log(value / target)) < Math.abs(Math.log(best / target)) ? value : best);
+      const resistancePosition = ohms => Math.log10(ohms / 1000) / 2 * 100;
+      const capacityPosition = farads => Math.log10(farads / 0.000001) / 3 * 100;
+      const formatOhms = ohms => `${number.format(ohms / 1000)} kΩ`;
+      const formatFarads = farads => `${number.format(farads * 1000000)} µF`;
+      const formatTime = seconds => seconds < 1
+        ? `${number.format(seconds * 1000)} ms`
+        : `${seconds < 10 ? oneDecimal.format(seconds) : number.format(seconds)} s`;
+      // Le tacche restano in secondi reali, anche sotto il secondo.
+      const formatSeconds = seconds => `${seconds > 0 && seconds < 1 ? secondsNumber.format(seconds) : seconds < 10 ? oneDecimal.format(seconds) : number.format(seconds)} s`;
+      const formatVolts = volts => `${volts < 1 ? smallVoltage.format(volts) : oneDecimal.format(volts)} V`;
+      const formatCurrent = amps => amps < 0.0000001 ? '0 µA'
+        : amps < 0.001 ? `${number.format(amps * 1000000)} µA` : `${number.format(amps * 1000)} mA`;
+
+      // Stessi chevron della scheda Resistenza, orientati lungo i fili SVG.
+      const tracks = [flowPath, returnPath].map(path => ({ path, length: 0, arrows: Array.from({ length: 7 }, () => {
+        const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        arrow.setAttribute('d', 'M-5 -4 L0 0 L-5 4');
+        arrow.setAttribute('class', 'flow-arrow');
+        flowGroup.appendChild(arrow);
+        return arrow;
+      }) }));
+      let ohms = 10000;
+      let farads = 0.0001;
+      let tau = 1;
+      let charging = true;
+      let elapsed = 0;
+      let offset = 0;
+      let lastTime = null;
+      let frameId = null;
+      const duration = 4000;
+
+      function drawArrows() {
+        tracks.forEach(track => {
+          track.arrows.forEach((arrow, index) => {
+            arrow.style.display = track.length === 0 ? 'none' : '';
+            if (track.length === 0) return;
+            const distance = (offset + index * track.length / track.arrows.length) % track.length;
+            const point = track.path.getPointAtLength(distance);
+            const before = track.path.getPointAtLength(Math.max(0, distance - 0.5));
+            const after = track.path.getPointAtLength(Math.min(track.length, distance + 0.5));
+            const angle = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI;
+            arrow.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${angle})`);
+          });
+        });
+      }
+
+      function render(delta = 0) {
+        const progress = Math.min(1, elapsed / duration);
+        const realTime = progress * 5 * tau;
+        const volts = window.modelV(realTime, ohms, farads, charging);
+        const amps = 9 / ohms * Math.exp(-realTime / tau);
+        const level = volts / 9;
+        get('capacitor-voltage').textContent = formatVolts(volts);
+        get('instant-current').textContent = formatCurrent(amps);
+        get('instant-current').dataset.amps = String(amps);
+        get('zero-note').hidden = amps >= 0.0000001;
+        get('water-level').setAttribute('y', String(210 - 110 * level));
+        get('water-level').setAttribute('height', String(110 * level));
+        get('water-surface').setAttribute('d', `M287 ${210 - 110 * level} H341`);
+        get('fill-label').textContent = `${number.format(level * 100)} %`;
+        get('elapsed-time').textContent = `Tempo reale trascorso: ${formatSeconds(realTime)}${progress === 1 ? ' · fine della prova' : ''}`;
+        const points = [];
+        const count = Math.max(1, Math.ceil(progress * 160));
+        for (let i = 0; i <= count; i++) {
+          const fraction = progress * i / count;
+          const voltage = window.modelV(fraction * 5 * tau, ohms, farads, charging);
+          points.push(`${i === 0 ? 'M' : 'L'}${42 + 286 * fraction} ${153 - 108 * voltage / 9}`);
+        }
+        get('voltage-curve').setAttribute('d', points.join(' '));
+        get('curve-tip').setAttribute('cx', String(42 + 286 * progress));
+        get('curve-tip').setAttribute('cy', String(153 - 108 * level));
+        get('tau-marker').setAttribute('visibility', progress >= 0.2 ? 'visible' : 'hidden');
+        // Radice della corrente, come nella scheda Resistenza; stop sotto 0,1 µA.
+        const speed = amps < 0.0000001 ? 0 : Math.min(190, 14 * Math.sqrt(amps * 1000));
+        if (!motionPreference.matches) offset += speed * delta;
+        flowGroup.style.opacity = speed === 0 ? '0' : '1';
+        drawArrows();
+      }
+
+      function animate(time) {
+        frameId = null;
+        const delta = lastTime === null ? 0 : Math.max(0, time - lastTime);
+        lastTime = time;
+        elapsed = Math.min(duration, elapsed + delta);
+        render(Math.min(delta / 1000, 0.05));
+        if (elapsed < duration && !document.hidden) frameId = requestAnimationFrame(animate);
+      }
+
+      function syncAnimation() {
+        if (frameId !== null) cancelAnimationFrame(frameId);
+        frameId = null;
+        lastTime = null;
+        render();
+        if (elapsed < duration && !document.hidden) frameId = requestAnimationFrame(animate);
+      }
+
+      function restart() {
+        elapsed = 0;
+        offset = 0;
+        get('mode').textContent = charging ? 'Sta caricando · tocca per scaricare' : 'Sta scaricando · tocca per caricare';
+        get('mode').setAttribute('aria-pressed', String(!charging));
+        get('switch-arm').setAttribute('d', charging ? 'M110 70 L88 70' : 'M110 70 L88 98');
+        get('battery-state').textContent = charging ? 'collegata' : 'esclusa';
+        flowPath.setAttribute('d', charging ? 'M36 122 V70 H238 V131' : 'M238 131 V70 H110 L88 98 V108 H126 V220 H238 V157');
+        returnPath.setAttribute('d', charging ? 'M238 157 V220 H36 V149' : 'M0 0');
+        tracks.forEach(track => { track.length = track.path.getTotalLength(); });
+        get('flow-label').textContent = charging ? 'Carica · dalla pila al condensatore' : 'Scarica · verso opposto nella R';
+        get('tau-caption').textContent = charging ? '1 R·C: due terzi (63 %)' : '1 R·C: resta un terzo (37 %)';
+        get('end-caption').textContent = charging ? '5 R·C: quasi pieno' : '5 R·C: quasi vuoto';
+        get('tau-marker').setAttribute('cy', String(153 - 108 * window.modelV(tau, ohms, farads, charging) / 9));
+        get('chart-description').textContent = charging
+          ? 'La tensione sale verso 9 volt: al 63 per cento dopo una costante di tempo, oltre il 99 per cento dopo cinque.'
+          : 'La tensione scende da 9 volt: resta il 37 per cento dopo una costante di tempo, meno dell’uno per cento dopo cinque.';
+        syncAnimation();
+      }
+
+      function updateAC() {
+        const frequency = 10 * Math.pow(1000, Number(frequencyInput.value) / 100);
+        const frequencyText = frequency < 1000 ? `${number.format(frequency)} Hz` : `${number.format(frequency / 1000)} kHz`;
+        const amps = window.modelAC(frequency, farads);
+        frequencyInput.dataset.hertz = String(frequency);
+        frequencyInput.setAttribute('aria-valuetext', frequencyText);
+        get('frequency-value').textContent = frequencyText;
+        get('ac-capacitor-label').textContent = formatFarads(farads);
+        get('ac-current').textContent = formatCurrent(amps);
+        get('ac-current').dataset.amps = String(amps);
+        get('ac-zero-note').hidden = amps >= 0.0000001;
+        get('ac-fill').style.width = `${amps / 0.05 * 100}%`;
+        get('ac-meter').setAttribute('aria-valuenow', String(amps * 1000));
+        get('ac-meter').setAttribute('aria-valuetext', formatCurrent(amps));
+      }
+
+      function update() {
+        ohms = nearest(ohmValues, 1000 * Math.pow(100, Number(resistanceInput.value) / 100));
+        farads = nearest(faradValues, 0.000001 * Math.pow(1000, Number(capacityInput.value) / 100));
+        tau = window.model(ohms, farads);
+        const resistanceText = formatOhms(ohms);
+        const capacityText = formatFarads(farads);
+        resistanceInput.dataset.ohms = String(ohms);
+        capacityInput.dataset.farads = String(farads);
+        resistanceInput.setAttribute('aria-valuetext', resistanceText);
+        capacityInput.setAttribute('aria-valuetext', capacityText);
+        get('resistance-value').textContent = resistanceText;
+        get('capacity-value').textContent = capacityText;
+        get('resistor-label').textContent = resistanceText;
+        get('capacitor-label').textContent = capacityText;
+        big.dataset.seconds = String(tau);
+        big.dataset.amps = String(9 / ohms);
+        big.textContent = formatTime(tau);
+        get('calculation').textContent = `${resistanceText} × ${capacityText} = ${formatTime(tau)}`;
+        get('tau-tick').textContent = formatSeconds(tau);
+        get('end-tick').textContent = formatSeconds(5 * tau);
+        get('time-scale').textContent = `Tempo reale totale: ${formatSeconds(5 * tau)} · ${5 * tau < 4 ? 'al rallentatore' : 5 * tau > 4 ? 'accelerato' : 'stessa velocità'}.`;
+        updateAC();
+        restart();
+      }
+
+      window.setOhms = n => {
+        if (!ohmValues.includes(n)) throw new RangeError('Scegli un valore E12 fra 1 kΩ e 100 kΩ.');
+        resistanceInput.value = String(resistancePosition(n));
+        update();
+      };
+      window.setFarads = x => {
+        const value = faradValues.find(farads => Math.abs(farads - x) <= farads * 1e-12);
+        if (value === undefined) throw new RangeError('Scegli una capacità fra quelle del cursore, in farad.');
+        capacityInput.value = String(capacityPosition(value));
+        update();
+      };
+      resistanceInput.addEventListener('input', update);
+      capacityInput.addEventListener('input', update);
+      frequencyInput.addEventListener('input', updateAC);
+      get('mode').addEventListener('click', () => { charging = !charging; restart(); });
+      motionPreference.addEventListener('change', syncAnimation);
+      document.addEventListener('visibilitychange', syncAnimation);
+      update();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Schede animate dei componenti elettronici: resistenza, condensatore, bobina, diodo, LED e transistor. Per capire come funzionano e come si riparano.">
+  <title>Il piccolo elettronico</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef; --surface: #fffefa; --ink: #252e32; --muted: #596368; --line: #d7d9d3;
+      --wire: #39464b; --current: #b94b0a; --current-soft: #fff0df; --accent: #28616b; --repair-bg: #eaf0eb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20; --surface: #20292d; --ink: #edf0e9; --muted: #b2bfc2; --line: #425056;
+        --wire: #d4dedb; --current: #ffa65f; --current-soft: #34291f; --accent: #8bcbd5; --repair-bg: #24352f;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: system-ui, -apple-system, Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 32px; }
+    header { padding: 32px 0 20px; border-bottom: 1px solid var(--line); }
+    h1 { margin: 0 0 8px; font-size: clamp(34px, 9vw, 42px); line-height: 1.1; letter-spacing: -0.035em; }
+    header p { margin: 0; color: var(--muted); }
+    ol { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 12px; }
+    a.card { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px 16px;
+      min-height: 84px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); color: inherit; text-decoration: none; }
+    a.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    a.card:active { background: var(--current-soft); }
+    .card svg { width: 64px; height: 40px; display: block; }
+    .card svg .w { fill: none; stroke: var(--wire); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .card svg .f { fill: var(--wire); }
+    .card svg .c { fill: none; stroke: var(--current); stroke-width: 2.2; stroke-linecap: round; }
+    .card b { display: block; font-size: 18px; }
+    .card span { display: block; color: var(--muted); font-size: 14px; line-height: 1.4; }
+    .star { color: var(--current); font-weight: 700; }
+    footer { margin-top: 24px; padding: 16px; border-radius: var(--radius); background: var(--repair-bg); font-size: 15px; }
+    footer p { margin: 0; }
+    .labs-title { margin: 28px 0 4px; font-size: 22px; letter-spacing: -0.02em; }
+    .labs-lead { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
+    .labs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+    .labs a { display: block; min-height: 72px; padding: 12px 14px; border-radius: var(--radius); background: var(--repair-bg);
+      color: var(--ink); font-weight: 700; text-decoration: none; border: 1px solid var(--line); }
+    .labs a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .labs a span { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; font-weight: 400; line-height: 1.35; }
+    .labs .star-lab { border-color: var(--current); }
+  </style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>Il piccolo elettronico</h1>
+    <p>Sei componenti, una scheda ciascuno. Muovi i cursori e guarda la corrente. In fondo a ogni scheda: come si ripara. Poi i laboratori dei guasti: si misura come al banco.</p>
+  </header>
+  <ol>
+    <li><a class="card" href="resistor.html">
+      <svg viewBox="0 0 64 40" aria-hidden="true"><path class="w" d="M2 20h14M48 20h14"/><rect class="w" x="16" y="12" width="32" height="16" rx="1"/></svg>
+      <div><b>Resistenza</b><span>Frena la corrente. La legge di Ohm.</span></div></a></li>
+    <li><a class="card" href="capacitor.html">
+      <svg viewBox="0 0 64 40" aria-hidden="true"><path class="w" d="M2 20h26M36 20h26M28 8v24M36 8v24"/></svg>
+      <div><b>Condensatore</b><span>Un serbatoio che si riempie e si svuota.</span></div></a></li>
+    <li><a class="card" href="inductor.html">
+      <svg viewBox="0 0 64 40" aria-hidden="true"><path class="w" d="M2 24h8a5.5 5.5 0 0 1 11 0a5.5 5.5 0 0 1 11 0a5.5 5.5 0 0 1 11 0a5.5 5.5 0 0 1 11 0h10"/></svg>
+      <div><b>Bobina</b><span>Non vuole che la corrente cambi.</span></div></a></li>
+    <li><a class="card" href="diode.html">
+      <svg viewBox="0 0 64 40" aria-hidden="true"><path class="w" d="M2 20h22M42 20h20M42 8v24"/><path class="f" d="M24 8v24l18-12z"/></svg>
+      <div><b>Diodo</b><span>La corrente passa in un verso solo.</span></div></a></li>
+    <li><a class="card" href="led.html">
+      <svg viewBox="0 0 64 40" aria-hidden="true"><path class="w" d="M2 24h20M40 24h22M40 12v24"/><path class="f" d="M22 12v24l18-12z"/><path class="c" d="M36 8l6-6M42 10l6-6"/></svg>
+      <div><b>LED</b><span>Un diodo che fa luce, sopra i 2 V.</span></div></a></li>
+    <li><a class="card" href="transistor.html">
+      <svg viewBox="0 0 64 40" aria-hidden="true"><circle class="w" cx="36" cy="20" r="17"/><path class="w" d="M2 20h26M28 10v20M28 15l14-11M28 25l14 11"/><path class="f" d="M42 36l-8-1.5 3.5-5z"/></svg>
+      <div><b>Transistor NPN <span class="star" style="display:inline">★</span></b><span>Un rubinetto grosso comandato da uno piccolo.</span></div></a></li>
+  </ol>
+  <h2 class="labs-title">Laboratori dei guasti</h2>
+  <p class="labs-lead">Un circuito piccolo, un multimetro virtuale, un pezzo rotto. Misura, trova il colpevole, o fatti pescare un guasto a caso.</p>
+  <ul class="labs">
+    <li><a href="resistor-faults.html">Resistenze<span>partitore, aperta, in corto, valore sbagliato</span></a></li>
+    <li><a href="capacitor-faults.html">Condensatore<span>aperto, in corto, che perde</span></a></li>
+    <li><a href="inductor-faults.html">Bobina<span>aperta, diodo mancante o girato</span></a></li>
+    <li><a href="diode-faults.html">Diodo<span>aperto, in corto, girato; la prova diodi</span></a></li>
+    <li><a href="led-faults.html">LED<span>resistenza aperta, LED aperto o girato, R troppo piccola</span></a></li>
+    <li><a class="star-lab" href="transistor-faults.html">Transistor ★<span>nove guasti: il dito, l'interruttore, la diga</span></a></li>
+  </ul>
+  <footer><p>Funziona anche senza rete: ogni scheda è un solo file.</p></footer>
+</main>
+</body>
+</html>

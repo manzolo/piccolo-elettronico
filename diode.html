@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Scopri il diodo: cambia la tensione, gira il pezzo e osserva la corrente e la curva, anche offline.">
+  <title>Diodo · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+  
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    #flip { width: 100%; min-height: 48px; margin-top: 16px; padding: 10px 16px; border: 1px solid var(--accent); border-radius: 12px; background: var(--surface); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+    #flip[aria-pressed="true"] { background: var(--current-soft); }
+    .bench-note { padding: 0 18px 18px; color: var(--muted); font-size: 13px; }
+    .chart { margin: 0; padding: 0 12px 16px; border-top: 1px solid var(--line); }
+    .chart figcaption { padding: 14px 6px 0; color: var(--muted); font-size: 13px; }
+    .chart-grid { fill: none; stroke: var(--line); stroke-width: 1; }
+    .chart-curve { fill: none; stroke: var(--current); stroke-width: 3; }
+    .chart-point { fill: var(--current); stroke: var(--surface); stroke-width: 2; }
+    .knee-band { fill: var(--current-soft); }
+    .barrier { fill: none; stroke: var(--current); stroke-width: 4; stroke-linecap: round; }
+    .meter-wire { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+    .analogy svg { max-width: 280px; margin: 12px auto 0; }
+    .repair-symbol { display: inline-block; width: 34px; height: 18px; vertical-align: middle; }
+  </style>
+<style>.lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}.lab-link small{display:block;font-weight:400;opacity:.9}</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Diodo</h1>
+        <p>Il diodo lascia passare la corrente in un verso solo.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo e il pezzo vero</figcaption>
+        <svg viewBox="0 0 400 180" role="img" aria-labelledby="symbol-title">
+          <title id="symbol-title">Diodo: anodo dal lato del triangolo, catodo dal lato della barretta. Sul pezzo vero la fascetta indica il catodo.</title>
+          <path class="wire" d="M72 42 H175 M220 42 H328"/>
+          <path class="wire primary-symbol" d="M175 23 L213 42 L175 61 Z"/>
+          <path class="wire" d="M220 22 V62"/>
+          <text x="80" y="82" text-anchor="middle">anodo (A)</text>
+          <text x="320" y="82" text-anchor="middle">catodo (K)</text>
+          <path class="wire" d="M72 124 H145 M255 124 H328"/>
+          <rect x="145" y="105" width="110" height="38" rx="17" fill="var(--wire)"/>
+          <path d="M235 107 V141" stroke="var(--paper)" stroke-width="9"/>
+          <path class="wire" d="M239 149 V159 H273"/>
+          <text x="280" y="164">fascetta</text>
+          <text x="80" y="129" text-anchor="middle">A</text>
+          <text x="320" y="129" text-anchor="middle">K</text>
+        </svg>
+      </figure>
+
+      <section class="experiment" aria-label="Prova il circuito">
+        <h2 class="section-label">Prova: spingi e gira il diodo</h2>
+        <svg class="circuit" viewBox="0 0 360 310" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Alimentatore regolabile, diodo e voltmetro</title>
+          <desc id="circuit-description">Il voltmetro è collegato ai due lati del diodo. Le frecce arancioni seguono la corrente convenzionale, dal più al meno. Girando il diodo si fermano.</desc>
+          <path class="wire" d="M40 129 V56 H160 M200 56 H318 V248 H40 V185"/>
+          <circle class="wire" cx="40" cy="157" r="28"/>
+          <text class="polarity" x="40" y="151" text-anchor="middle">+</text>
+          <text class="polarity" x="40" y="177" text-anchor="middle">−</text>
+          <path class="meter-wire" d="M112 56 V115 H160 M200 115 H248 V56"/>
+          <circle cx="112" cy="56" r="3" fill="var(--wire)"/>
+          <circle cx="248" cy="56" r="3" fill="var(--wire)"/>
+          <circle class="wire" cx="180" cy="115" r="20"/>
+          <text class="value" x="180" y="121" text-anchor="middle">V</text>
+          <text x="180" y="169" text-anchor="middle">Tensione sul diodo</text>
+          <text id="voltmeter-label" class="value" x="180" y="198" text-anchor="middle">0,50 V</text>
+          <path id="flow-path" d="M40 127 V56 H318 V248 H40 V187" fill="none" stroke="none"/>
+          <g id="flow-arrows" aria-hidden="true"></g>
+          <g id="diode-body">
+            <path class="wire component" d="M160 38 L192 56 L160 74 Z"/>
+            <path class="wire" d="M200 37 V75 M192 56 H200"/>
+          </g>
+          <text id="left-terminal" x="136" y="31" text-anchor="middle">A</text>
+          <text id="right-terminal" x="224" y="31" text-anchor="middle">K</text>
+          <g id="blocked-mark" style="display: none" aria-hidden="true">
+            <path class="barrier" d="M307 211 L329 233 M329 211 L307 233"/>
+          </g>
+          <text x="180" y="277" text-anchor="middle">Alimentatore regolabile</text>
+          <text id="circuit-state" x="180" y="298" text-anchor="middle">Corrente dal + al −</text>
+        </svg>
+        <p class="bench-note">Sul banco c'è sempre una resistenza in serie: senza, il diodo si brucia. Qui la togliamo per guardare solo il diodo.</p>
+
+        <div class="controls">
+          <div class="control">
+            <label for="v">Tensione sul diodo <output id="voltage-value" for="v">0,50 V</output></label>
+            <input id="v" type="range" min="0" max="0.80" step="0.01" value="0.50" aria-valuetext="0,50 V">
+            <div class="range-limits" aria-hidden="true"><span>0 V</span><span>0,80 V</span></div>
+          </div>
+          <button id="flip" type="button" aria-pressed="false" aria-describedby="circuit-state">Gira il diodo</button>
+        </div>
+
+        <figure class="chart">
+          <figcaption>Il ginocchio: <strong>0,6–0,7 V</strong>.<br>Curva del diodo diritto. Il punto segue la prova.</figcaption>
+          <svg viewBox="0 0 360 252" role="img" aria-labelledby="chart-title chart-description">
+            <title id="chart-title">Corrente in funzione della tensione</title>
+            <desc id="chart-description">Da 0 a 0,8 volt e da 0 a 100 milliampere. Dopo il ginocchio la corrente cresce rapidamente.</desc>
+            <rect class="knee-band" x="257.5" y="30" width="34.25" height="170"/>
+            <path class="chart-grid" d="M52 30 H326 M52 115 H326 M189 30 V200 M326 30 V200"/>
+            <path class="wire" d="M52 30 V200 H326"/>
+            <text x="14" y="18">mA</text>
+            <text x="42" y="35" text-anchor="end">100</text>
+            <text x="42" y="120" text-anchor="end">50</text>
+            <text x="42" y="205" text-anchor="end">0</text>
+            <text x="52" y="224" text-anchor="middle">0</text>
+            <text x="189" y="224" text-anchor="middle">0,4</text>
+            <text x="326" y="224" text-anchor="middle">0,8</text>
+            <text x="189" y="247" text-anchor="middle">Tensione (V)</text>
+            <path id="current-curve" class="chart-curve"/>
+            <circle id="chart-point" class="chart-point" cx="223.25" cy="199.76" r="5"/>
+          </svg>
+        </figure>
+      </section>
+
+      <section class="result" aria-label="Corrente calcolata" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">La corrente che passa</h2>
+        <output id="big" for="v flip" data-amps="0.00013917881604994686" data-flipped="0">139,2 µA</output>
+        <p id="zero-note" hidden>(praticamente niente)</p>
+        <p id="calculation">Comincia ad aprirsi</p>
+      </section>
+
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Come una valvola di non ritorno</h2>
+        <p>È un rubinetto a senso unico, con una molla.<br>L’acqua deve spingere un po’ (0,6–0,7 V) per aprirlo.<br>Dall’altra parte lo chiude ancora di più.</p>
+        <svg viewBox="0 0 280 105" role="img" aria-labelledby="valve-title">
+          <title id="valve-title">Uno sportellino incernierato si apre di più con la corrente. Col diodo girato resta chiuso.</title>
+          <path class="pipe" d="M16 20 H264 V76 H16 Z"/>
+          <path d="M36 48 H80 M71 41 L80 48 L71 55" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <g id="valve-body">
+            <path class="wire" d="M130 20 V29 M130 70 V76"/>
+            <path id="valve-flap" d="M136 26 V70" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="136" cy="26" r="5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+          </g>
+          <text id="valve-state" x="140" y="100" text-anchor="middle">La valvola si apre</text>
+        </svg>
+      </section>
+
+      <a class="lab-link" href="diode-faults.html"><span>Guasti col diodo<small>Rompi un pezzo, misura col multimetro, trova il colpevole.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p><strong>A circuito spento</strong>, usa la <strong>prova diodi</strong> <svg class="repair-symbol" viewBox="0 0 34 18" role="img" aria-label="Simbolo del diodo"><path class="wire" d="M1 9 H10 M24 9 H33 M24 2 V16"/><path class="wire" d="M10 2 L23 9 L10 16 Z"/></svg>: rosso sull’anodo e nero sul catodo, circa 0,5–0,7 V; girando i puntali, «OL». Se leggi 0 nei due versi è in corto; «OL» nei due versi significa interrotto (nel dubbio, stacca un piedino e ripeti).</p>
+      </aside>
+    </main>
+
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="inductor.html" rel="prev"><span>Precedente</span>← Bobina</a>
+      <a href="led.html" rel="next"><span>Successiva</span>LED →</a>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // Modello puro del diodo al silicio: volt in ingresso, ampere in uscita.
+      const IS = 3e-9;
+      const N = 1.8;
+      const VT = 0.025852;
+      window.model = (v, flipped) => flipped
+        ? -IS * (1 - Math.exp(-v / (N * VT)))
+        : IS * (Math.exp(v / (N * VT)) - 1);
+
+      const voltageInput = document.getElementById('v');
+      const flipButton = document.getElementById('flip');
+      const big = document.getElementById('big');
+      const flowPath = document.getElementById('flow-path');
+      const flowGroup = document.getElementById('flow-arrows');
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const number = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+      const voltageNumber = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const formatCurrent = amps => {
+        if (amps < 0.0000001) return '0 µA';
+        if (amps < 0.001) return `${number.format(amps * 1000000)} µA`;
+        return `${number.format(amps * 1000)} mA`;
+      };
+      let flipped = false;
+
+      const chartX = volts => 52 + volts / 0.8 * 274;
+      const chartY = amps => 200 - Math.min(0.1, Math.abs(amps)) / 0.1 * 170;
+      const curve = Array.from({ length: 161 }, (_, index) => {
+        const volts = index * 0.005;
+        return `${index === 0 ? 'M' : 'L'}${chartX(volts)} ${chartY(window.model(volts, false))}`;
+      }).join(' ');
+      document.getElementById('current-curve').setAttribute('d', curve);
+
+      const pathLength = flowPath.getTotalLength();
+      const arrows = Array.from({ length: 14 }, () => {
+        const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        arrow.setAttribute('d', 'M-5 -4 L0 0 L-5 4');
+        arrow.setAttribute('class', 'flow-arrow');
+        flowGroup.appendChild(arrow);
+        return arrow;
+      });
+      let speed = 0;
+      let offset = 0;
+      let lastTime = null;
+      let frameId = null;
+
+      function drawArrows() {
+        arrows.forEach((arrow, index) => {
+          const distance = (offset + index * pathLength / arrows.length) % pathLength;
+          const point = flowPath.getPointAtLength(distance);
+          const before = flowPath.getPointAtLength(Math.max(0, distance - 0.5));
+          const after = flowPath.getPointAtLength(Math.min(pathLength, distance + 0.5));
+          const angle = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI;
+          arrow.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${angle})`);
+        });
+      }
+
+      function animate(time) {
+        frameId = null;
+        if (lastTime !== null) offset = (offset + speed * Math.min((time - lastTime) / 1000, 0.05)) % pathLength;
+        lastTime = time;
+        drawArrows();
+        if (speed > 0 && !motionPreference.matches && !document.hidden) frameId = requestAnimationFrame(animate);
+      }
+
+      function syncAnimation() {
+        if (frameId !== null) cancelAnimationFrame(frameId);
+        frameId = null;
+        lastTime = null;
+        drawArrows();
+        if (speed > 0 && !motionPreference.matches && !document.hidden) frameId = requestAnimationFrame(animate);
+      }
+
+
+      function update() {
+        const volts = Number(voltageInput.value);
+        const amps = window.model(volts, flipped);
+        const magnitude = Math.abs(amps);
+        const voltageText = `${voltageNumber.format(volts)} V`;
+        voltageInput.setAttribute('aria-valuetext', voltageText);
+        document.getElementById('voltage-value').textContent = voltageText;
+        document.getElementById('voltmeter-label').textContent = voltageText;
+        big.dataset.amps = String(amps);
+        big.dataset.flipped = flipped ? '1' : '0';
+        big.textContent = formatCurrent(magnitude);
+        document.getElementById('zero-note').hidden = magnitude >= 0.0000001;
+        document.getElementById('calculation').textContent = flipped
+          ? 'Girato: non passa niente'
+          : volts < 0.5 ? 'Quasi niente: la porta è chiusa'
+          : volts <= 0.65 ? 'Comincia ad aprirsi'
+          : 'Aperto: un poco di tensione in più, tanta corrente in più';
+
+        flipButton.setAttribute('aria-pressed', String(flipped));
+        document.getElementById('diode-body').setAttribute('transform', flipped ? 'rotate(180 180 56)' : 'rotate(0 180 56)');
+        document.getElementById('left-terminal').textContent = flipped ? 'K' : 'A';
+        document.getElementById('right-terminal').textContent = flipped ? 'A' : 'K';
+        document.getElementById('blocked-mark').style.display = flipped ? '' : 'none';
+        document.getElementById('circuit-state').textContent = flipped ? 'Girato: non passa niente' : 'Corrente dal + al −';
+        document.getElementById('chart-point').setAttribute('cx', chartX(volts));
+        document.getElementById('chart-point').setAttribute('cy', chartY(amps));
+        document.getElementById('chart-description').textContent = `Da 0 a 0,8 volt e da 0 a 100 milliampere. Ora: ${voltageText}, ${formatCurrent(magnitude)}. ${flipped ? 'Diodo girato: praticamente niente.' : 'Diodo diritto.'}`;
+
+        // La molla cede sempre di più; in senso inverso lo sportellino resta chiuso.
+        const opening = flipped ? 0 : Math.min(78, 78 * Math.sqrt(magnitude / window.model(0.8, false)));
+        document.getElementById('valve-body').setAttribute('transform', flipped ? 'translate(272 0) scale(-1 1)' : 'translate(0 0)');
+        document.getElementById('valve-flap').setAttribute('transform', `rotate(${-opening} 136 26)`);
+        document.getElementById('valve-state').textContent = flipped || magnitude < 0.0000001 ? 'Valvola chiusa' : 'Più corrente, più aperta';
+
+        // Stessa scala della scheda Resistenza: differenza visibile fra 1 e 20 mA.
+        speed = flipped || magnitude < 0.0000001 ? 0 : Math.min(190, 14 * Math.sqrt(magnitude * 1000));
+        flowGroup.style.opacity = speed === 0 ? '0' : '1';
+        syncAnimation();
+      }
+
+      voltageInput.addEventListener('input', update);
+      flipButton.addEventListener('click', () => {
+        flipped = !flipped;
+        update();
+      });
+      motionPreference.addEventListener('change', syncAnimation);
+      document.addEventListener('visibilitychange', syncAnimation);
+      update();
+    })();
+  </script>
+</body>
+</html>
