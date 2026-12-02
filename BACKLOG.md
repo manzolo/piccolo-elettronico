@@ -95,8 +95,10 @@ Zeri e uni, visti da chi ripara.
 
 ## Come si fa una sezione
 
-1. **Codex disegna** le schede e i laboratori, un prompt per pagina (`codex exec`, credito a finestre di 5 ore:
-   circa una sezione per finestra). Riusa il risolutore e il multimetro dei laboratori già fatti.
+1. **Codex solo per lo stretto necessario** (Andrea, 2026-12-02): la grafica e le animazioni nuove (disegni SVG,
+   movimenti, grafici dal vivo). Il contorno lo fa Claude: testi, fisica e risolutore, casi noti, indice, rimandi,
+   PDF, file unico, backlog. Prompt corti e mirati, un pezzo grafico per chiamata, riusando il risolutore, il
+   multimetro e lo stile delle pagine già fatte invece di farli rifare. Il credito va a finestre di 5 ore.
 2. **Claude rivede** la fisica e i testi e corregge. I testi sono semplici, a frasi corte, con le immagini già usate
    (l'acqua, la diga per il circuito interrotto, il dito che preme l'interruttore del transistor).
 3. **Controlli** (`tools/README.md`): casi noti in `tools/check.js` per ogni pagina nuova; un errore iniettato in una
