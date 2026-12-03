@@ -545,7 +545,7 @@
         'z-short': s => `Lo zener è diventato un filo: l’uscita è a ${volts(s.v.out)}. Tutta la tensione sta sulla resistenza: ${current(s.ir)} e ${watts(s.pr)} in una resistenza da ½ W: oltre il limite.`,
         'z-reversed': s => `Lo zener ha il catodo verso massa: conduce per diritto come un diodo normale e tiene solo ${volts(s.v.out)}. La resistenza prende quasi tutto: ${watts(s.pr)}, oltre il limite. Gira il pezzo: la fascia va verso il +.`,
         'r-big': s => `Al posto di 220 Ω c’è una 2,2 kΩ. Passano ${current(s.ir)}: non bastano nemmeno al carico. Lo zener si spegne e l’uscita cala a ${volts(s.v.out)}.`,
-        'r-small': s => `Al posto di 220 Ω c’è una 47 Ω. Il multimetro legge ${volts(s.v.out)}, quasi giusto. Ma passano ${current(s.ir)}: lo zener prende ${watts(s.pz)} e la resistenza ${watts(s.pr)}. Tutti e due oltre il limite. Al banco lo conferma il termometro a contatto.`
+        'r-small': s => `Al posto di 220 Ω c’è una 47 Ω. Il multimetro legge ${volts(s.v.out)}, quasi giusto. Ma passano ${current(s.ir)}: lo zener prende ${watts(s.pz)} e la resistenza ${watts(s.pr)}. Tutti e due oltre il limite: lo dice il conto, corrente per tensione. Il termometro a contatto mostra solo che scaldano, non quanta potenza prendono.`
       };
       const keys = [['vbat', 1, 4], ['vsw', 1, 2], ['vr', 2, 3], ['vz', 3, 4]];
       let fault = 'ok', switchOn = true, red = 3, black = 4, nextProbe = 'red';
