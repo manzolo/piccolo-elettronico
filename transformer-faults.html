@@ -415,8 +415,10 @@
           <ul>
             <li>Il coccodrillo della sonda è collegato alla terra della presa, attraverso lo strumento.</li>
             <li>Va solo su un punto di massa. Se usi due canali, i due coccodrilli vanno sullo stesso punto.</li>
-            <li>Per guardare fra due punti qualsiasi servono due canali e la funzione A−B, oppure una sonda differenziale.</li>
             <li>Un coccodrillo su un punto che non è massa può fare un corto verso terra: scintille, piste bruciate, strumento rotto.</li>
+            <li>La massa del circuito finisce a terra: va bene solo se il circuito è separato dalla rete, per esempio dopo un trasformatore. Mai il coccodrillo su un circuito attaccato alla rete.</li>
+            <li>Fra due punti che non sono massa: due canali, i coccodrilli sulla massa e la funzione A−B. Ma <strong>ogni canale resta riferito a terra</strong>: ogni puntale deve reggere la sua tensione verso terra, non solo la differenza. 1 V fra due punti a 300 V sono due puntali a 300 V.</li>
+            <li>Con la rete o tensioni alte serve una <strong>sonda differenziale</strong>, con i volt e la categoria giusti scritti sopra.</li>
           </ul>
         </aside>
       </section>
@@ -465,9 +467,9 @@
       <aside class="repair" aria-labelledby="repair-title">
         <h2 id="repair-title">Per ripararlo</h2>
         <ol>
-          <li>Acceso, in V~ sui piedini del secondario. 12–13 V: il trasformatore è sano, cerca dopo.</li>
+          <li>Acceso, in V~ sui piedini del secondario. 12–13 V: gli avvolgimenti lavorano, cerca prima dopo. Non vuol dire che sia sano in tutto: con spire in corto la tensione cala poco, ma ronza e scalda anche a vuoto.</li>
           <li>Zero? <strong>Stacca la spina</strong>, poi Ω. Primario: qualche centinaio di ohm. Secondario: meno di un ohm o pochi ohm. OL = avvolgimento aperto. Sul primario spesso è il fusibile termico nascosto sotto il nastro.</li>
-          <li>Fra primario e secondario deve leggere OL: è l’isolamento.</li>
+          <li id="insulation-note">Fra primario e secondario deve leggere OL. È solo un <strong>primo controllo</strong>: esclude un contatto netto fra i due. Non dimostra che l’isolamento sia sicuro: il tester prova con pochi volt, e un isolamento rovinato può reggerli e cedere a quelli della rete. Per saperlo serve una prova d’isolamento ad alta tensione (megaohmmetro). Se hai dubbi, il trasformatore si cambia.</li>
           <li>Tensione bassa e trasformatore che scalda anche a vuoto (col termometro: molto più del sano) e ronza: spire in corto. L’ohmmetro quasi non le vede. Si cambia il trasformatore.</li>
         </ol>
       </aside>

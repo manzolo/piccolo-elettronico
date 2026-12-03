@@ -297,6 +297,12 @@
     .scope-real h3 { margin: 0 0 6px; font-size: 16px; }
     .scope-real ul { margin: 0; padding-left: 20px; font-size: 15px; }
     .scope-real li + li { margin-top: 4px; }
+    /* Lo schema ingrandito: il doppio, in una finestra che scorre; i fili dei puntali si nascondono. */
+    .zoom-row { padding: 8px 16px 0; }
+    .zoom-note { padding: 6px 16px 0; margin: 0; }
+    .circuit-wrap.zoomed { overflow: auto; max-height: 75vh; margin: 8px 8px 0; border: 1px solid var(--line); border-radius: 9px; -webkit-overflow-scrolling: touch; }
+    .circuit-wrap.zoomed #circuit { width: 200%; max-width: none; }
+    .bench.zoomed #leads { display: none; }
     .bench-test { margin: 0 0 20px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
     .bench-test h2 { margin-bottom: 4px; }
     #cap-test { width: 100%; margin-top: 10px; }
@@ -328,6 +334,9 @@
       <div class="bench" id="bench">
         <section class="experiment" aria-label="Laboratorio dei guasti">
           <h2 class="section-label">Segui il circuito · 230 V → 12 V~ → 5 V</h2>
+          <div class="zoom-row"><button type="button" id="zoom" aria-pressed="false" aria-controls="circuit-wrap">Ingrandisci lo schema</button></div>
+          <p class="small zoom-note" id="zoom-note" hidden>Schema grande: scorri col dito. I puntali non si disegnano: il rosso e il nero sono i cerchi colorati.</p>
+          <div class="circuit-wrap" id="circuit-wrap">
           <svg id="circuit" class="circuit" viewBox="0 0 320 372" role="group" aria-labelledby="circuit-title circuit-description">
             <title id="circuit-title">Alimentatore lineare da 5 volt</title>
             <desc id="circuit-description">La presa e il primario del trasformatore, col fusibile, sono collegati alla rete e non si misurano. Il secondario da 12 volt ha i capi nei punti 1 e 2 ed entra nel ponte di quattro diodi. Il più del ponte, punto 3, va all’elettrolitico da 1000 microfarad e all’ingresso del regolatore 7805. L’uscita del 7805, punto 4, alimenta il condensatore d’uscita, un LED spia con la sua resistenza e il carico da 25 ohm. La massa è il punto 5, il negativo della continua. I cerchi sono punti di misura.</desc>
@@ -426,6 +435,7 @@
             <g class="node" data-node="4" role="button" tabindex="0" aria-label="Punto 4: uscita del 7805, i 5 volt"><circle cx="156" cy="212" r="16"/><circle class="hit" cx="156" cy="212" r="23"/><text x="156" y="212">4</text></g>
             <g class="node" data-node="5" role="button" tabindex="0" aria-label="Punto 5: massa"><circle cx="156" cy="340" r="16"/><circle class="hit" cx="156" cy="340" r="23"/><text x="156" y="340">5</text></g>
           </svg>
+          </div>
           <div class="controls">
             <div class="control" id="fault-control">
               <label for="fault">Il pezzo da rompere</label>
@@ -498,8 +508,10 @@
           <ul>
             <li>Il coccodrillo della sonda è collegato alla terra della presa, attraverso lo strumento.</li>
             <li>Va solo su un punto di massa. Se usi due canali, i due coccodrilli vanno sullo stesso punto.</li>
-            <li>Per guardare fra due punti qualsiasi servono due canali e la funzione A−B, oppure una sonda differenziale.</li>
             <li>Un coccodrillo su un punto che non è massa può fare un corto verso terra: scintille, piste bruciate, strumento rotto.</li>
+            <li>La massa del circuito finisce a terra: va bene solo se il circuito è separato dalla rete, per esempio dopo un trasformatore. Mai il coccodrillo su un circuito attaccato alla rete.</li>
+            <li>Fra due punti che non sono massa: due canali, i coccodrilli sulla massa e la funzione A−B. Ma <strong>ogni canale resta riferito a terra</strong>: ogni puntale deve reggere la sua tensione verso terra, non solo la differenza. 1 V fra due punti a 300 V sono due puntali a 300 V.</li>
+            <li>Con la rete o tensioni alte serve una <strong>sonda differenziale</strong>, con i volt e la categoria giusti scritti sopra.</li>
           </ul>
         </aside>
       </section>
@@ -587,7 +599,7 @@
           <li><b>La valle</b>, con l’oscilloscopio su 3 → 5: mai sotto i 7 V.</li>
           <li><b>La forma</b>, sempre su 3 → 5. Rampa di scarica ripida (2 V/ms invece di 0,2): manca capacità, e la valle crolla. Rampa giusta ma picco-picco grande, con una gobba a ogni ricarica: la ESR è alta, la valle resta sopra i 7 V. Rampa ripida: se c’è anche la ESR alta, acceso non si vede; lo dice la prova fuori dal circuito.</li>
           <li><b>Il 7805</b>: ingresso e uscita, 3 e 4. Se l’uscita è giusta in V⎓, guardala lo stesso con l’oscilloscopio: i buchi la media non li vede.</li>
-          <li><b>Il carico</b>: 7805 caldo e uscita bassa? Stacca il carico. Se tornano i 5 V, il guasto è a valle.</li>
+          <li id="load-check"><b>Il carico</b>: 7805 caldo e uscita bassa? Stacca il carico. Se tornano i 5 V, il primo sospetto è a valle, ma non è certo: senza carico anche un 7805 o un alimentatore deboli tengono. Metti un carico noto che chieda la corrente di targa (qui 200 mA: 25 Ω, 1 W, prendila da almeno 2 W) e guarda l’ingresso, 3 → 5, mentre è attaccato. Se l’uscita tiene e la valle resta sopra i 7 V, il guasto è nel carico; se cede, nell’alimentatore o nel 7805.</li>
         </ol>
         <p style="margin-top:8px">L’elettrolitico sospetto si prova staccato e scarico, col capacimetro e con l’ESR-metro (o con un tester per componenti): la capacità da sola non basta, e la ESR da sola nemmeno.</p>
       </aside>
@@ -595,8 +607,8 @@
         <summary>Cosa c’è dentro questo laboratorio</summary>
         <p>Lo stesso risolutore del ponte: nodale, Newton–Raphson nel tempo, eliminazione di Gauss, GMIN, smorzamento sulle giunzioni e una ricerca lungo la direzione quando il residuo non cala. I condensatori usano Eulero all’indietro, passo 20 µs. Si simula fino a regime (otto periodi) e si leggono i due periodi seguenti.</p>
         <p style="margin-top:8px">Secondario: 12 V efficaci a 50 Hz con 0,5 Ω di avvolgimento. La rete e il primario sono solo disegnati. Diodi di Shockley: IS = 10⁻⁸ A, N = 1,8. Elettrolitico 1000 µF con ESR 0,1 Ω. Tre guasti, calcolati tutti dallo stesso risolutore: capacità scesa a 100 µF con la ESR giusta; ESR salita a 5 Ω con la capacità giusta; tutte e due, 100 µF e 5 Ω. Con la sola ESR il ripple cresce ma la valle resta sopra i 7 V; con la sola capacità la rampa di scarica è dieci volte più ripida e la valle crolla. La rampa è la pendenza della traccia fra 0,5 e 2,5 ms dopo la fine di ogni ricarica. Condensatore d’uscita 100 µF. LED rosso con 1 kΩ. Carico 25 Ω (200 mA); pesante 6,8 Ω; in corto 0,05 Ω.</p>
-        <p style="margin-top:8px">Il 7805 di queste pagine è un modello di comportamento, con un piccolo dissipatore da 25 °C/W; i valori veri cambiano fra marche e modelli, guarda il foglio tecnico del tuo: l’uscita segue la più piccola fra 5 V e Vin − 2 V, con 0,01 Ω di resistenza d’uscita; limita la corrente a 1,5 A; non assorbe corrente dall’uscita; ne prende 5 mA per sé. La potenza è (Vin − Vout) · I più Vin · 5 mA; la temperatura è 25 °C più 25 °C per watt (un piccolo dissipatore).</p>
-        <p style="margin-top:8px">Protezione termica: a 150 °C il 7805 si spegne, a 130 °C riparte (le stesse soglie in tutte le pagine). Il termometro segue una costante di tempo di 2 s, accelerata; il tempo acceso e quello spento vengono dalla stessa legge, e le misure medie li pesano così. Quando il 7805 va a singhiozzo il multimetro mostra la lettura del momento, e la tabella le due letture fra cui salta. Con «Riduci movimento» si fermano solo le frecce, le onde della diga e il pennello dell’oscilloscopio: il termometro e la protezione termica continuano a evolvere, e le letture cambiano con la fase.</p>
+        <p style="margin-top:8px">Il 7805 di queste pagine è un modello di comportamento, con un piccolo dissipatore da 25 °C/W; i valori veri cambiano fra marche e modelli, guarda il foglio tecnico del tuo: l’uscita segue la più piccola fra 5 V e Vin − 2 V, con 0,01 Ω di resistenza d’uscita; limita la corrente a 1,5 A; non assorbe corrente dall’uscita; ne prende 5 mA per sé. La potenza è (Vin − Vout) · I più Vin · 5 mA; la temperatura del chip (la giunzione) è 25 °C più 25 °C per watt: 6 dal chip al dissipatore (5 dentro il contenitore, 1 nella pasta), 19 dal dissipatore all’aria. Il termometro della pagina segna il chip, una stima: al banco si misura il dissipatore, che è più freddo di 6 °C per watt.</p>
+        <p style="margin-top:8px">Protezione termica: a 150 °C il 7805 si spegne, a 130 °C riparte (le stesse soglie in tutte le pagine). Il termometro segue una costante di tempo di 2 s, accelerata; commuta nell’istante in cui tocca la soglia, anche a passi lunghi, così il ciclo resta fra 130 e 150 °C; il tempo acceso e quello spento vengono dalla stessa legge, e le misure medie li pesano così. Quando il 7805 va a singhiozzo il multimetro mostra la lettura del momento, e la tabella le due letture fra cui salta. Con «Riduci movimento» si fermano solo le frecce, le onde della diga e il pennello dell’oscilloscopio: il termometro e la protezione termica continuano a evolvere, e le letture cambiano con la fase.</p>
         <p style="margin-top:8px">Strumenti: il multimetro è true-RMS (V~ è il valore efficace della sola parte che varia); l’oscilloscopio ha una sonda differenziale ideale; massa è il punto 5. La prova fuori dal circuito legge capacità ed ESR del solo elettrolitico.</p>
         <p style="margin-top:8px">Ganci: solve(fault) restituisce i campioni acceso (on) e, se scatta la protezione, spento (off); measure(red, black, fault, mode, phase) legge in 'dc' o 'ac', con phase 'avg' (la media nel tempo, predefinita), 'on' o 'off'; scopeStats(fault, red, black, phase) dà picco-picco, minimo, frequenza e rampa (V/ms); capTest(fault) dà capacità ed ESR dell’elettrolitico; regDrop(fault, phase) dà caduta, corrente e potenza del 7805; thermalState() dà fase e temperatura del momento.</p>
       </details>
@@ -616,6 +628,8 @@
       const RO = .01, ILIM = 1.5, IQ = .005, KS = .08;            // 7805: resistenza d'uscita, limite, riposo, raccordo
       const LED_IS = 3.3e-19, LED_N = 2, RLED = 1000;             // LED rosso: 1,9 V a 3 mA
       const TA = 25, THETA = 25, TSD = 150, TRS = 130, TAU = 2;   // °C, °C/W, spegnimento, ripartenza, s
+      const THETA_JS = 6;   // °C/W dal chip al dissipatore: 5 dentro il contenitore, 1 nella pasta (il resto, 19, è dal dissipatore all'aria)
+      window.sinkTemp = f => { const s = solve(f); return s.thermal ? null : s.tempOn - THETA_JS * s.pOn; };
       const COUT = 100e-6;
       const LOADS = { ok: 25, 'c-low': 25, esr: 25, 'c-worn': 25, 'd-open': 25, heavy: 6.8, short: .05 };
       // L'elettrolitico: [capacità, ESR]. Tre guasti distinti: solo capacità, solo ESR, tutte e due.
@@ -1028,12 +1042,35 @@
         drawDam(x, idx, n);
       }
       // il termometro corre in tempo vero (accelerato), le onde al rallentatore
+      // Un passo di tempo dt per la temperatura del chip. Se dentro il passo si arriva a una soglia, si commuta
+      // nell'istante esatto (dalla stessa esponenziale) e il resto del passo si integra nella fase nuova:
+      // così il ciclo resta fra 130 e 150 °C anche a passi lunghi («Riduci movimento», 100 ms).
+      function thermalAdvance(st, sol, dt) {
+        let { tj: t, phase: ph } = st, left = dt, flips = 0;
+        if (!sol.thermal) ph = 'on';
+        for (let guard = 0; left > 0 && guard < 1000; guard++) {
+          const goal = ph === 'off' ? sol.tempOff : sol.tempOn;
+          const limit = !sol.thermal ? null : ph === 'on' ? TSD : TRS;
+          // già oltre la soglia (per esempio cambiando guasto a chip caldo): si commuta subito
+          const past = limit !== null && (ph === 'on' ? t >= limit : t <= limit);
+          // tempo per arrivare alla soglia: goal − limit = (goal − t)·e^(−τ/TAU); se goal non la supera, mai
+          const beyond = limit !== null && (ph === 'on' ? goal > limit : goal < limit);
+          const reach = past ? 0 : beyond ? TAU * Math.log((goal - t) / (goal - limit)) : Infinity;
+          if (reach > left) { t = goal + (t - goal) * Math.exp(-left / TAU); left = 0; }
+          else { if (!past) t = limit; left -= reach; ph = ph === 'on' ? 'off' : 'on'; flips++; }
+        }
+        return { tj: t, phase: ph, flips };
+      }
+      // Gancio per i controlli: la stessa evoluzione, a passi fissi, senza toccare la pagina.
+      window.thermalRun = (f, dt, seconds, start = TA) => {
+        const sol = solve(f), out = [];
+        let st = { tj: start, phase: 'on' };
+        for (let k = 0; k * dt < seconds; k++) { st = thermalAdvance(st, sol, dt); out.push({ t: (k + 1) * dt, ...st }); }
+        return out;
+      };
       function thermalTick(dt) {
-        const sol = solve(fault), goal = sol.thermal && phase === 'off' ? sol.tempOff : sol.tempOn;
-        tj += (goal - tj) * (1 - Math.exp(-dt / TAU));
-        let flipped = false;
-        if (sol.thermal && phase === 'on' && tj >= TSD) { phase = 'off'; flipped = true; }
-        else if (phase === 'off' && (!sol.thermal || tj <= TRS)) { phase = 'on'; flipped = true; }
+        const st = thermalAdvance({ tj, phase }, solve(fault), dt), flipped = st.phase !== phase || st.flips > 0;
+        tj = st.tj; phase = st.phase;
         if (flipped) { drawScopeStatic(); updateMeter(); if (reduce.matches) renderMotion(); }
         drawThermo();
       }
@@ -1062,6 +1099,14 @@
         if (reduce.matches) { simTime = .0399; renderMotion(); }
         schedule();
       }
+      $('zoom').addEventListener('click', () => {
+        const on = $('zoom').getAttribute('aria-pressed') !== 'true';
+        $('zoom').setAttribute('aria-pressed', String(on));
+        $('zoom').textContent = on ? 'Schema normale' : 'Ingrandisci lo schema';
+        $('circuit-wrap').classList.toggle('zoomed', on); $('bench').classList.toggle('zoomed', on);
+        $('zoom-note').hidden = !on;
+        drawLeads();
+      });
       window.thermalState = () => ({ phase: curPhase(), tj, reduced: reduce.matches });
 
       function updateTable() {
@@ -1100,7 +1145,7 @@
         const hidden = quizActive && !quizRevealed;
         $('heat-line').innerHTML = sol.thermal
           ? `7805: da acceso scalda <strong>${watts(sol.pOn)}</strong>, troppi: va a singhiozzo, acceso il ${whole.format(sol.duty * 100)} % del tempo. Ora è ${ph === 'on' ? 'acceso' : 'spento'}.`
-          : `7805: <strong>${watts(sol.pOn)}</strong> di calore, circa <strong>${deg(sol.tempOn)}</strong> a regime. Il termometro è sul dissipatore.`;
+          : `7805: <strong>${watts(sol.pOn)}</strong> di calore, circa <strong>${deg(sol.tempOn)}</strong> a regime. È la temperatura stimata del <strong>chip</strong>, dentro il 7805: la protezione guarda quella. Sul dissipatore, dove arriva un termometro vero, circa ${deg(window.sinkTemp(fault))}: ${whole.format(THETA_JS)} °C in meno per ogni watt.`;
         $('danger').hidden = hidden || !sol.thermal;
         $('danger').textContent = sol.thermal ? `Protezione termica: acceso, il 7805 arriverebbe a ${deg(sol.tempOn)}. A 150 °C si spegne, a 130 °C riparte.` : '';
       }
@@ -1222,7 +1267,7 @@
         }
         if (sol.thermal) {
           const pTemp = document.createElement('p'); pTemp.className = 'small';
-          pTemp.textContent = `Il termometro: acceso, il 7805 arriverebbe a ${deg(sol.tempOn)}; da sano ${deg(solve('ok').tempOn)}.`;
+          pTemp.textContent = `Il termometro del chip: acceso, il 7805 arriverebbe a ${deg(sol.tempOn)}; da sano ${deg(solve('ok').tempOn)}.`;
           $('quiz-evidence').appendChild(pTemp);
         }
         if (CAPS[fault]) {

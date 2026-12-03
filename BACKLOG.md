@@ -11,37 +11,48 @@ Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si a
 - **Revisione critica del 2026-12-03 (Codex, sola lettura): 21 punti, tutti corretti** da Claude (2026-12-03).
   In tutto 345 casi noti nei controlli.
 - **Seconda revisione (Codex, sola lettura): «non pronto per la sezione 3».** 9 dei 21 punti risolti solo in parte
-  e 12 rilievi nuovi (22–33): secondo giro di correzioni in corso, poi un'ultima revisione breve.
+  e 12 rilievi nuovi (22–33): **tutti corretti** da Claude (2026-12-03), verificati uno per uno prima di correggerli;
+  corretto anche lo zero comune dell'oscilloscopio nella scheda del ponte. In tutto 371 casi noti nei controlli; i tre casi
+  troppo larghi (31) ora falliscono con l'errore che lasciavano passare. Terza revisione breve di Codex dopo il push.
 - Sezioni 3, 4 e 5: da fare, in quest'ordine, dopo la revisione.
 
 ## Seconda revisione (2026-12-03)
 
 ⬜ da correggere · ✅ corretto. Fra parentesi il punto della prima revisione che resta aperto.
 
+Scelte fatte nelle correzioni:
+- Scarica (22): oltre i 100 W iniziali il calcolatore non consiglia una resistenza: dice di aumentarla e quanto
+  (la resistenza che dà 10 W all'inizio).
+- Ciclo termico (26): la commutazione avviene nell'istante in cui la temperatura tocca la soglia, anche a passi
+  di 100 ms; il resto del passo si integra nella fase nuova.
+- Termometro (28): segna il chip (stima); il dissipatore è scritto a parte, 6 °C/W più freddo.
+- Schema sul telefono (18): un pulsante «Ingrandisci lo schema» lo raddoppia in una finestra che scorre.
+- Carico noto (29): deve chiedere la corrente dell'apparecchio, e si guarda l'ingresso mentre è attaccato.
+
 **Sicurezza**
-- ⬜ 22. Calcolatore della scarica: se nessuna potenza dell'elenco basta, consiglia comunque 100 W (4700 µF a
+- ✅ 22. Calcolatore della scarica: se nessuna potenza dell'elenco basta, consiglia comunque 100 W (4700 µF a
   400 V con 100 Ω fanno 1600 W all'inizio). Deve dire che la resistenza va aumentata.
-- ⬜ 23. Riquadro dell'oscilloscopio (1): con A−B ogni canale resta riferito a terra e deve reggere la sua tensione
+- ✅ 23. Riquadro dell'oscilloscopio (1): con A−B ogni canale resta riferito a terra e deve reggere la sua tensione
   verso terra.
-- ⬜ 24. Fusibile (4): «L è il vetro, H la ceramica» è sbagliato; L e H sono classi di potere d'interruzione.
-- ⬜ 25. Trasformatore: «OL» del tester non dimostra un isolamento sicuro.
+- ✅ 24. Fusibile (4): «L è il vetro, H la ceramica» è sbagliato; L e H sono classi di potere d'interruzione.
+- ✅ 25. Trasformatore: «OL» del tester non dimostra un isolamento sicuro.
 
 **Fisica**
-- ⬜ 26. Alimentatore con «Riduci movimento»: la soglia termica si controlla solo a fine passo (ciclo 125–157 °C).
-- ⬜ 27. Laboratorio del fusibile: manca il voltmetro da 10 MΩ nel calcolo.
-- ⬜ 28. Termometro dell'alimentatore: temperatura del chip e del dissipatore confuse.
-- ⬜ 33. Laboratorio del 7805 con «Riduci movimento» (8, 15): il tempo è fermo, lo spegnimento non si vede mai.
+- ✅ 26. Alimentatore con «Riduci movimento»: la soglia termica si controlla solo a fine passo (ciclo 125–157 °C).
+- ✅ 27. Laboratorio del fusibile: manca il voltmetro da 10 MΩ nel calcolo.
+- ✅ 28. Termometro dell'alimentatore: temperatura del chip e del dissipatore confuse.
+- ✅ 33. Laboratorio del 7805 con «Riduci movimento» (8, 15): il tempo è fermo, lo spegnimento non si vede mai.
 
 **Didattica**
-- ⬜ 29. Diagnosi ancora date per certe (12): la prova con 50 Ω verifica solo 100 mA; lo zener.
-- ⬜ 30. Zener (3): il termometro usato come prova di troppa potenza.
-- ⬜ Gli altri punti della prima revisione risolti solo in parte (14, 16, 18, 21): come in
+- ✅ 29. Diagnosi ancora date per certe (12): la prova con 50 Ω verifica solo 100 mA; lo zener.
+- ✅ 30. Zener (3): il termometro usato come prova di troppa potenza.
+- ✅ Gli altri punti della prima revisione risolti solo in parte (14, 16, 18, 21): come in
   `review-2`, sezione per sezione.
 
 **Controlli e uso**
-- ⬜ 31. Tre casi noti troppo larghi (soglie 130–150, «short mai sopra 0,1 V», il riquadro contato solo negli
+- ✅ 31. Tre casi noti troppo larghi (soglie 130–150, «short mai sopra 0,1 V», il riquadro contato solo negli
   elementi).
-- ⬜ 32. File unico: non funzionano i link al 7805 (nome con cifre) e i rimandi con `#`.
+- ✅ 32. File unico: non funzionano i link al 7805 (nome con cifre) e i rimandi con `#`.
 
 ## Revisione del 2026-12-03
 

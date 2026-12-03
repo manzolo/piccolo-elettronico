@@ -402,8 +402,10 @@
         <ol>
           <li>C’è l’alimentazione? 1 → 4: 12 V.</li>
           <li>Lo zener tiene? 3 → 4, acceso e col carico: circa 5,1 V.</li>
-          <li>Più alta: zener aperto. Zero: zener in corto, e la resistenza lavora oltre il suo limite. Circa 0,7 V: zener girato.</li>
-          <li>Più bassa ma non zero: la resistenza è troppo grande per il carico. Giusta ma lo zener è oltre il limite (al banco: molto più caldo del solito, col termometro): è troppo piccola. Leggi i colori della resistenza.</li>
+          <li>Più alta: zener aperto. Circa 0,7 V: zener girato.</li>
+          <li id="zero-causes">Zero: lo zener in corto è il primo sospetto, ma non il solo. Danno zero anche la resistenza aperta e il carico in corto. Spento, stacca un piedino dello zener e provalo con la prova diodi; misura la resistenza in ohm; poi riaccendi col carico staccato.</li>
+          <li>Più bassa ma non zero: la resistenza è troppo grande per il carico.</li>
+          <li id="power-check">Giusta? Può essere troppo piccola la resistenza: il multimetro non lo vede. Fai il conto. La tensione sulla resistenza (2 → 3) divisa per i suoi ohm è la corrente; togli quella del carico e resta quella dello zener; per 5,1 V è la sua potenza. Esempio con 47 Ω: 6,8 V ÷ 47 Ω = 145 mA; il carico ne prende 5; 140 mA × 5,2 V = 0,73 W, oltre il ½ W. Il termometro dice solo che scalda: conferma, ma la potenza la dà il conto. Leggi i colori della resistenza.</li>
         </ol>
       </aside>
       <details>

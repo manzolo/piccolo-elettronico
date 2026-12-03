@@ -584,8 +584,18 @@
         get('d-power').textContent = `${fmtW(d.watts)} (V² ÷ R)`;
         get('d-time').dataset.seconds = String(d.seconds);
         get('d-time').textContent = fmtS(d.seconds);
-        const rating = ratings.find(w => w >= d.watts) || ratings[ratings.length - 1];
-        get('d-advice').textContent = `Resistenza da almeno ${fmtRating(rating)}` +
+        const rating = ratings.find(w => w >= d.watts);
+        const advice = get('d-advice');
+        if (!rating) {
+          // Oltre la resistenza più grossa dell'elenco non si consiglia niente: la resistenza va aumentata.
+          const rMin = v * v / 10;
+          advice.dataset.tooMuch = '1';
+          advice.textContent = `Troppa potenza: all’inizio sono ${fmtW(d.watts)}, nessuna resistenza dell’elenco li regge. ` +
+            `Questa resistenza è troppo piccola: aumentala. Con almeno ${fmtR(Math.ceil(rMin / 100) * 100)} all’inizio sono 10 W.`;
+          return;
+        }
+        advice.dataset.tooMuch = '0';
+        advice.textContent = `Resistenza da almeno ${fmtRating(rating)}` +
           (v > 200 ? `, che regga almeno ${v} V: una di potenza, o più resistenze in serie.` : '.') +
           (v > 50 ? ' Puntali isolati.' : '') + ' Alla fine misura: deve essere vicino a zero.';
       }

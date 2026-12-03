@@ -307,7 +307,7 @@
           <figcaption class="section-label">Oscilloscopio · tre periodi, 60 ms</figcaption>
           <svg id="scope" viewBox="0 0 360 214" role="img" aria-labelledby="scope-title scope-desc">
             <title id="scope-title">Tensione del secondario e tensione d’uscita nel tempo</title>
-            <desc id="scope-desc">La sinusoide tratteggiata è il secondario. La traccia arancio è l’uscita sul carico.</desc>
+            <desc id="scope-desc">La sinusoide tratteggiata è il secondario, misurato fra i suoi due capi. La traccia arancio è l’uscita sul carico, fra più e meno del ponte. Le due tracce non hanno lo stesso riferimento.</desc>
             <rect class="scope-screen" x="4" y="4" width="352" height="206" rx="12"/>
             <path id="grid" class="scope-grid"/>
             <path id="zero-axis" class="scope-axis"/>
@@ -327,6 +327,7 @@
             <text x="338" y="204" text-anchor="end">10 ms / quadretto</text>
           </svg>
         </figure>
+        <p class="hint" id="scope-zero-note"><strong>Due tracce, due riferimenti.</strong> Il secondario è guardato fra i suoi due capi, l’uscita fra + e − del ponte: lo zero disegnato non è un punto comune. Con un oscilloscopio vero i coccodrilli dei due canali sono lo stesso punto, collegato a terra. Col coccodrillo sul − del ponte, un capo del secondario si vede come mezza onda, non come la sinusoide intera: quella si vede solo con A−B o con una sonda differenziale. <strong>Mai</strong> un coccodrillo su un capo del secondario e l’altro sul −: i due coccodrilli mettono in corto un diodo del ponte.</p>
         <p class="time-note hint">Al rallentatore: 20 ms veri (un giro della rete a 50 Hz) durano 2,4 s sullo schermo.</p>
 
         <div class="controls">

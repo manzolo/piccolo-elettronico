@@ -401,8 +401,10 @@
           <ul>
             <li>Il coccodrillo della sonda è collegato alla terra della presa, attraverso lo strumento.</li>
             <li>Va solo su un punto di massa. Se usi due canali, i due coccodrilli vanno sullo stesso punto.</li>
-            <li>Per guardare fra due punti qualsiasi servono due canali e la funzione A−B, oppure una sonda differenziale.</li>
             <li>Un coccodrillo su un punto che non è massa può fare un corto verso terra: scintille, piste bruciate, strumento rotto.</li>
+            <li>La massa del circuito finisce a terra: va bene solo se il circuito è separato dalla rete, per esempio dopo un trasformatore. Mai il coccodrillo su un circuito attaccato alla rete.</li>
+            <li>Fra due punti che non sono massa: due canali, i coccodrilli sulla massa e la funzione A−B. Ma <strong>ogni canale resta riferito a terra</strong>: ogni puntale deve reggere la sua tensione verso terra, non solo la differenza. 1 V fra due punti a 300 V sono due puntali a 300 V.</li>
+            <li>Con la rete o tensioni alte serve una <strong>sonda differenziale</strong>, con i volt e la categoria giusti scritti sopra.</li>
           </ul>
         </aside>
       </section>
@@ -454,7 +456,7 @@
         <ol>
           <li>Nero a massa. Rosso su 1: almeno 7&nbsp;V? Se no, il guasto è a monte (trasformatore, ponte, elettrolitico).</li>
           <li>Rosso su 2: zero. Se no, il piedino di massa non tocca bene.</li>
-          <li>Rosso su 3: 5 V. Se l’ingresso è giusto e l’uscita no, stacca il carico e rimisura. Se torna 5 V, il carico è il primo sospetto, ma non è certo: un’alimentazione debole, un 7805 stanco o che scalda troppo possono cedere solo sotto carico. Decidono due misure: l’ingresso (punto 1) col carico attaccato, che deve restare sopra 7 V; poi un carico noto al posto del tuo, per esempio una resistenza di potenza da 50 Ω (100 mA, 0,5 W: prendila da almeno 1 W). Se con quella l’uscita tiene 5 V, il colpevole è il carico; se cede, il 7805 o l’alimentazione.</li>
+          <li>Rosso su 3: 5 V. Se l’ingresso è giusto e l’uscita no, stacca il carico e rimisura. Se torna 5 V, il carico è il primo sospetto, ma non è certo: un’alimentazione debole, un 7805 stanco o che scalda troppo possono cedere solo sotto carico. Decidono altre misure. L’ingresso (punto 1) col carico attaccato: deve restare sopra 7 V. Poi un carico noto al posto del tuo, che chieda <strong>la stessa corrente</strong> dell’apparecchio. Qui 100 mA: 50 Ω (0,5 W, prendila da almeno 1 W). Per un apparecchio da 500 mA, 10 Ω da almeno 5 W: una 50 Ω proverebbe solo 100 mA. Se col carico noto l’uscita tiene 5 V e l’ingresso resta sopra 7 V, il sospetto principale è il carico: misuralo. Se cede, il 7805 o l’alimentazione.</li>
           <li>Il 7805 scalda troppo (termometro a contatto o termocamera, non il dito) e l’ingresso cala? Corto a valle. I condensatori vanno vicini ai piedini, soprattutto se il filtro è lontano: senza, il 7805 <em>può</em> oscillare. Non succede sempre, ma se l’oscilloscopio mostra un’onda sull’uscita, rimettili e riguarda.</li>
         </ol>
       </aside>
@@ -462,7 +464,7 @@
         <summary>Cosa c’è dentro questo laboratorio</summary>
         <p>Un risolutore nodale Newton–Raphson in continua, con eliminazione di Gauss, GMIN e passi limitati a 2 V. Il 7805 è un modello di comportamento: una sorgente comandata che tiene 5 V fra i piedini 3 e 2 con 0,01 Ω di resistenza d’uscita, ma non scende sotto i 2 V di caduta (minimo morbido); la corrente è limitata a 1,6 A; dal piedino 1 al 2 passano 5 mA di riposo.</p>
         <p style="margin-top:8px">Alimentazione: 12 V con 2 Ω interni (trasformatore, ponte e fili), presa come continua pulita. Il filo di massa fra piedino 2 e punto 4 vale 0,01 Ω. Carico 50 Ω; in corto 0,05 Ω. In continua i condensatori non contano.</p>
-        <p style="margin-top:8px">Calore: P = (V1 − V3) × I + (V1 − V2) × 5 mA. Il 7805 di queste pagine: TO-220 senza aletta, 65 °C/W; si spegne a 150 °C e riparte a 130 °C (i valori veri cambiano fra marche: guarda il datasheet del tuo). Il chip va verso 25 °C + P × 65 °C/W con una costante di tempo di 20 s, illustrativa. Nel corto lavora a scatti: acceso finché sale da 130 a 150 °C, spento finché torna a 130. La temperatura in tabella è la media del ciclo, 25 °C + 65 °C/W × la potenza media. Si risolve il circuito acceso e spento; il multimetro legge la media pesata sul tempo, l’oscilloscopio segue lo stesso ciclo nel tempo. Sulla scala lenta la media si prende sui giri interi che stanno nello schermo, come la «media di ciclo» di molti oscilloscopi: è quella del multimetro entro 0,02 V (lo schermo ha un punto ogni 25 ms).</p>
+        <p style="margin-top:8px">Calore: P = (V1 − V3) × I + (V1 − V2) × 5 mA. Il 7805 di queste pagine: TO-220 senza aletta, 65 °C/W; si spegne a 150 °C e riparte a 130 °C (i valori veri cambiano fra marche: guarda il datasheet del tuo). Il chip va verso 25 °C + P × 65 °C/W con una costante di tempo di 20 s, illustrativa. Nel corto lavora a scatti: acceso finché sale da 130 a 150 °C, spento finché torna a 130. La temperatura in tabella è la media del ciclo, 25 °C + 65 °C/W × la potenza media. Si risolve il circuito acceso e spento; il multimetro legge la media pesata sul tempo, l’oscilloscopio segue lo stesso ciclo nel tempo. Sulla scala lenta la media si prende sui giri interi che stanno nello schermo, come la «media di ciclo» di molti oscilloscopi: è quella del multimetro entro 0,02 V (lo schermo ha un punto ogni 25 ms). Con «Riduci movimento» il tempo continua a scatti di 100 ms: il ciclo termico, il termometro e l’oscilloscopio vanno avanti; si fermano solo le frecce, il calore che sale e il pennello.</p>
         <p style="margin-top:8px">L’oscillazione è un modello qualitativo, non risolto, di un caso: condensatori mancanti e filtro lontano, coi fili lunghi. Non è una regola: molti 7805 restano stabili anche senza il condensatore d’uscita, e il datasheet di ciascuno dice cosa serve. Frequenza (280 kHz) e ampiezza (0,45 V) sono illustrative: quelle vere dipendono da fili, carico e marca. L’onda è un po’ schiacciata in alto perché il 7805 sa spingere corrente ma non assorbirla; l’ingresso porta un’onda più piccola, in opposizione. Il multimetro legge la media su un periodo; sulla scala lenta l’oscilloscopio la mostra come una banda.</p>
         <p style="margin-top:8px">Ganci: solve(fault) restituisce gli stati acceso e spento e i tempi del ciclo; measure(red, black, fault) legge in V⎓; scope(red, black, fault, 'fast' o 'slow', t0) dà picco-picco, frequenza e media dello schermo che parte all’istante t0; temperature(fault) i gradi medi; setScale('fast' o 'slow'); scopeGroundOk() dice se il nero è sulla massa.</p>
       </details>
@@ -781,12 +783,27 @@
         const delta = last === null ? 0 : Math.min(.1, (now - last) / 1000);
         last = now; clock += delta; renderMotion(delta); schedule();
       }
-      function schedule() { if (frame === null && !document.hidden && !reduce.matches) frame = requestAnimationFrame(tick); }
+      // Con «Riduci movimento» il tempo fisico continua a scatti di 100 ms: ciclo termico, termometro, oscilloscopio.
+      // Si fermano solo le frecce, le onde del calore e il pennello (la traccia resta intera).
+      let timer = null;
+      function slowTick() {
+        timer = null;
+        const now = performance.now(), delta = last === null ? 0 : Math.min(.25, (now - last) / 1000);
+        last = now; clock += delta; renderMotion(0); schedule();
+      }
+      function schedule() {
+        if (document.hidden) return;
+        if (reduce.matches) { if (timer === null) timer = setTimeout(slowTick, 100); }
+        else if (frame === null) frame = requestAnimationFrame(tick);
+      }
       function sync() {
         if (frame !== null) cancelAnimationFrame(frame);
-        frame = null; last = null;
-        if (reduce.matches) renderMotion(); else schedule();
+        if (timer !== null) clearTimeout(timer);
+        frame = null; timer = null; last = null;
+        if (reduce.matches) renderMotion();
+        schedule();
       }
+      window.motionState = () => ({ clock, on: stateAt(fault, clock).on, drawn: drawnKey, reduced: reduce.matches });
 
       function updateTable() {
         for (const [key] of keys) {

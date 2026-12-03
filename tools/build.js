@@ -118,9 +118,11 @@ async function faultTable(b) {
   execFileSync('pdfunite', [...parts, out]);
   console.log('PDF', out, fs.statSync(out).size, 'byte');
 
-  // File HTML unico: l'indice e le sei schede dentro un iframe, i link fra pagine cambiano la scheda mostrata.
+  // File HTML unico: l'indice, le schede e i laboratori dentro un iframe, i link fra pagine cambiano la scheda mostrata.
   const pages = fs.readdirSync(dir).filter(f => f.endsWith('.html') && f !== 'il-piccolo-elettronico.html');
-  const bridge = `<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href');if(/^[a-z-]+\\.html$/.test(h)){e.preventDefault();parent.postMessage({go:h},'*');}});<\/script>`;
+  // Nomi con cifre (regulator-7805.html) e rimandi con # (capacitor.html#discharge-title, #repair-title): il nome
+  // cambia la scheda, il frammento si cerca dopo il caricamento; un # da solo scorre nella scheda stessa.
+  const bridge = `<script>(function(){function go(id){var t=id&&document.getElementById(id);if(t)t.scrollIntoView();}document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var m=/^([a-z0-9-]+\\.html)?(?:#([A-Za-z0-9_-]+))?$/.exec(a.getAttribute('href'));if(!m||(!m[1]&&!m[2]))return;e.preventDefault();if(!m[1]){go(m[2]);return;}parent.postMessage({go:m[1],frag:m[2]||''},'*');});window.addEventListener('message',function(e){if(e.data&&typeof e.data.scroll==='string')go(e.data.scroll);});})();<\/script>`;
   const docs = {};
   for (const f of pages) docs[f] = fs.readFileSync(path.join(dir, f), 'utf8').replace('</body>', bridge + '</body>');
   const html = `<!doctype html>
@@ -141,13 +143,17 @@ async function faultTable(b) {
 <script>
   var DOCS = ${JSON.stringify(docs).replace(/<\//g, '<\\/')};
   var view = document.getElementById('view');
-  function show(name) {
-    if (!DOCS[name]) name = 'index.html';
+  var pending = '';
+  function show(name, frag) {
+    if (!DOCS[name]) { name = 'index.html'; frag = ''; }
+    pending = frag || '';
     view.srcdoc = DOCS[name];
-    try { history.replaceState(null, '', '#' + name.replace('.html', '')); } catch (e) {}
+    try { history.replaceState(null, '', '#' + name.replace('.html', '') + (pending ? ':' + pending : '')); } catch (e) {}
   }
-  window.addEventListener('message', function (e) { if (e.data && e.data.go) show(e.data.go); });
-  show((location.hash.slice(1) || 'index') + '.html');
+  view.addEventListener('load', function () { if (pending) view.contentWindow.postMessage({ scroll: pending }, '*'); pending = ''; });
+  window.addEventListener('message', function (e) { if (e.data && e.data.go) show(e.data.go, e.data.frag); });
+  var start = (location.hash.slice(1) || 'index').split(':');
+  show(start[0] + '.html', start[1]);
 </script>
 </body>
 </html>

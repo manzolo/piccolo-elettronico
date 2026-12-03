@@ -451,7 +451,7 @@
         <h2 id="water-title">Come una diga</h2>
         <p>Il fusibile saltato è una diga sul tubo: l’acqua si ferma tutta lì davanti.</p>
         <p class="golden-rule">«Dove il circuito è interrotto si trova tutta la tensione; sui pezzi sani, zero.»</p>
-        <p class="small">Ad alimentatore acceso, sul fusibile aperto trovi tutti i 12 V~ e a valle zero: la tensione dice <em>dove</em>. Non dice perché. Per quello si spegne e si misura in ohm: un corto a valle legge quasi zero, e staccando un ramo alla volta il corto sparisce quando stacchi quello giusto.</p>
+        <p class="small">Ad alimentatore acceso, sul fusibile aperto trovi quasi tutti i 12 V~ e a valle zero: la tensione dice <em>dove</em>. Non dice perché. Per quello si spegne e si misura in ohm: un corto a valle legge quasi zero, e staccando un ramo alla volta il corto sparisce quando stacchi quello giusto.</p>
       </section>
       <aside class="repair" aria-labelledby="repair-title">
         <h2 id="repair-title">Per ripararlo</h2>
@@ -459,7 +459,7 @@
           <li>Guarda il vetro: annerito o argentato vuol dire corto netto; filo appena interrotto, sovraccarico lungo o fusibile stanco.</li>
           <li>Spegni e stacca la spina. In ohm fra + e massa: un corto legge quasi zero. Stacca i rami uno alla volta.</li>
           <li>Prova il ponte: un diodo in corto legge quasi zero fra i suoi due piedini.</li>
-          <li id="fuse-spare">Solo quando la causa è sparita, un fusibile nuovo: quello prescritto, o uno equivalente in tutto. Stessa portata, stesso tipo (T) e meglio la stessa serie: la lettera non dice tutta la curva. Tensione uguale o più alta. Stesso potere d’interruzione (L vetro, H ceramica). Adatto ad alternata o continua come l’originale. Stesse dimensioni. Mai più grosso, mai un ponticello. Dettagli nella <a href="fuse.html#repair-title">scheda del fusibile</a>.</li>
+          <li id="fuse-spare">Solo quando la causa è sparita, un fusibile nuovo: quello prescritto, o uno equivalente in tutto. Stessa portata, stesso tipo (T) e meglio la stessa serie: la lettera non dice tutta la curva. Tensione uguale o più alta. Stesso potere d’interruzione (L basso, H alto: lo dice la sigla, non il vetro o la ceramica). Adatto ad alternata o continua come l’originale. Stesse dimensioni. Mai più grosso, mai un ponticello. Dettagli nella <a href="fuse.html#repair-title">scheda del fusibile</a>.</li>
         </ol>
       </aside>
       <details>
@@ -467,7 +467,7 @@
         <p>Un risolutore nodale Newton–Raphson, con eliminazione di Gauss, GMIN e smorzamento sulle giunzioni. Acceso: nel tempo, Eulero all’indietro con passo 20 µs; si simula fino a regime (cinque periodi) e si leggono i due periodi seguenti. Spento: un punto di lavoro in continua, con l’ohmmetro dentro il circuito.</p>
         <p style="margin-top:8px">Secondario: 12 V efficaci a 50 Hz con 0,5 Ω di avvolgimento; fusibile 0,1 Ω. Diodi di Shockley: IS = 10⁻⁸ A, N = 1,8. Elettrolitico 2200 µF con ESR 0,1 Ω (in corto: 0,05 Ω). Rami: 470, 150 e 68 Ω; un ramo in corto vale 0,5 Ω; il diodo in corto 0,01 Ω.</p>
         <p style="margin-top:8px">Il fusibile è lo stesso della scheda: un ritardato T che salta se la corrente efficace supera 1,6 volte la portata, dopo un tempo dalla curva I²t con τ = 2,3 s. Se salta, si risimula col fusibile aperto. Il fusibile vecchio è già aperto senza colpa del circuito. Se la corrente efficace era almeno 6 volte la portata, il vetro resta annerito.</p>
-        <p style="margin-top:8px">L’ohmmetro manda corrente da 3 V attraverso 1 kΩ e divide la tensione fra i puntali per la corrente che passa; oltre 40 MΩ legge OL; sotto 30 Ω suona. Con dei diodi in mezzo il numero non è una resistenza vera: conta se è quasi zero, normale o OL. Spento, il secondario è solo i suoi 0,5 Ω e l’elettrolitico è un circuito aperto. In volt il multimetro da 10 MΩ è trascurato.</p>
+        <p style="margin-top:8px">L’ohmmetro manda corrente da 3 V attraverso 1 kΩ e divide la tensione fra i puntali per la corrente che passa; oltre 40 MΩ legge OL; sotto 30 Ω suona. Con dei diodi in mezzo il numero non è una resistenza vera: conta se è quasi zero, normale o OL. Spento, il secondario è solo i suoi 0,5 Ω e l’elettrolitico è un circuito aperto. In volt il multimetro è nel circuito: 10 MΩ fra il rosso e il nero, e il circuito si risolve di nuovo per ogni coppia di puntali. Conta col fusibile saltato: il punto 2 resta appeso ai diodi, e i 10 MΩ lo tirano. V⎓ è la media; V~ è il valore efficace vero (<strong>true-RMS</strong>) della sola parte alternata. Un multimetro che non è true-RMS è tarato per la sinusoide: sulle altre forme, come quelle col fusibile saltato, legge un numero diverso.</p>
         <p style="margin-top:8px">Ganci: measure(rosso, nero, guasto, 'dc' | 'ac' | 'ohm') legge come appena rotto, con tutti i rami collegati; solve(guasto) dà i campioni e lo stato del fusibile.</p>
       </details>
       <noscript><p>Attiva JavaScript per risolvere il circuito e usare gli strumenti. La pagina funziona anche senza connessione.</p></noscript>
@@ -488,7 +488,7 @@
       const faultNames = ['ok', 'old', 'cap-short', 'd-short', 'load-a', 'load-b', 'load-c'];
       const nodeLabels = ['secondario, prima del fusibile', 'dopo il fusibile, ~ del ponte', 'altro capo del secondario, ~', '+ uscita', 'massa'];
       const shortLabels = ['secondario', 'dopo fusibile', 'secondario', '+', 'massa'];
-      const NODE = ['n1', 'n2', 'n3', 'n4', 'g'];
+      const NODE = ['n1', 'n2', 'n3', 'n4', 'g'], RMETER = 10e6;
       const checkFault = f => { if (!faultNames.includes(f)) throw new RangeError('Guasto sconosciuto.'); };
       const checkProbe = n => { if (!Number.isInteger(n) || n < 1 || n > 5) throw new RangeError('Il punto deve essere fra 1 e 5.'); };
       const ALL = { a: true, b: true, c: true };
@@ -529,6 +529,8 @@
         if (f === 'cap-short') L.push({ t: 'R', a: 'n4', b: 'g', r: .05, name: 'cap' });
         else { L.push({ t: 'R', a: 'n4', b: 'm', r: .1, name: 'esr' }); if (power) L.push({ t: 'C', a: 'm', b: 'g', c: 2200e-6, name: 'c' }); }
         for (const [k, r] of Object.entries(BRANCHES)) if (st.conns[k]) L.push({ t: 'R', a: 'n4', b: 'g', r: f === `load-${k}` ? .5 : r, name: `load-${k}` });
+        // il voltmetro acceso: 10 MΩ fra i puntali, un pezzo del circuito (conta col fusibile saltato, nodi appesi)
+        if (power && st.meter) L.push({ t: 'R', a: NODE[st.meter[0] - 1], b: NODE[st.meter[1] - 1], r: RMETER, name: 'meter' });
         return L;
       }
       function build(list) {
@@ -606,7 +608,7 @@
         }
         return out;
       }
-      const keyOf = st => `${st.fault}|${st.conns.a ? 1 : 0}${st.conns.b ? 1 : 0}${st.conns.c ? 1 : 0}|${st.fuseOpen ? 1 : 0}`;
+      const keyOf = st => `${st.fault}|${st.conns.a ? 1 : 0}${st.conns.b ? 1 : 0}${st.conns.c ? 1 : 0}|${st.fuseOpen ? 1 : 0}|${st.meter ? st.meter.join('') : '-'}`;
       const cache = new Map();
       function powered(st) {
         const key = keyOf(st);
@@ -655,7 +657,8 @@
       function measureState(red, black, st, mode) {
         checkProbe(red); checkProbe(black);
         if (mode === 'ohm') return ohmsState(red, black, st);
-        const xs = powered(st).samples.map(s => diff(s, red, black));
+        const meter = red === black ? null : [Math.min(red, black), Math.max(red, black)];
+        const xs = powered({ ...st, meter }).samples.map(s => diff(s, red, black));
         const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
         if (mode === 'dc') return mean;
         return Math.sqrt(xs.reduce((a, b) => a + (b - mean) ** 2, 0) / xs.length);
@@ -807,7 +810,7 @@
         $('probe-reading').textContent = `Rosso ${red} − nero ${black} · ${mode === 'dc' ? 'continua (media)' : mode === 'ac' ? 'alternata (efficace)' : 'resistenza, a circuito spento'}`;
         $('mode-help').textContent = mode === 'ohm'
           ? 'Spina staccata. Il tester manda una piccola corrente dal rosso al nero e divide la tensione per la corrente. Sotto 30 Ω suona.'
-          : 'Acceso. V⎓ legge la media; V~ solo la parte che va su e giù. Sul lato del secondario misura in V~.';
+          : 'Acceso. V⎓ legge la media; V~ il valore efficace della sola parte che va su e giù, come un multimetro true-RMS. Sul lato del secondario misura in V~.';
         $('meter-z').textContent = mode === 'ohm' ? '3 V · 1 kΩ' : '10 MΩ';
         $('circuit').classList.toggle('off', mode === 'ohm');
         $('power-line').textContent = mode === 'ohm' ? 'Spento · spina staccata' : st.fuseOpen ? 'Acceso · ma il fusibile è aperto' : 'Acceso · 12 V~';

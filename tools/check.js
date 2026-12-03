@@ -41,6 +41,7 @@ const SHORT = (() => {
 // Ponte, D3 in corto, fusibile saltato, voltmetro fra 1 e 2: il punto 2 è tenuto da D1/D4 a ±Vd, con Vd la caduta
 // di un diodo di Shockley (IS 1e-8 A, N 1,8) a 17 V ÷ 10 MΩ = 1,7 µA: 1,8 × 25,85 mV × ln(171) ≈ 0,24 V.
 // Efficace della parte alternata di e − Vd·segno(e): √(144 − 2 × 0,24 × 10,80 + 0,24²) ≈ 11,78 V (senza voltmetro 11,97).
+const D_OLD = Math.sqrt(144 - 2 * 0.478 * (12 * Math.SQRT2 * 2 / Math.PI) + 0.478 ** 2);
 const D3_12 = Math.sqrt(144 - 2 * 0.239 * (12 * Math.SQRT2 * 2 / Math.PI) + 0.239 ** 2);
 // Alimentatore completo. Valori attesi: a mano (I/C, caduta × corrente) e con un conto indipendente in Python
 // (integrazione esplicita a passo 2 µs, ponte risolto per bisezione, 7805 ideale,
@@ -50,6 +51,11 @@ const D3_12 = Math.sqrt(144 - 2 * 0.239 * (12 * Math.SQRT2 * 2 / Math.PI) + 0.23
 // Guasti dell'elettrolitico: 'c-low' (100 µF, ESR 0,1 Ω), 'esr' (1000 µF, ESR 5 Ω), 'c-worn' (100 µF, ESR 5 Ω).
 // Sezione 1 (punti 1, 9, 12, 19, 21).
 // Valori calcolati a mano (conti scritti nei commenti).
+
+// Riquadro «Con un oscilloscopio vero» (punti 1 e 23): uguale nelle cinque pagine e con le istruzioni giuste.
+// Controlla il contenuto, non il numero delle voci: coccodrillo a terra, solo sulla massa, massa a terra solo se
+// separata dalla rete, A−B con ogni canale riferito a terra e la tensione di ogni puntale verso terra, sonda differenziale.
+const SCOPE_BOX = { name: 'oscilloscopio: riquadro vero, A−B riferito a terra', fn: `(a => !!a && a.closest('section.scope') !== null && (t => /collegato alla terra della presa/.test(t) && /Va solo su un punto di massa/.test(t) && /separato dalla rete/.test(t) && /A−B/.test(t) && /ogni canale resta riferito a terra/.test(t) && /reggere la sua tensione verso terra/.test(t) && /due puntali a 300 V/.test(t) && /sonda differenziale/.test(t) && !/due punti qualsiasi/.test(t))(a.textContent.replace(/\\s+/g, ' ')))(document.querySelector('.scope-real'))`, value: true };
 
 const setV = v => `(e => { e.value = '${v}'; e.dispatchEvent(new Event('input', {bubbles: true})); })(document.getElementById('v'))`;
 
@@ -101,6 +107,15 @@ const cards = {
     { name: 'scarica: 10 kΩ a 325 V → 10,6 W e 23,5 s', fn: '(d => Math.abs(d.watts - 10.5625) < 1e-9 && Math.abs(d.seconds - 23.5) < 1e-9)(discharge(470e-6, 325, 10000))', value: true },
     // Esempio guidato: 1000 µF a 12 V con 1 kΩ: 0,5 × 1e-3 × 144 = 0,072 J; 144 / 1000 = 0,144 W; 5 s.
     { name: 'scarica facile: 1000 µF, 12 V, 1 kΩ', fn: '(d => Math.abs(d.joules - 0.072) < 1e-12 && Math.abs(d.watts - 0.144) < 1e-12 && Math.abs(d.seconds - 5) < 1e-12)(discharge(1000e-6, 12, 1000))', value: true },
+    // Punto 22 (seconda revisione). 4700 µF, 400 V, 100 Ω: 0,5 × 4,7e-3 × 160000 = 376 J; 160000 / 100 = 1600 W,
+    // oltre i 100 W della resistenza più grossa: niente «almeno 100 W», si chiede di aumentarla.
+    // Resistenza per 10 W: 160000 / 10 = 16000 Ω → «16 kΩ».
+    { name: 'scarica: 4700 µF, 400 V, 100 Ω → 376 J e 1600 W', fn: '(d => Math.abs(d.joules - 376) < 1e-9 && Math.abs(d.watts - 1600) < 1e-9)(discharge(4700e-6, 400, 100))', value: true },
+    { name: 'pagina: 400 V con 100 Ω → troppa potenza, aumentala a 16 kΩ, niente «almeno 100 W»', fn: `(${setRange('dc', 5)}, ${setRange('dv', 5)}, ${setRange('dr', 0)}, (a => a.dataset.tooMuch === '1' && /1600\\s*W/.test(a.textContent) && /aumentala/.test(a.textContent) && /16 kΩ/.test(a.textContent) && !/almeno 100 W/.test(a.textContent))(document.getElementById('d-advice')))`, value: true },
+    // 160 V con 470 Ω: 25600 / 470 = 54,5 W → «almeno 100 W» va ancora bene (è nell'elenco).
+    { name: 'pagina: 160 V con 470 Ω → 54,5 W, resistenza da 100 W', fn: `(${setRange('dc', 2)}, ${setRange('dv', 3)}, ${setRange('dr', 1)}, (a => a.dataset.tooMuch === '0' && /almeno 100 W/.test(a.textContent))(document.getElementById('d-advice')))`, value: true },
+    // 325 V con 1 kΩ: 105625 / 1000 = 105,6 W, appena sopra i 100 W: troppa. 105625 / 10 = 10562,5 → 10,6 kΩ.
+    { name: 'pagina: 325 V con 1 kΩ → 105,6 W, troppa; almeno 10,6 kΩ', fn: `(${setRange('dc', 2)}, ${setRange('dv', 4)}, ${setRange('dr', 2)}, (a => a.dataset.tooMuch === '1' && /10,6 kΩ/.test(a.textContent))(document.getElementById('d-advice')))`, value: true },
     { name: 'pagina: calcolatore di partenza mostra 24,8 J e chiede 5 W e 325 V', fn: "/24,8\\s*J/.test(document.getElementById('d-energy').textContent) && /almeno 5 W/.test(document.getElementById('d-advice').textContent) && /325 V/.test(document.getElementById('d-advice').textContent)", value: true },
   ],
   'inductor.html': [
@@ -194,6 +209,7 @@ const cards = {
     { name: 'perde: dopo 1 s 3,9 V', fn: "measure(3, 4, 'c-leak', true, 1)", value: 4.5 * (1 - Math.exp(-2)), tol: 0.05 },
   ],
   'inductor-faults.html': [
+    SCOPE_BOX,
     // 12 V, bobina 100 Ω + 100 mH, diodo di ricircolo; 0,5 Ω di fili
     { name: 'sano: bobina ≈ 11,94 V (119 mA)', fn: "measure(1, 2, 'ok', true)", value: 12 * 100 / 100.5, tol: 0.03 },
     { name: 'sano, comando aperto: punto 2 a 12 V', fn: "measure(2, 3, 'ok', false)", value: 12.0, tol: 0.02 },
@@ -206,6 +222,9 @@ const cards = {
     { name: 'oscilloscopio: riquadro «Con un oscilloscopio vero»', fn: "(a => !!a && a.closest('section.scope') !== null && /Con un oscilloscopio vero/.test(a.textContent))(document.querySelector('.scope-real'))", value: true },
   ],
   'bridge-rectifier.html': [
+    // Scheda del ponte (primo giro, zero comune): il secondario fra i suoi capi e l'uscita fra + e − non hanno un riferimento
+    // comune; con le masse comuni un coccodrillo su un capo e uno sul − cortocircuitano un diodo (come D3 in corto).
+    { name: 'oscilloscopio: due riferimenti dichiarati, mai coccodrilli su secondario e −', fn: "(t => /due riferimenti/.test(t) && /non è un punto comune/.test(t) && /mezza onda/.test(t) && /A−B/.test(t) && /in corto un diodo/.test(t))(document.getElementById('scope-zero-note').textContent) && /non hanno lo stesso riferimento/.test(document.getElementById('scope-desc').textContent)", value: true },
     // modello della scheda: 0,7 V fissi per diodo, carico a corrente costante, 50 Hz
     { name: '12 V, 1000 µF, a vuoto: 15,57 V (≈ 16)', fn: 'model(12, 1000e-6, 0).mean', value: 12 * Math.SQRT2 - 1.4, tol: 0.01 },
     { name: '12 V, 1000 µF, a vuoto: ripple 0', fn: 'model(12, 1000e-6, 0).ripple', value: 0, tol: 0.001 },
@@ -224,6 +243,7 @@ const cards = {
     { name: 'riparare: quattro coppie, ponte tolto, condensatori scarichi', fn: "(t => /− → ~/.test(t) && /− → l’altro ~/.test(t) && /~ → \\+/.test(t) && /l’altro ~ → \\+/.test(t) && /tolto dal circuito/.test(t) && /condensatori scarichi/.test(t))(document.querySelector('.repair').textContent)", value: true },
   ],
   'bridge-rectifier-faults.html': [
+    SCOPE_BOX,
     // secondario 12 V~ con 0,5 Ω, fusibile 1 A T, diodi di Shockley, 1000 µF + 0,1 Ω, carico 150 Ω, voltmetro 10 MΩ fra i puntali
     { name: 'sano: secondario 1→3 ≈ 12 V~', fn: "measure(1, 3, 'ok', 'ac')", value: 12, tol: 0.3 },
     { name: 'sano: uscita 4→5 fra 13,5 e 15,5 V⎓', fn: "(v => v > 13.5 && v < 15.5)(measure(4, 5, 'ok', 'dc'))", value: true },
@@ -275,6 +295,8 @@ const cards = {
     { name: 'sano: in V⎓ sull’alternata 0', fn: "measure(3, 4, 'ok', 'dc')", value: 0, tol: 1e-6 },
     { name: 'sano: Ω primario 220, secondario 0,90', fn: "Math.abs(ohms(1, 2, 'ok') - 220) < 0.01 && Math.abs(ohms(3, 4, 'ok') - 0.9) < 0.001", value: true },
     { name: 'sano: fra primario e secondario OL', fn: "ohms(1, 3, 'ok') === Infinity", value: true },
+    // Punto 25 (seconda revisione): OL del tester è un primo controllo, non una prova dell'isolamento; 12–13 V non è «sano».
+    { name: 'OL fra gli avvolgimenti: primo controllo, serve la prova d’isolamento', fn: "(t => /primo controllo/.test(t) && /Non dimostra che l.isolamento sia sicuro/.test(t) && /megaohmmetro/.test(t))(document.getElementById('insulation-note').textContent) && !/OL: è l.isolamento/.test(document.body.textContent) && !/il trasformatore è sano, cerca dopo/.test(document.body.textContent)", value: true },
     { name: 'primario aperto: secondario 0 V, primario OL', fn: "measure(3, 4, 'p-open') < 0.01 && ohms(1, 2, 'p-open') === Infinity && Math.abs(ohms(3, 4, 'p-open') - 0.9) < 0.001", value: true },
     { name: 'secondario aperto: 0 V ai piedini, Ω OL', fn: "measure(3, 4, 's-open') < 0.01 && ohms(3, 4, 's-open') === Infinity", value: true },
     { name: 'saldatura rotta: piedini a vuoto, carico 0, diga 4→6', fn: "Math.abs(measure(3, 4, 'joint-open') - measure(3, 4, 'ok', 'ac', false)) < 0.01 && measure(5, 6, 'joint-open') < 0.01 && Math.abs(measure(4, 6, 'joint-open') - measure(3, 4, 'joint-open')) < 0.01", value: true },
@@ -289,7 +311,8 @@ const cards = {
     // NUOVI (punto 1): la massa della pagina è il piedino 4; col nero altrove compare l'avviso
     { name: 'oscilloscopio: nero sul 4 (massa), niente avviso', fn: "(setProbes(3, 4), window.SCOPE_GROUND === 4 && document.getElementById('scope-ground-warn').hidden)", value: true },
     { name: 'oscilloscopio: nero sul 6, avviso della massa', fn: "(setProbes(4, 6), !document.getElementById('scope-ground-warn').hidden && /non è sulla massa \\(punto 4\\)/.test(document.getElementById('scope-ground-warn').textContent))", value: true },
-    { name: 'oscilloscopio: riquadro della sonda vera e sonda differenziale', fn: "/sonda differenziale/.test(document.querySelector('.scope').textContent) && document.querySelectorAll('.scope .scope-real li').length === 4", value: true },
+    // SOSTITUISCE «riquadro della sonda vera e sonda differenziale» (contava solo quattro voci): punto 31 della seconda revisione
+    SCOPE_BOX,
     // NUOVI (punto 3): temperatura in gradi, misurata col termometro; niente mano
     { name: 'temperatura: 25 °C + 10 °C/W, sano', fn: "heat('ok').celsius - 10 * heat('ok').watts", value: 25, tol: 1e-9 },
     { name: 'pagina: calore in gradi e col termometro, senza «mano»', fn: "(setFault('turns-short'), (t => /°C/.test(t) && /termometro/.test(t) && !/ci tieni|la mano/.test(t))(document.getElementById('touch').textContent))", value: true },
@@ -308,6 +331,10 @@ const cards = {
     { name: 'testo: niente «scotta», temperatura col termometro', fn: "!/scotta/.test(document.body.textContent) && /termometro/.test(document.body.textContent)", value: true },
   ],
   'zener-faults.html': [
+    // Punti 29 e 30: zero non è solo zener in corto; la potenza dal conto. r-small: (V2−V3)/47 − V3/1000, per V3:
+    // 6,80 / 47 = 0,1447 A; 5,20 / 1000 = 0,0052 A; 0,1395 × 5,20 = 0,725 W (il modello dà pz = 0,725).
+    { name: 'riparare: zero ha tre cause; potenza dal conto, termometro solo conferma', fn: "(t => /zener in corto/.test(t) && /resistenza aperta/.test(t) && /carico in corto/.test(t))(document.getElementById('zero-causes').textContent) && (t => /Fai il conto/.test(t) && /0,73 W/.test(t) && /conferma/.test(t))(document.getElementById('power-check').textContent) && !/oltre il limite \\(al banco: molto più caldo/.test(document.body.textContent)", value: true },
+    { name: 'r-small: il conto della procedura dà la potenza dello zener ≈ 0,725 W', fn: "(v23 => (v3 => (v23 / 47 - v3 / 1000) * v3)(measure(3, 4, 'r-small')))(measure(2, 3, 'r-small'))", value: 0.725, tol: 0.01 },
     // 12 V, 220 Ω, zener 5,1 V (a 20 mA), carico 1 kΩ; conti a mano: 31 mA nella R, 5 al carico, 26 allo zener
     { name: 'sano: uscita 3→4 ≈ 5,11 V', fn: "measure(3, 4, 'ok', true)", value: 5.11, tol: 0.03 },
     { name: 'sano: resistenza 2→3 ≈ 6,89 V', fn: "measure(2, 3, 'ok', true)", value: 6.89, tol: 0.03 },
@@ -355,6 +382,7 @@ const cards = {
     { name: 'pagina: niente dito, si misura (12 V, 250 mA)', fn: `(${setRange('v', 12)}, ${setRange('i', 0.25)}, setSink(false), !/oltre 60 °C|ci tieni il dito/.test(document.body.textContent) && /termometro a contatto/.test(document.getElementById('rule').textContent) && /spento e raffreddato/.test(document.querySelector('.repair').textContent))`, value: true },
   ],
   'regulator-7805-faults.html': [
+    SCOPE_BOX,
     // 12 V con 2 Ω interni, 7805 (5 V, caduta 2 V, 1,6 A, 5 mA di riposo), carico 50 Ω;
     // il 7805 di queste pagine: 65 °C/W, si spegne a 150 °C e riparte a 130 °C, costante di tempo 20 s
     { name: 'sano: uscita 3→4 ≈ 5,00 V', fn: "measure(3, 4, 'ok')", value: 5.0, tol: 0.005 },
@@ -379,6 +407,9 @@ const cards = {
     { name: 'corto: scala lenta vede il ciclo, 3,20 Vpp, un giro ogni 4,1 s', fn: `Math.abs(scope(1, 4, 'out-short', 'slow', 0).pp - ${SHORT.v1off - SHORT.v1on}) < 0.005 && Math.abs(1 / scope(1, 4, 'out-short', 'slow', 0).freq - ${SHORT.period}) < 0.01`, value: true },
     { name: 'corto: scala veloce allo stesso istante (t=0 acceso 8,79 V, t=2 s spento 11,99 V)', fn: `Math.abs(scope(1, 4, 'out-short', 'fast', 0).mean - ${SHORT.v1on}) < 0.005 && Math.abs(scope(1, 4, 'out-short', 'fast', 2).mean - ${SHORT.v1off}) < 0.005 && scope(1, 4, 'out-short', 'fast', 2).pp === 0`, value: true },
     { name: 'pagina: corto, scala lenta, media mostrata = multimetro', fn: "(setFault('out-short'), setScale('slow'), setProbes(1, 4), Math.abs(+document.getElementById('scope-avg').dataset.volts - +document.getElementById('big').dataset.volts) <= 0.02 && /11,6\\s*V/.test(document.getElementById('scope-avg').textContent) && /11,6\\s*V/.test(document.getElementById('big').textContent) && document.getElementById('scope-svg').dataset.scale === 'slow')", value: true },
+    // Punto 33 (seconda revisione): con «Riduci movimento» il tempo va avanti a scatti; la scala veloce mostra
+    // prima il 7805 acceso (80 mV) poi spento: il giro dura SHORT.period ≈ 4,1 s, si guarda per 5,5 s.
+    { name: 'movimento ridotto: corto, il tempo va avanti e la scala veloce vede acceso e spento', reducedMotion: 'reduce', fn: "new Promise(res => { setFault('out-short'); setScale('fast'); setProbes(3, 4); const c0 = motionState().clock, keys = new Set(), temps = new Set(); const id = setInterval(() => { const m = motionState(); keys.add(m.drawn); temps.add(document.getElementById('temp-label').textContent); }, 50); setTimeout(() => { clearInterval(id); const m = motionState(); res(m.reduced && m.clock - c0 > 4.5 && keys.has('ftrue') && keys.has('ffalse') && temps.size > 3); }, 5500); })", value: true },
     { name: 'pagina: corto, il danger dice 150 e 130 °C', fn: "(setFault('out-short'), /150 °C/.test(document.getElementById('danger').textContent) && /130 °C/.test(document.getElementById('danger').textContent) && !/125 °C/.test(document.body.textContent))", value: true },
     // nuovi (punto 1): massa = punto 4 (e il piedino 2, stesso filo)
     { name: 'oscilloscopio: riquadro vero e sonda differenziale', fn: "!!document.querySelector('.scope .scope-real') && /Con un oscilloscopio vero/.test(document.querySelector('.scope-real').textContent) && /sonda differenziale/.test(document.querySelector('.scope > p').textContent)", value: true },
@@ -386,7 +417,9 @@ const cards = {
     { name: 'avviso: nero su 1 → visibile, cita il punto 4', fn: "(setProbes(3, 1), !document.getElementById('scope-ground-warn').hidden && /punto 4/.test(document.getElementById('scope-ground-warn').textContent) && !scopeGroundOk())", value: true },
     // nuovi (punti 7 e 12)
     { name: 'oscillazione: un caso, numeri illustrativi', fn: "(setFault('caps-missing'), /Non succede sempre/.test(document.getElementById('fault-explanation').textContent) && /illustrativi/.test(document.getElementById('fault-explanation').textContent) && /illustrative/.test(document.querySelector('details').textContent) && /può/.test(document.querySelector('.repair').textContent))", value: true },
-    { name: 'riparare: carico sospetto, ingresso sotto carico, carico noto 50 Ω', fn: "(t => /primo sospetto/.test(t) && /col carico attaccato/.test(t) && /resistenza di potenza da 50 Ω/.test(t))(document.querySelector('.repair').textContent)", value: true },
+    // SOSTITUISCE «riparare: carico sospetto, ingresso sotto carico, carico noto 50 Ω» (accettava «il colpevole è il carico»):
+    // punto 29. Il carico noto deve chiedere la corrente dell'apparecchio: 5 V / 50 Ω = 100 mA, 5 V / 10 Ω = 500 mA (2,5 W).
+    { name: 'riparare: carico noto alla stessa corrente, ingresso sotto carico, niente «il colpevole è il carico»', fn: "(t => /primo sospetto/.test(t) && /col carico attaccato/.test(t) && /stessa corrente/.test(t) && /100 mA: 50 Ω/.test(t) && /500 mA, 10 Ω/.test(t) && !/il colpevole è il carico/.test(t))(document.querySelector('.repair').textContent.replace(/\\s+/g, ' '))", value: true },
   ],
   'fuse.html': [
     // filo = serbatoio di calore: va verso (I / 1,6 In)² con τ = 0,2 s (F) o 2,3 s (T), fonde a 1
@@ -400,6 +433,8 @@ const cards = {
     { name: 'pagina: T con spunto a 1× → non salta', fn: `(${setRange('mult', 2)}, document.getElementById('type-t').click(), document.getElementById('inrush').click(), document.getElementById('big').dataset.blown === '0' && /non salta/.test(document.getElementById('big').textContent))`, value: true },
     // NUOVO (punto 4)
     { name: 'ricambio: prescritto, potere d’interruzione, AC/DC, dimensioni, serie', fn: "(t => /prescritto/.test(t) && /potere d.interruzione/.test(t) && /continua/.test(t) && /dimensioni/.test(t) && /serie/.test(t) && /curva/.test(t))(document.querySelector('.repair').textContent)", value: true },
+    // Punto 24 (seconda revisione): L e H sono classi del potere d'interruzione, non vetro e ceramica.
+    { name: 'potere d’interruzione: L basso, H alto, dalla sigla; mai «L vetro, H ceramica»', fn: "(t => /L[^.;]{0,20}bass/.test(t) && /H[^.;]{0,20}alt/.test(t) && !/L (è il |= )?vetro/.test(t) && !/H (la |è la )?ceramica/.test(t) && !/vetro, poco potere/.test(t))(document.body.textContent.replace(/\\s+/g, ' '))", value: true },
   ],
   'fuse-faults.html': [
     // secondario 12 V~ con 0,5 Ω, fusibile 1 A T, ponte di Shockley, 2200 µF, rami 470 · 150 · 68 Ω
@@ -407,7 +442,15 @@ const cards = {
     { name: 'sano: uscita 4→5 fra 13 e 15 V⎓', fn: "(v => v > 13 && v < 15)(measure(4, 5, 'ok', 'dc'))", value: true },
     { name: 'sano: fusibile 1→2 in ohm 0,1 Ω', fn: "measure(1, 2, 'ok', 'ohm')", value: 0.1, tol: 0.005 },
     { name: 'sano: a valle 4→5 = tre rami in parallelo 42,6 Ω', fn: "measure(4, 5, 'ok', 'ohm')", value: 1 / (1 / 470 + 1 / 150 + 1 / 68), tol: 0.1 },
-    { name: 'vecchio: aperto, 12 V~ ai capi (la diga), uscita 0', fn: "solve('old').fuseBlown && Math.abs(measure(1, 2, 'old', 'ac') - 12) < 0.3 && Math.abs(measure(4, 5, 'old', 'dc')) < 0.05", value: true },
+    // Punto 27 (seconda revisione): il voltmetro da 10 MΩ è nel circuito, come nel ponte. D3 in corto, fusibile
+    // saltato, 1→2 in V~: conto indipendente D3_12 ≈ 11,78 V (senza voltmetro sarebbero 11,97).
+    { name: 'D3 in corto: 1→2 in V~ col voltmetro da 10 MΩ ≈ 11,78 V', fn: "measure(1, 2, 'd-short', 'ac')", value: D3_12, tol: 0.03 },
+    { name: 'D3 in corto: senza voltmetro sarebbero 11,97; il voltmetro toglie almeno 0,1 V', fn: "measure(1, 2, 'd-short', 'ac') < 11.9", value: true },
+    { name: 'pagina: V~ dichiarato true-RMS, voltmetro nel circuito', fn: "(t => /true-RMS/.test(t) && /10 MΩ fra il rosso e il nero/.test(t) && !/10 MΩ è trascurato/.test(t))(document.body.textContent)", value: true },
+    // SOSTITUISCE «12 V~ ai capi, entro 0,3 V»: col voltmetro nel circuito il punto 2 e il punto 3 restano appesi ciascuno
+    // a un diodo, due cadute da ≈ 0,24 V a 1,7 µA: √(144 − 2 × 0,478 × 10,80 + 0,478²) ≈ 11,57 V (senza voltmetro 11,95).
+    { name: 'vecchio: aperto, uscita 0', fn: "solve('old').fuseBlown && Math.abs(measure(4, 5, 'old', 'dc')) < 0.05", value: true },
+    { name: 'vecchio: ≈ 11,6 V~ ai capi (la diga, col voltmetro)', fn: "measure(1, 2, 'old', 'ac')", value: D_OLD, tol: 0.05 },
     { name: 'vecchio: a valle normale, vetro pulito', fn: "Math.abs(measure(4, 5, 'old', 'ohm') - measure(4, 5, 'ok', 'ohm')) < 0.01 && solve('old').look === 'gap'", value: true },
     { name: 'elettrolitico in corto: salta, a valle ≈ 0,05 Ω, annerito', fn: "solve('cap-short').fuseBlown && measure(4, 5, 'cap-short', 'ohm') < 0.06 && solve('cap-short').look === 'soot'", value: true },
     { name: 'diodo in corto: salta, 3→5 ≈ 0, a valle normale', fn: "solve('d-short').fuseBlown && measure(3, 5, 'd-short', 'ohm') < 0.02 && Math.abs(measure(4, 5, 'd-short', 'ohm') - 42.55) < 0.1", value: true },
@@ -419,6 +462,8 @@ const cards = {
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
     // NUOVO (punto 4)
     { name: 'ricambio: prescritto, potere d’interruzione, AC/DC, dimensioni, serie', fn: "(t => /prescritto/.test(t) && /potere d.interruzione/.test(t) && /continua/.test(t) && /dimensioni/.test(t) && /serie/.test(t))(document.getElementById('fuse-spare').textContent)", value: true },
+    // Punto 24 (seconda revisione): L e H sono classi del potere d'interruzione, non vetro e ceramica.
+    { name: 'potere d’interruzione: L basso, H alto, dalla sigla; mai «L vetro, H ceramica»', fn: "(t => /L[^.;]{0,20}bass/.test(t) && /H[^.;]{0,20}alt/.test(t) && !/L (è il |= )?vetro/.test(t) && !/H (la |è la )?ceramica/.test(t) && !/vetro, poco potere/.test(t))(document.body.textContent.replace(/\\s+/g, ' '))", value: true },
   ],
   'ntc-varistor.html': [
     // modello della scheda: 230 V chiusi sul picco, 2,5 Ω di linea, 1 V per diodo; NTC 10 Ω a 25 °C, B 3000 K, 0,5 J/K, 12 mW/K
@@ -469,6 +514,10 @@ const cards = {
     { name: 'ricambio: rimanda alla scheda per il varistore', fn: "!!document.querySelector('.repair a[href^=\"ntc-varistor.html\"]')", value: true },
   ],
   'power-supply-lab.html': [
+    SCOPE_BOX,
+    // Punto 18: lo schema si ingrandisce del doppio in una finestra che scorre; IN e OUT passano da ≈ 13 a ≈ 25 px (corpo del carattere a 380 px; la finestra ha un bordo, quindi 1,9 volte),
+    // la pagina non scorre di lato, i fili dei puntali si nascondono.
+    { name: 'schema: ingrandisci raddoppia le scritte, niente scroll di lato', fn: "(() => { const t = [...document.querySelectorAll('#circuit text')].find(x => x.textContent === 'IN'); const px = () => t.getScreenCTM().a * parseFloat(getComputedStyle(t).fontSize); const h0 = px(); document.getElementById('zoom').click(); const h1 = px(), sw = document.documentElement.scrollWidth; const ok = h1 / h0 > 1.8 && h1 >= 22 && sw <= innerWidth && getComputedStyle(document.getElementById('leads')).display === 'none' && document.getElementById('circuit-wrap').scrollWidth > document.getElementById('circuit-wrap').clientWidth; document.getElementById('zoom').click(); return ok && Math.abs(px() - h0) < 0.1; })()", value: true },
     // secondario 12 V~ con 0,5 Ω, ponte di Shockley, 1000 µF + 0,1 Ω, 7805 di comportamento, carico 25 Ω + LED spia
     { name: 'sano: uscita 4→5 = 5,00 V ± 0,05', fn: "measure(4, 5, 'ok', 'dc')", value: 5, tol: 0.05 },
     { name: 'sano: secondario 1→2 ≈ 12 V~', fn: "measure(1, 2, 'ok', 'ac')", value: 12, tol: 0.3 },
@@ -508,6 +557,12 @@ const cards = {
     { name: '7805 che scalda: acceso 5 V, spento 0', fn: "Math.abs(measure(4, 5, 'heavy', 'dc', 'on') - 5) < 0.05 && Math.abs(measure(4, 5, 'heavy', 'dc', 'off')) < 0.05", value: true },
 
     // --- 7805 sano: caduta prevista, non «diga» (punto 13). 14,18 − 5 = 9,18 V; I = 0,2 + 0,003 + 0,005 A ---
+    // Punto 28 (seconda revisione): il termometro segna il chip; il dissipatore è 6 °C/W più freddo.
+    // Sano: 25 + 25 × P per il chip, 25 + 19 × P per il dissipatore; P ≈ 1,935 W → 73,4 e 61,8 °C.
+    { name: 'temperatura: dissipatore = 25 + 19 × P ≈ 61,8 °C, chip ≈ 73,4 °C', fn: "(s => Math.abs(sinkTemp('ok') - (25 + 19 * s.pOn)) < 1e-9 && Math.abs(sinkTemp('ok') - 61.8) < 0.5 && Math.abs(s.tempOn - 73.4) < 0.5)(solve('ok'))", value: true },
+    { name: 'pagina: il termometro è del chip, il dissipatore scritto a parte', fn: "(setFault('ok'), (t => /chip/.test(t) && /dissipatore/.test(t) && t.includes(Math.round(sinkTemp('ok')) + ' °C') && !/Il termometro è sul dissipatore/.test(document.body.textContent))(document.getElementById('heat-line').textContent))", value: true },
+    // Punto 29: 5 V su 25 Ω = 200 mA, 1 W; il carico noto si guarda con l'ingresso, niente «il guasto è a valle» certo.
+    { name: 'riparare: carico staccato non basta, carico noto da 200 mA e ingresso', fn: "(t => /primo sospetto/.test(t) && /non è certo/.test(t) && /200 mA: 25 Ω/.test(t) && /3 → 5/.test(t))(document.getElementById('load-check').textContent) && !/Se tornano i 5 V, il guasto è a valle\\./.test(document.body.textContent)", value: true },
     { name: '7805 sano: caduta ingresso−uscita 9,18 V', fn: "regDrop('ok').drop", value: 9.18, tol: 0.15 },
     { name: '7805 sano: potenza = caduta × corrente ≈ 1,91 W', fn: "(r => Math.abs(r.watts - 1.91) < 0.08 && Math.abs(r.watts - r.drop * r.amps) / r.watts < 0.05)(regDrop('ok'))", value: true },
     { name: 'pagina: niente regola della diga sul 7805 sano', fn: "!/vale anche dentro il 7805/.test(document.body.textContent) && /^9,1\\d V$/.test(document.getElementById('reg-drop').textContent) && /aperto/.test(document.getElementById('reg-open-note').textContent)", value: true },
@@ -515,11 +570,19 @@ const cards = {
 
     // --- soglie del 7805: 150 °C spegne, 130 °C riparte (punto 15) ---
     { name: 'soglie: il testo dice 150 e 130 °C', fn: "(setFault('heavy'), /150 °C/.test(document.getElementById('danger').textContent) && /130 °C/.test(document.getElementById('danger').textContent))", value: true },
-    { name: 'soglie: in corto il termometro gira fra 130 e 150 °C', fn: "new Promise(res => { setFault('short'); let hi = 0, lo = 1e9, seenOff = false; const id = setInterval(() => { const s = thermalState(); hi = Math.max(hi, s.tj); if (s.phase === 'off') seenOff = true; if (seenOff && s.phase === 'on') lo = Math.min(lo, s.tj); }, 15); setTimeout(() => { clearInterval(id); res(hi > 149 && hi < 156 && lo > 124 && lo < 131.5); }, 3500); })", value: true },
+    // SOSTITUISCE «in corto il termometro gira fra 130 e 150 °C» (accettava 124–156 °C): punti 26 e 31 della seconda revisione.
+    // Conto indipendente: periodo = TAU·ln((Ton − 130)/(Ton − 150)) + TAU·ln((150 − Toff)/(130 − Toff)) (solve().tOn + tOff);
+    // in 100 s le commutazioni sono 2 × 100 / periodo, a passi di 100 ms come a passi di 1 ms. Si parte da 140 °C, già nel ciclo.
+    { name: 'soglie: passi da 100 ms, short e heavy restano fra 130 e 150 °C', fn: "['short', 'heavy'].every(f => thermalRun(f, 0.1, 60, 140).every(s => s.tj >= 130 - 1e-9 && s.tj <= 150 + 1e-9))", value: true },
+    { name: 'soglie: commutazioni in 100 s = 2 × 100 / periodo, a 100 ms e a 1 ms', fn: "['short', 'heavy'].every(f => { const s = solve(f), want = 2 * 100 / (s.tOn + s.tOff); return [0.1, 0.001].every(dt => { const n = thermalRun(f, dt, 100, 140).reduce((a, x) => a + x.flips, 0); return Math.abs(n - want) <= 1.5; }); })", value: true },
+    { name: 'soglie: dal circuito acceso, il primo spegnimento a 150 °C nel tempo giusto', fn: "(s => { const r = thermalRun('short', 0.001, 1, 25), k = r.findIndex(x => x.phase === 'off'); const want = 2 * Math.log((s.tempOn - 25) / (s.tempOn - 150)); return k >= 0 && Math.abs(r[k].t - want) <= 0.0011; })(solve('short'))", value: true },
+    { name: 'soglie: dal vivo il termometro sta fra 130 e 150 °C e li tocca', fn: "new Promise(res => { setFault('short'); let hi = 0, lo = 1e9, seenOff = false, ok = true; const id = setInterval(() => { const s = thermalState(); if (s.tj > 150.01 || (seenOff && s.tj < 129.99)) ok = false; hi = Math.max(hi, s.tj); if (s.phase === 'off') seenOff = true; if (seenOff) lo = Math.min(lo, s.tj); }, 15); setTimeout(() => { clearInterval(id); res(ok && hi > 145 && lo < 135); }, 3500); })", value: true },
 
     // --- «Riduci movimento»: heavy e short restano distinguibili (punto 17); serve reducedMotion nella pagina ---
     { name: 'movimento ridotto: heavy fa vedere 5 V e 0 V in uscita', reducedMotion: 'reduce', fn: "new Promise(res => { setFault('heavy'); setProbes(4, 5); setMode('dc'); const seen = []; const id = setInterval(() => seen.push(+document.getElementById('big').dataset.volts), 50); setTimeout(() => { clearInterval(id); res(thermalState().reduced && seen.some(v => Math.abs(v - 5) < 0.05) && seen.some(v => Math.abs(v) < 0.05)); }, 8000); })", value: true },
-    { name: 'movimento ridotto: short mai sopra 0,1 V in uscita', reducedMotion: 'reduce', fn: "new Promise(res => { setFault('short'); setProbes(4, 5); setMode('dc'); const seen = []; const id = setInterval(() => seen.push(+document.getElementById('big').dataset.volts), 50); setTimeout(() => { clearInterval(id); res(thermalState().reduced && seen.length > 20 && seen.every(v => v < 0.1)); }, 4000); })", value: true },
+    // SOSTITUISCE «short mai sopra 0,1 V» (passava anche con l'uscita sempre a zero): punto 31.
+    // Acceso in limite 1,5 A × 0,05 Ω ≈ 75 mV, spento 0: si devono vedere tutti e due, e il termometro fra 130 e 150 °C.
+    { name: 'movimento ridotto: short fa vedere ≈ 75 mV e 0, il ciclo fra 130 e 150 °C', reducedMotion: 'reduce', fn: "new Promise(res => { setFault('short'); setProbes(4, 5); setMode('dc'); const seen = [], temps = []; let warm = false; const id = setInterval(() => { seen.push(+document.getElementById('big').dataset.volts); const st = thermalState(); if (st.phase === 'off') warm = true; if (warm) temps.push(st.tj); }, 50); setTimeout(() => { clearInterval(id); const on = measure(4, 5, 'short', 'dc', 'on'); res(thermalState().reduced && Math.abs(on - 0.075) < 0.01 && seen.some(v => Math.abs(v - on) < 1e-6) && seen.some(v => Math.abs(v) < 0.005) && seen.every(v => v < 0.1) && temps.length > 20 && temps.every(t => t >= 129.99 && t <= 150.01)); }, 4000); })", value: true },
 
     // --- oscilloscopio: avviso del nero fuori massa (punto 1); massa = punto 5 ---
     { name: 'oscilloscopio: nero su 2 → avviso; nero su 5 → niente', fn: "(setProbes(1, 2), !document.getElementById('scope-ground-warn').hidden) && (setProbes(3, 5), document.getElementById('scope-ground-warn').hidden) && !!document.querySelector('.scope .scope-real')", value: true },
