@@ -13,8 +13,10 @@ Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si a
 - **Seconda revisione (Codex, sola lettura): «non pronto per la sezione 3».** 9 dei 21 punti risolti solo in parte
   e 12 rilievi nuovi (22–33): **tutti corretti** da Claude (2026-12-03), verificati uno per uno prima di correggerli;
   corretto anche lo zero comune dell'oscilloscopio nella scheda del ponte. In tutto 371 casi noti nei controlli; i tre casi
-  troppo larghi (31) ora falliscono con l'errore che lasciavano passare. Terza revisione breve di Codex dopo il push.
-- Sezioni 3, 4 e 5: da fare, in quest'ordine, dopo la revisione.
+  troppo larghi (31) ora falliscono con l'errore che lasciavano passare.
+- **Terza revisione breve (Codex): «pronto per la sezione 3».** Restavano due frasi categoriche (7805 e zener),
+  corrette subito dopo. Revisioni chiuse.
+- **Prossimo: sezione 3, Comandare.**
 
 ## Seconda revisione (2026-12-03)
 
