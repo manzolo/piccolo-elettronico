@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Schede animate dei componenti elettronici: resistenza, condensatore, bobina, diodo, LED e transistor. Per capire come funzionano e come si riparano.">
+  <meta name="description" content="Schede animate dei componenti elettronici: i pezzi di base e l'alimentazione (trasformatore, ponte, zener, 7805, fusibile, NTC e varistore). Per capire come funzionano e come si riparano.">
   <title>Il piccolo elettronico</title>
   <style>
     :root {
@@ -47,14 +47,21 @@
     .labs a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
     .labs a span { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; font-weight: 400; line-height: 1.35; }
     .labs .star-lab { border-color: var(--current); }
+    .part-title { margin: 40px 0 4px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 28px; line-height: 1.15; letter-spacing: -0.03em; }
+    .part-title.first { margin-top: 24px; padding-top: 0; border-top: 0; }
+    .section-lab { display: block; margin-top: 12px; padding: 16px 18px; border-radius: var(--radius); background: var(--accent); color: var(--surface); text-decoration: none; }
+    .section-lab:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .section-lab b { display: block; font-size: 17px; }
+    .section-lab span { display: block; margin-top: 4px; font-size: 14px; opacity: .92; line-height: 1.4; }
   </style>
 </head>
 <body>
 <main class="page">
   <header>
     <h1>Il piccolo elettronico</h1>
-    <p>Sei componenti, una scheda ciascuno. Muovi i cursori e guarda la corrente. In fondo a ogni scheda: come si ripara. Poi i laboratori dei guasti: si misura come al banco.</p>
+    <p>Una scheda per componente. Muovi i cursori e guarda la corrente. In fondo a ogni scheda: come si ripara. Poi i laboratori dei guasti: si misura come al banco.</p>
   </header>
+  <h2 class="part-title first">I pezzi di base</h2>
   <ol>
     <li><a class="card" href="resistor.html">
       <svg viewBox="0 0 64 40" aria-hidden="true"><path class="w" d="M2 20h14M48 20h14"/><rect class="w" x="16" y="12" width="32" height="16" rx="1"/></svg>
@@ -75,7 +82,7 @@
       <svg viewBox="0 0 64 40" aria-hidden="true"><circle class="w" cx="36" cy="20" r="17"/><path class="w" d="M2 20h26M28 10v20M28 15l14-11M28 25l14 11"/><path class="f" d="M42 36l-8-1.5 3.5-5z"/></svg>
       <div><b>Transistor NPN <span class="star" style="display:inline">★</span></b><span>Un rubinetto grosso comandato da uno piccolo.</span></div></a></li>
   </ol>
-  <h2 class="labs-title">Laboratori dei guasti</h2>
+  <h2 class="labs-title">Laboratori dei pezzi di base</h2>
   <p class="labs-lead">Un circuito piccolo, un multimetro virtuale, un pezzo rotto. Misura, trova il colpevole, o fatti pescare un guasto a caso.</p>
   <ul class="labs">
     <li><a href="resistor-faults.html">Resistenze<span>partitore, aperta, in corto, valore sbagliato</span></a></li>
@@ -85,6 +92,39 @@
     <li><a href="led-faults.html">LED<span>resistenza aperta, LED aperto o girato, R troppo piccola</span></a></li>
     <li><a class="star-lab" href="transistor-faults.html">Transistor ★<span>nove guasti: il dito, l'interruttore, la diga</span></a></li>
   </ul>
+  <h2 class="part-title">L’alimentazione</h2>
+  <p class="labs-lead">Da dove arriva l’energia e chi la protegge. È la parte che si rompe più spesso: si misura dal secondario in giù.</p>
+  <ol>
+    <li><a class="card" href="transformer.html">
+      <svg viewBox="0 0 64 40" aria-hidden="true"><path class="w" d="M14 6a5 4.5 0 0 1 0 9.33a5 4.5 0 0 1 0 9.33a5 4.5 0 0 1 0 9.33M50 6a5 4.5 0 0 0 0 9.33a5 4.5 0 0 0 0 9.33a5 4.5 0 0 0 0 9.33M29 4v32M35 4v32M2 6h12M2 34h12M50 6h12M50 34h12"/></svg>
+      <div><b>Trasformatore</b><span>Abbassa l’alternata. Il rapporto delle spire.</span></div></a></li>
+    <li><a class="card" href="bridge-rectifier.html">
+      <svg viewBox="0 0 64 40" aria-hidden="true"><path class="w" d="M32 3 L49 20 L32 37 L15 20 Z M2 20h13M49 20h13"/><path class="f" d="M20 11l7-1-1 7z M44 29l-7 1 1-7z"/><path class="c" d="M36 8l6 6M28 32l-6-6"/></svg>
+      <div><b>Ponte raddrizzatore <span class="star" style="display:inline">★</span></b><span>L’alternata diventa continua. Il picco e il ripple.</span></div></a></li>
+    <li><a class="card" href="zener.html">
+      <svg viewBox="0 0 64 40" aria-hidden="true"><path class="w" d="M2 20h22M42 20h20M36 8h6v24h6"/><path class="f" d="M24 8v24l18-12z"/></svg>
+      <div><b>Diodo zener</b><span>Tiene ferma una tensione. Si monta al contrario.</span></div></a></li>
+    <li><a class="card" href="regulator-7805.html">
+      <svg viewBox="0 0 64 40" aria-hidden="true"><rect class="w" x="16" y="4" width="32" height="20" rx="2"/><path class="w" d="M22 24v14M32 24v14M42 24v14"/><circle class="c" cx="32" cy="12" r="3"/></svg>
+      <div><b>Regolatore 7805</b><span>Entra di più, esce 5 V. Il resto diventa calore.</span></div></a></li>
+    <li><a class="card" href="fuse.html">
+      <svg viewBox="0 0 64 40" aria-hidden="true"><path class="w" d="M2 20h12M50 20h12"/><rect class="w" x="14" y="12" width="36" height="16" rx="8"/><path class="c" d="M18 20q7-6 14 0t14 0"/></svg>
+      <div><b>Fusibile</b><span>Si sacrifica. La domanda vera è perché.</span></div></a></li>
+    <li><a class="card" href="ntc-varistor.html">
+      <svg viewBox="0 0 64 40" aria-hidden="true"><path class="w" d="M2 20h14M48 20h14"/><rect class="w" x="16" y="13" width="32" height="14"/><path class="c" d="M12 34 L44 6h8"/></svg>
+      <div><b>NTC e varistore</b><span>Frenano lo spunto e tagliano le sovratensioni.</span></div></a></li>
+  </ol>
+  <h2 class="labs-title">Laboratori dell’alimentazione</h2>
+  <p class="labs-lead">Il multimetro in V⎓ e V~, l’oscilloscopio sugli stessi punti. La rete è disegnata ma non si misura.</p>
+  <ul class="labs">
+    <li><a href="transformer-faults.html">Trasformatore<span>primario o secondario aperti, spire in corto</span></a></li>
+    <li><a class="star-lab" href="bridge-rectifier-faults.html">Ponte raddrizzatore ★<span>diodo aperto, diodo in corto, elettrolitico secco</span></a></li>
+    <li><a href="zener-faults.html">Diodo zener<span>aperto, in corto, resistenza sbagliata</span></a></li>
+    <li><a href="regulator-7805-faults.html">Regolatore 7805<span>aperto, ingresso basso, uscita in corto, oscilla</span></a></li>
+    <li><a href="fuse-faults.html">Fusibile<span>è saltato: trova la causa a valle</span></a></li>
+    <li><a href="ntc-varistor-faults.html">NTC e varistore<span>NTC aperta, varistore in corto o esploso</span></a></li>
+  </ul>
+  <a class="section-lab" href="power-supply-lab.html"><b>Laboratorio di sezione: l’alimentatore completo</b><span>Dalla presa ai 5 V: fusibile, trasformatore, ponte, elettrolitico, 7805. Multimetro e oscilloscopio.</span></a>
   <footer><p>Funziona anche senza rete: ogni scheda è un solo file.</p></footer>
 </main>
 </body>

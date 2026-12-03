@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Come quattro diodi trasformano l'alternata in continua, e come il condensatore la spiana. Picco, ripple e cursori in una scheda interattiva, anche offline.">
+  <title>Ponte raddrizzatore · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+    /* Ponte raddrizzatore: lo schermo dell'oscilloscopio resta scuro in entrambi i temi, come uno strumento vero. */
+    :root { --screen: #0f1a1d; --screen-grid: rgba(150, 205, 200, .13); --screen-axis: rgba(150, 205, 200, .32); --trace: #ffa65f; --trace-in: #8fc9d3; --glow: rgba(255, 166, 95, .55); }
+    .symbol-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+    .symbol .pin { fill: var(--ink); font-size: 15px; font-weight: 700; }
+    .symbol .chip { fill: var(--wire); }
+    .symbol .chip-text { fill: var(--paper); font-size: 13px; font-weight: 700; }
+    .circuit .terminal { fill: var(--ink); font-size: 17px; font-weight: 700; }
+    .circuit .tag { fill: var(--muted); font-size: 12px; }
+    .faded { opacity: .38; }
+    .diode .body { fill: var(--surface); stroke: var(--wire); stroke-width: 2.2; stroke-linejoin: round; transition: fill .12s, stroke .12s; }
+    .diode .bar { stroke: var(--wire); stroke-width: 2.6; stroke-linecap: round; }
+    .diode .halo { fill: var(--current); opacity: 0; }
+    .diode.on .body { fill: var(--current-soft); stroke: var(--current); }
+    .diode.on .bar { stroke: var(--current); }
+    .diode-name { fill: var(--muted); font-size: 12px; font-weight: 700; }
+    .diode-name.on { fill: var(--current); }
+    .cap-plate { stroke: var(--wire); stroke-width: 3; stroke-linecap: round; }
+    #cap-group.absent { opacity: .22; }
+    .load { fill: var(--current-soft); stroke: var(--wire); stroke-width: 2.5; }
+    #status-line { fill: var(--ink); font-size: 13px; font-weight: 650; }
+    .readings { padding: 4px 18px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .readings output { color: var(--current); font-weight: 700; }
+    .scope-figure { margin: 14px 10px 0; }
+    .scope-figure figcaption { padding: 0 6px 6px; }
+    .scope-screen { fill: var(--screen); }
+    .scope-grid { stroke: var(--screen-grid); stroke-width: 1; fill: none; }
+    .scope-axis { stroke: var(--screen-axis); stroke-width: 1; fill: none; }
+    .scope-figure text { fill: #a9c4c6; font-size: 11px; }
+    #trace-in { fill: none; stroke: var(--trace-in); stroke-width: 1.6; stroke-dasharray: 5 4; opacity: .8; }
+    #trace-ghost { fill: none; stroke: var(--trace); stroke-width: 2.4; opacity: .22; stroke-linejoin: round; }
+    #trace-live { fill: none; stroke: var(--trace); stroke-width: 2.8; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--glow)); }
+    #pen { fill: #fff3e6; filter: drop-shadow(0 0 5px var(--trace)); }
+    #peak-line { stroke: var(--trace); stroke-width: 1; stroke-dasharray: 3 4; opacity: .7; }
+    #ripple-bracket { stroke: #ffe1c4; stroke-width: 1.6; fill: none; }
+    .scope-figure .legend-in { fill: var(--trace-in); }
+    .scope-figure .legend-out { fill: var(--trace); font-weight: 700; }
+    .scope-figure .scope-value { fill: #ffe1c4; font-size: 12px; font-weight: 700; }
+    .time-note { padding: 8px 18px 0; }
+    .controls { padding-top: 14px; }
+    #numbers { margin-top: 8px; font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+    #rule { margin-top: 4px; color: var(--muted); font-size: 14px; }
+    .pump-figure { margin: 14px 0 0; padding: 10px 6px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .pipe-outer { fill: none; stroke: var(--accent); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe-inner { fill: none; stroke: var(--water); stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; }
+    .valve-box { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+    .valve-seat { stroke: var(--wire); stroke-width: 3; stroke-linecap: round; }
+    .valve-flap { stroke: var(--current); stroke-width: 3.2; stroke-linecap: round; }
+    .drop { fill: var(--accent); }
+    .cylinder { fill: var(--water); stroke: var(--accent); stroke-width: 2.4; }
+    .piston { fill: var(--wire); }
+    .rod { stroke: var(--wire); stroke-width: 4; stroke-linecap: round; }
+    .crank { fill: none; stroke: var(--wire); stroke-width: 2.4; }
+    .tank-wall { fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linejoin: round; }
+    #tank-water { fill: var(--water); }
+    #tank-surface { stroke: var(--accent); stroke-width: 2; }
+    .wheel { fill: var(--surface); stroke: var(--wire); stroke-width: 2.4; }
+    .paddle { stroke: var(--wire); stroke-width: 3; stroke-linecap: round; }
+    .pump-figure text { font-size: 12px; }
+    .lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}
+    .lab-link small{display:block;font-weight:400;opacity:.9}
+    .hint { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Ponte raddrizzatore</h1>
+        <p>Quattro diodi in quadrato. L’alternata va avanti e indietro; dal ponte esce sempre nello stesso verso.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo nello schema</figcaption>
+        <div class="symbol-row">
+          <svg viewBox="0 0 200 132" role="img" aria-labelledby="symbol-title">
+            <title id="symbol-title">Quattro diodi a rombo: due ingressi per l’alternata ai lati, l’uscita positiva in alto e la negativa in basso</title>
+            <path class="wire" d="M100 14 L156 66 L100 118 L44 66 Z M14 66 H44 M156 66 H186"/>
+            <g transform="translate(72 40) rotate(-43)"><path class="wire primary-symbol" d="M-7 -8 L7 0 L-7 8 Z M7 -8 V8"/></g>
+            <g transform="translate(128 40) rotate(-137)"><path class="wire primary-symbol" d="M-7 -8 L7 0 L-7 8 Z M7 -8 V8"/></g>
+            <g transform="translate(128 92) rotate(-43)"><path class="wire primary-symbol" d="M-7 -8 L7 0 L-7 8 Z M7 -8 V8"/></g>
+            <g transform="translate(72 92) rotate(-137)"><path class="wire primary-symbol" d="M-7 -8 L7 0 L-7 8 Z M7 -8 V8"/></g>
+            <text class="pin" x="24" y="56" text-anchor="middle">~</text>
+            <text class="pin" x="176" y="56" text-anchor="middle">~</text>
+            <text class="pin" x="114" y="14">+</text>
+            <text class="pin" x="114" y="128">−</text>
+          </svg>
+          <svg viewBox="0 0 140 132" role="img" aria-labelledby="chip-title">
+            <title id="chip-title">Il ponte integrato: un blocchetto con quattro piedini segnati ~, ~, + e −</title>
+            <rect class="chip" x="30" y="22" width="80" height="62" rx="7"/>
+            <path class="wire" d="M44 84 V120 M60 84 V120 M80 84 V120 M96 84 V120"/>
+            <text class="chip-text" x="44" y="76" text-anchor="middle">+</text>
+            <text class="chip-text" x="60" y="76" text-anchor="middle">~</text>
+            <text class="chip-text" x="80" y="76" text-anchor="middle">~</text>
+            <text class="chip-text" x="96" y="76" text-anchor="middle">−</text>
+            <text class="chip-text" x="70" y="48" text-anchor="middle" style="font-size:12px;font-weight:600">KBP</text>
+          </svg>
+        </div>
+        <p class="hint">Spesso è un solo pezzo con quattro piedini: due ~ per l’alternata, + e − per l’uscita.</p>
+      </figure>
+
+      <section class="experiment" aria-label="Prova il ponte">
+        <h2 class="section-label">Prova: dall’alternata alla continua</h2>
+        <svg id="circuit" class="circuit" viewBox="0 0 360 296" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Secondario del trasformatore, ponte di quattro diodi, condensatore e carico</title>
+          <desc id="circuit-description">Il secondario porta l’alternata ai due angoli laterali del ponte. Quando sopra è positivo conducono D1 e D3, quando è negativo D2 e D4. In tutti e due i casi la corrente esce dall’angolo + e attraversa il carico dall’alto in basso. Il condensatore si ricarica vicino al picco e intanto regge il carico.</desc>
+          <!-- primario e nucleo: disegnati, ma la scheda parte dal secondario -->
+          <g class="faded">
+            <path class="wire" d="M20 140 a9 10 0 0 1 0 20 a9 10 0 0 1 0 20 a9 10 0 0 1 0 20 a9 10 0 0 1 0 20 M20 140 V118 M20 220 V242"/>
+            <path class="wire" d="M37 132 V228 M42 132 V228"/>
+            <text class="tag" x="8" y="110">rete</text>
+          </g>
+          <!-- secondario -->
+          <path class="wire" d="M60 140 a9 10 0 0 0 0 20 a9 10 0 0 0 0 20 a9 10 0 0 0 0 20 a9 10 0 0 0 0 20"/>
+          <text class="tag" x="60" y="276" text-anchor="middle">secondario</text>
+          <text id="sec-label" class="value" x="60" y="292" text-anchor="middle">12 V~</text>
+          <!-- fili -->
+          <path class="wire" d="M60 140 H114 M60 220 V250 H226 V140 M114 140 L170 84 L226 140 L170 196 Z M170 84 V56 H326 V112 M326 168 V222 H232 a6 6 0 0 0 -12 0 H170 V196"/>
+          <circle cx="270" cy="56" r="3.5" fill="var(--wire)"/><circle cx="270" cy="222" r="3.5" fill="var(--wire)"/>
+          <circle cx="114" cy="140" r="3.5" fill="var(--wire)"/><circle cx="226" cy="140" r="3.5" fill="var(--wire)"/>
+          <circle cx="170" cy="84" r="3.5" fill="var(--wire)"/><circle cx="170" cy="196" r="3.5" fill="var(--wire)"/>
+          <text class="terminal" x="104" y="130" text-anchor="end">~</text>
+          <text class="terminal" x="232" y="132">~</text>
+          <text class="terminal" x="180" y="80">+</text>
+          <text class="terminal" x="180" y="214">−</text>
+          <!-- diodi: anodo → catodo lungo il lato del rombo -->
+          <g id="d1" class="diode" transform="translate(142 112) rotate(-45)"><circle class="halo" r="17"/><path class="body" d="M-8 -9 L8 0 L-8 9 Z"/><path class="bar" d="M8 -9 V9"/></g>
+          <g id="d2" class="diode" transform="translate(198 112) rotate(-135)"><circle class="halo" r="17"/><path class="body" d="M-8 -9 L8 0 L-8 9 Z"/><path class="bar" d="M8 -9 V9"/></g>
+          <g id="d3" class="diode" transform="translate(198 168) rotate(-45)"><circle class="halo" r="17"/><path class="body" d="M-8 -9 L8 0 L-8 9 Z"/><path class="bar" d="M8 -9 V9"/></g>
+          <g id="d4" class="diode" transform="translate(142 168) rotate(-135)"><circle class="halo" r="17"/><path class="body" d="M-8 -9 L8 0 L-8 9 Z"/><path class="bar" d="M8 -9 V9"/></g>
+          <text id="n1" class="diode-name" x="124" y="104" text-anchor="end">D1</text>
+          <text id="n2" class="diode-name" x="216" y="104">D2</text>
+          <text id="n3" class="diode-name" x="231" y="192">D3</text>
+          <text id="n4" class="diode-name" x="124" y="186" text-anchor="end">D4</text>
+          <!-- condensatore e carico -->
+          <g id="cap-group">
+            <path class="wire" d="M270 56 V134 M270 146 V222"/>
+            <path class="cap-plate" d="M256 134 H284"/>
+            <path class="cap-plate" d="M256 146 Q270 140 284 146"/>
+            <text class="terminal" x="288" y="130" style="font-size:14px">+</text>
+          </g>
+          <text id="cap-label" class="value" x="270" y="44" text-anchor="middle">1000 µF</text>
+          <rect class="load" x="316" y="112" width="20" height="56" rx="2"/>
+          <text id="load-label" class="value" x="326" y="244" text-anchor="middle">100 mA</text>
+          <text class="tag" x="326" y="260" text-anchor="middle">carico</text>
+          <!-- percorsi invisibili delle frecce -->
+          <path id="p-sec" d="M226 140 V250 H60 V140 H114" fill="none"/>
+          <path id="p-d1" d="M114 140 L170 84" fill="none"/>
+          <path id="p-d2" d="M226 140 L170 84" fill="none"/>
+          <path id="p-d3" d="M170 196 L226 140" fill="none"/>
+          <path id="p-d4" d="M170 196 L114 140" fill="none"/>
+          <path id="p-plus" d="M170 84 V56 H270" fill="none"/>
+          <path id="p-cap" d="M270 56 V222" fill="none"/>
+          <path id="p-load" d="M270 56 H326 V222 H270" fill="none"/>
+          <path id="p-ret" d="M270 222 H170 V196" fill="none"/>
+          <g id="arrows" aria-hidden="true"></g>
+          <text id="status-line" x="180" y="22" text-anchor="middle">Conducono D1 e D3</text>
+        </svg>
+        <div class="readings" aria-live="off">
+          <p>Secondario ora: <output id="now-in">0 V</output> · uscita: <output id="now-out">0 V</output></p>
+          <p>Corrente nei diodi ora: <output id="now-diode">0 mA</output></p>
+        </div>
+
+        <figure class="scope-figure">
+          <figcaption class="section-label">Oscilloscopio · tre periodi, 60 ms</figcaption>
+          <svg id="scope" viewBox="0 0 360 214" role="img" aria-labelledby="scope-title scope-desc">
+            <title id="scope-title">Tensione del secondario e tensione d’uscita nel tempo</title>
+            <desc id="scope-desc">La sinusoide tratteggiata è il secondario. La traccia arancio è l’uscita sul carico.</desc>
+            <rect class="scope-screen" x="4" y="4" width="352" height="206" rx="12"/>
+            <path id="grid" class="scope-grid"/>
+            <path id="zero-axis" class="scope-axis"/>
+            <text id="lab-top" x="22" y="26">+20 V</text>
+            <text id="lab-zero" x="22" y="0">0</text>
+            <text id="lab-bot" x="22" y="194">−20 V</text>
+            <path id="trace-in"/>
+            <path id="trace-ghost"/>
+            <line id="peak-line" x1="20" x2="340"/>
+            <text id="peak-text" class="scope-value" x="336" y="0" text-anchor="end">picco</text>
+            <path id="trace-live"/>
+            <path id="ripple-bracket"/>
+            <text id="ripple-text" class="scope-value" x="336" y="0" text-anchor="end"></text>
+            <circle id="pen" r="3.6" cx="20" cy="105"/>
+            <text class="legend-in" x="22" y="204">- - ingresso ~</text>
+            <text class="legend-out" x="120" y="204">— uscita</text>
+            <text x="338" y="204" text-anchor="end">10 ms / quadretto</text>
+          </svg>
+        </figure>
+        <p class="time-note hint">Al rallentatore: 20 ms veri (un giro della rete a 50 Hz) durano 2,4 s sullo schermo.</p>
+
+        <div class="controls">
+          <div class="control">
+            <label for="v">Secondario (efficaci) <output id="v-out" for="v">12 V</output></label>
+            <input id="v" type="range" min="6" max="24" step="1" value="12" aria-valuetext="12 volt efficaci">
+            <div class="range-limits"><span>6 V</span><span>alternata a 50 Hz</span><span>24 V</span></div>
+          </div>
+          <div class="control">
+            <label for="c">Condensatore <output id="c-out" for="c">1000 µF</output></label>
+            <input id="c" type="range" min="0" max="6" step="1" value="4" aria-valuetext="1000 microfarad">
+            <div class="range-limits"><span>nessuno</span><span>100 · 220 · 470 · 1000 · 2200</span><span>4700 µF</span></div>
+          </div>
+          <div class="control">
+            <label for="i">Corrente del carico <output id="i-out" for="i">100 mA</output></label>
+            <input id="i" type="range" min="0" max="7" step="1" value="4" aria-valuetext="100 milliampere">
+            <div class="range-limits"><span>a vuoto</span><span>10 · 20 · 50 · 100 · 200 · 500</span><span>1 A</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Tensione continua in uscita" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">Il numero che conta · la continua in uscita</h2>
+        <output id="big" for="v c i" data-volts="0" data-peak="0" data-ripple="0" data-freq="100">0 V</output>
+        <p id="numbers">Picco 15,6 V · ripple 0,89 V a 100 Hz</p>
+        <p id="calculation">12 V × 1,41 = 17,0 V; meno due diodi (1,4 V) = 15,6 V di picco.</p>
+        <p id="rule"></p>
+        <p style="margin-top:8px">È la media: quella che legge il multimetro in V⎓. A vuoto, col condensatore, la continua sale fino al picco: <strong>12 V efficaci danno circa 16 V</strong>.</p>
+      </section>
+
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Come l’acqua: una pompa e quattro valvole</h2>
+        <p>Lo stantuffo spinge e tira: l’acqua va avanti e indietro, come l’alternata. Le quattro valvole si aprono in un verso solo, come i diodi, e mandano l’acqua sempre nel serbatoio. Il serbatoio è il condensatore: più è grande, meno scende il livello fra una spinta e l’altra. La ruota è il carico.</p>
+        <figure class="pump-figure">
+          <svg id="pump" viewBox="0 0 360 290" role="img" aria-labelledby="pump-title">
+            <title id="pump-title">Pompa a stantuffo, quattro valvole a battente disposte a rombo, serbatoio e ruota ad acqua</title>
+            <path class="pipe-outer" d="M62 144 H114 M62 202 H84 V250 H226 V140 M114 140 L170 84 L226 140 L170 196 Z M170 84 V56 H326 V118 M326 162 V222 H232 a6 6 0 0 0 -12 0 H170 V196 M270 56 V86 M270 206 V222"/>
+            <path class="pipe-inner" d="M62 144 H114 M62 202 H84 V250 H226 V140 M114 140 L170 84 L226 140 L170 196 Z M170 84 V56 H326 V118 M326 162 V222 H232 a6 6 0 0 0 -12 0 H170 V196 M270 56 V86 M270 206 V222"/>
+            <!-- pompa -->
+            <rect class="cylinder" x="30" y="128" width="32" height="88" rx="4"/>
+            <rect id="piston" class="piston" x="32" y="166" width="28" height="9" rx="2"/>
+            <line id="rod" class="rod" x1="46" y1="175" x2="46" y2="250"/>
+            <circle class="crank" cx="46" cy="258" r="16"/>
+            <circle id="crank-pin" cx="46" cy="242" r="4" fill="var(--current)"/>
+            <text x="46" y="118" text-anchor="middle">stantuffo</text>
+            <!-- valvole -->
+            <g id="v1" transform="translate(142 112) rotate(-45)"><rect class="valve-box" x="-11" y="-11" width="22" height="22" rx="7"/><path class="valve-seat" d="M5 -9 V-5 M5 5 V9"/><path class="valve-flap" d="M5 -9 L5 9"/></g>
+            <g id="v2" transform="translate(198 112) rotate(-135)"><rect class="valve-box" x="-11" y="-11" width="22" height="22" rx="7"/><path class="valve-seat" d="M5 -9 V-5 M5 5 V9"/><path class="valve-flap" d="M5 -9 L5 9"/></g>
+            <g id="v3" transform="translate(198 168) rotate(-45)"><rect class="valve-box" x="-11" y="-11" width="22" height="22" rx="7"/><path class="valve-seat" d="M5 -9 V-5 M5 5 V9"/><path class="valve-flap" d="M5 -9 L5 9"/></g>
+            <g id="v4" transform="translate(142 168) rotate(-135)"><rect class="valve-box" x="-11" y="-11" width="22" height="22" rx="7"/><path class="valve-seat" d="M5 -9 V-5 M5 5 V9"/><path class="valve-flap" d="M5 -9 L5 9"/></g>
+            <!-- serbatoio -->
+            <rect id="tank-water" x="251" y="200" width="38" height="0"/>
+            <path id="tank-surface" d="M251 200 H289"/>
+            <path class="tank-wall" d="M250 86 V206 H290 V86"/>
+            <text id="tank-label" x="270" y="44" text-anchor="middle">serbatoio</text>
+            <!-- ruota = carico -->
+            <circle class="wheel" cx="326" cy="140" r="20"/>
+            <g id="paddles" transform="translate(326 140)"><path class="paddle" d="M0 -20 V20 M-20 0 H20 M-14 -14 L14 14 M-14 14 L14 -14"/></g>
+            <circle cx="326" cy="140" r="4" fill="var(--wire)"/>
+            <text x="326" y="244" text-anchor="middle">ruota</text>
+            <g id="drops" aria-hidden="true"></g>
+          </svg>
+        </figure>
+      </section>
+
+      <a class="lab-link" href="bridge-rectifier-faults.html"><span>Guasti col ponte<small>Diodo aperto, diodo in corto, elettrolitico secco: misura e trova.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Il ripple si guarda con l’oscilloscopio, o col multimetro in V~ sul condensatore. <strong>Sempre sotto carico</strong>: a vuoto un elettrolitico secco sembra sano.<br>Il ponte si prova a circuito spento, con la prova diodi e un piedino staccato: 0,5–0,6 V in un verso, OL nell’altro, quattro volte. Un diodo in corto fa saltare il fusibile; e quello nuovo salta di nuovo.</p>
+      </aside>
+    </main>
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="transformer.html" rel="prev"><span>Precedente</span>← Trasformatore</a>
+      <a href="zener.html" rel="next"><span>Successiva</span>Diodo zener →</a>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      // Modello della scheda: rete a 50 Hz, 0,7 V fissi per diodo (due in serie), carico a corrente costante.
+      const F = 50, PERIOD = 1 / F, VF = 0.7, N = 2000;
+      const CAPS = [0, 100e-6, 220e-6, 470e-6, 1000e-6, 2200e-6, 4700e-6];
+      const LOADS = [0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1];
+
+      // Un periodo a regime, campionato ogni 10 µs: tensioni e correnti di ogni ramo.
+      function simulate(veff, farads, amps) {
+        const vp = veff * Math.SQRT2, dt = PERIOD / N;
+        const source = t => vp * Math.sin(2 * Math.PI * F * t);
+        const rect = t => Math.max(0, Math.abs(source(t)) - 2 * VF);
+        let vc = vp - 2 * VF, out = [];
+        const warm = farads > 0 ? 6 : 0;
+        for (let p = 0; p <= warm; p++) {
+          for (let k = 0; k < N; k++) {
+            const t = k * dt, r = rect(t);
+            let v, id, il;
+            if (farads === 0) { v = r; il = r > 0 ? amps : 0; id = il; }
+            else if (r >= vc) { id = farads * (r - vc) / dt + (r > 0 ? amps : 0); v = vc = r; il = r > 0 ? amps : 0; }
+            else { vc = Math.max(0, vc - amps / farads * dt); v = vc; il = vc > 0 ? amps : 0; id = 0; }
+            if (p === warm) out.push({ t, vs: source(t), v, id, il, ic: id - il });
+          }
+        }
+        return out;
+      }
+      function stats(samples, veff) {
+        const vs = samples.map(s => s.v);
+        const max = Math.max(...vs), min = Math.min(...vs);
+        return { peak: Math.max(0, veff * Math.SQRT2 - 2 * VF), mean: vs.reduce((a, b) => a + b, 0) / vs.length, ripple: max - min, min, max, freq: 2 * F };
+      }
+      window.model = (veff, farads, amps) => stats(simulate(veff, farads, amps), veff);
+
+      const $ = id => document.getElementById(id);
+      const nf = d => new Intl.NumberFormat('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
+      const one = nf(1), two = nf(2), zero = nf(0);
+      const V = (x, d) => `${(d === undefined ? (Math.abs(x) < 10 ? two : one) : nf(d)).format(Math.abs(x) < 0.005 ? 0 : x).replace('-', '−')} V`;
+      const A = a => { a = Math.abs(a); return a < 1e-5 ? '0 mA' : a < 1 ? `${zero.format(a * 1000)} mA` : `${one.format(a)} A`; };
+      const capText = f => f === 0 ? 'nessuno' : `${zero.format(f * 1e6)} µF`;
+      const loadText = a => a === 0 ? 'a vuoto' : a < 1 ? `${zero.format(a * 1000)} mA` : '1 A';
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      // ---- frecce sui fili (stesso disegno delle altre schede) ----
+      const SVGNS = 'http://www.w3.org/2000/svg';
+      const flowNames = ['sec', 'd1', 'd2', 'd3', 'd4', 'plus', 'cap', 'load', 'ret'];
+      const flows = Object.fromEntries(flowNames.map(name => {
+        const path = $(`p-${name}`), length = path.getTotalLength();
+        const count = Math.max(2, Math.round(length / 34));
+        const arrows = Array.from({ length: count }, () => {
+          const a = document.createElementNS(SVGNS, 'path');
+          a.setAttribute('d', 'M-5 -4 L0 0 L-5 4'); a.setAttribute('class', 'flow-arrow');
+          $('arrows').appendChild(a); return a;
+        });
+        return [name, { path, length, arrows, offset: 0, amps: 0 }];
+      }));
+      // ---- gocce nella pompa: gli stessi percorsi, ridisegnati sui tubi ----
+      const pumpPaths = { sec: 'M226 140 V250 H84 V202 H62 M62 144 H114', d1: 'M114 140 L170 84', d2: 'M226 140 L170 84', d3: 'M170 196 L226 140', d4: 'M170 196 L114 140', plus: 'M170 84 V56 H270', cap: 'M270 56 V86', load: 'M270 56 H326 V222 H270', ret: 'M270 222 H170 V196' };
+      const drops = Object.fromEntries(Object.entries(pumpPaths).map(([name, d]) => {
+        const path = document.createElementNS(SVGNS, 'path'); path.setAttribute('d', d); path.setAttribute('fill', 'none');
+        $('drops').appendChild(path);
+        const length = path.getTotalLength(), count = Math.max(2, Math.round(length / 30));
+        const dots = Array.from({ length: count }, () => {
+          const c = document.createElementNS(SVGNS, 'circle'); c.setAttribute('r', '2.6'); c.setAttribute('class', 'drop');
+          $('drops').appendChild(c); return c;
+        });
+        return [name, { path, length, dots }];
+      }));
+
+      let veff = 12, farads = 1000e-6, amps = 0.1, samples = [], info = null, scale = 20;
+      let simTime = 0.005, last = null, frame = null, wheelAngle = 0;
+      const SLOW = 120; // 1 s vero = 120 s sullo schermo: 20 ms → 2,4 s
+
+      // ---- oscilloscopio ----
+      const X0 = 20, X1 = 340, YZ = 107, YH = 82; // zero e mezza altezza
+      const xs = t => X0 + (t / (3 * PERIOD)) * (X1 - X0);
+      const ys = v => YZ - v / scale * YH;
+      let livePoints = [];
+      function drawScopeStatic() {
+        let grid = '';
+        for (let k = 0; k <= 6; k++) { const x = X0 + k * (X1 - X0) / 6; grid += `M${x} 20 V194 `; }
+        for (let k = -2; k <= 2; k++) { if (k) grid += `M${X0} ${YZ + k * YH / 2} H${X1} `; }
+        $('grid').setAttribute('d', grid);
+        $('zero-axis').setAttribute('d', `M${X0} ${YZ} H${X1}`);
+        $('lab-top').setAttribute('y', YZ - YH + 4); $('lab-top').textContent = `+${zero.format(scale)} V`;
+        $('lab-zero').setAttribute('y', YZ - 4); $('lab-bot').setAttribute('y', YZ + YH + 4); $('lab-bot').textContent = `−${zero.format(scale)} V`;
+        const step = 5, pin = [], pout = [];
+        livePoints = [];
+        for (let k = 0; k < 3 * N; k += step) {
+          const s = samples[k % N], t = k * PERIOD / N;
+          pin.push(`${xs(t).toFixed(1)} ${ys(s.vs).toFixed(1)}`);
+          const pt = [xs(t), ys(s.v)]; livePoints.push(pt); pout.push(`${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`);
+        }
+        $('trace-in').setAttribute('d', 'M' + pin.join(' L'));
+        $('trace-ghost').setAttribute('d', 'M' + pout.join(' L'));
+        const yp = ys(info.peak);
+        $('peak-line').setAttribute('y1', yp); $('peak-line').setAttribute('y2', yp);
+        $('peak-text').setAttribute('y', yp - 6); $('peak-text').textContent = `picco ${V(info.peak, 1)}`;
+        const show = info.ripple > 0.05 && farads > 0;
+        const yt = ys(info.max), yb = ys(info.min);
+        $('ripple-bracket').setAttribute('d', show ? `M344 ${yt} H350 V${yb} H344` : '');
+        $('ripple-text').setAttribute('y', Math.min(yb + 16, 192));
+        $('ripple-text').textContent = show ? `ripple ${V(info.ripple)}` : '';
+        $('peak-text').style.display = (show && Math.abs(yt - yb) < 18) || info.peak <= 0 ? 'none' : '';
+      }
+
+      function recompute() {
+        samples = simulate(veff, farads, amps);
+        info = stats(samples, veff);
+        scale = [10, 20, 30, 40][Math.min(3, Math.ceil(veff * Math.SQRT2 / 10) - 1)];
+        $('v-out').textContent = `${veff} V`; $('v').setAttribute('aria-valuetext', `${veff} volt efficaci`);
+        $('c-out').textContent = capText(farads); $('c').setAttribute('aria-valuetext', capText(farads));
+        $('i-out').textContent = loadText(amps); $('i').setAttribute('aria-valuetext', loadText(amps));
+        $('sec-label').textContent = `${veff} V~`;
+        $('cap-label').textContent = capText(farads);
+        $('cap-group').classList.toggle('absent', farads === 0);
+        $('load-label').textContent = loadText(amps);
+        const big = $('big');
+        big.textContent = V(info.mean, 1);
+        big.dataset.volts = String(info.mean); big.dataset.peak = String(info.peak);
+        big.dataset.ripple = String(info.ripple); big.dataset.freq = String(info.freq);
+        $('numbers').textContent = `Picco ${V(info.peak, 1)} · ripple ${V(info.ripple)} a ${info.freq} Hz`;
+        $('calculation').textContent = `${veff} V × 1,41 = ${V(veff * Math.SQRT2, 1)}; meno due diodi (1,4 V) = ${V(info.peak, 1)} di picco.`;
+        $('rule').textContent = farads === 0
+          ? 'Senza condensatore l’uscita torna a zero cento volte al secondo: è continua solo di nome.'
+          : amps === 0
+            ? 'A vuoto il condensatore resta pieno al picco: niente ripple.'
+            : `Regola del banco: ripple ≈ I ÷ (2 × 50 Hz × C) = ${V(amps / (2 * F * farads))}, un po’ per eccesso.`;
+        drawScopeStatic();
+        render();
+      }
+
+      function sampleAt(t) { return samples[Math.floor(((t % PERIOD) + PERIOD) % PERIOD / PERIOD * N) % N]; }
+
+      function placeAlong(path, length, nodes, offset, flip) {
+        nodes.forEach((node, i) => {
+          const d = ((offset + i * length / nodes.length) % length + length) % length;
+          const p = path.getPointAtLength(d);
+          if (node.tagName === 'circle') { node.setAttribute('cx', p.x); node.setAttribute('cy', p.y); return; }
+          const b = path.getPointAtLength(Math.max(0, d - .5)), a = path.getPointAtLength(Math.min(length, d + .5));
+          const angle = Math.atan2(a.y - b.y, a.x - b.x) * 180 / Math.PI + (flip ? 180 : 0);
+          node.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${angle})`);
+        });
+      }
+
+      function render(delta = 0) {
+        const s = sampleAt(simTime);
+        const positive = s.vs >= 0, id = s.id;
+        const branch = { sec: positive ? id : -id, d1: positive ? id : 0, d3: positive ? id : 0, d2: positive ? 0 : id, d4: positive ? 0 : id, plus: id, cap: s.ic, load: s.il, ret: id };
+        // diodi accesi: alone proporzionale alla corrente
+        [['d1', branch.d1], ['d2', branch.d2], ['d3', branch.d3], ['d4', branch.d4]].forEach(([name, a], k) => {
+          const on = a > 1e-4;
+          $(name).classList.toggle('on', on);
+          $(name).querySelector('.halo').style.opacity = on ? String(Math.min(.38, .12 + .08 * Math.log10(1 + a * 1000))) : '0';
+          $(`n${k + 1}`).classList.toggle('on', on);
+          const flap = Math.min(70, on ? 25 + 15 * Math.log10(1 + a * 1000) : 0) * Math.PI / 180;
+          $(`v${k + 1}`).querySelector('.valve-flap').setAttribute('d', `M5 -9 L${(5 + 18 * Math.sin(flap)).toFixed(2)} ${(-9 + 18 * Math.cos(flap)).toFixed(2)}`);
+        });
+        const pair = branch.d1 > 1e-4 ? 'D1 e D3' : branch.d2 > 1e-4 ? 'D2 e D4' : null;
+        $('status-line').textContent = pair ? `Conducono ${pair}` : farads > 0 && amps > 0 ? 'Diodi spenti · il condensatore regge il carico' : 'Diodi spenti';
+        $('now-in').textContent = V(s.vs, 1); $('now-out').textContent = V(s.v, 1); $('now-diode').textContent = A(id);
+        // frecce e gocce
+        for (const name of flowNames) {
+          const f = flows[name], a = branch[name];
+          const speed = Math.abs(a) < 1e-5 ? 0 : Math.min(190, 14 * Math.sqrt(Math.abs(a) * 1000));
+          if (!reduce.matches) f.offset += Math.sign(a) * speed * delta;
+          f.arrows.forEach(x => { x.style.display = speed ? '' : 'none'; });
+          if (speed) placeAlong(f.path, f.length, f.arrows, f.offset, a < 0);
+          const dr = drops[name];
+          dr.dots.forEach(x => { x.style.display = speed ? '' : 'none'; });
+          if (speed) placeAlong(dr.path, dr.length, dr.dots, f.offset * dr.length / f.length, false);
+        }
+        // oscilloscopio: il pennello scrive da sinistra a destra
+        const window3 = ((simTime % (3 * PERIOD)) + 3 * PERIOD) % (3 * PERIOD);
+        const upto = Math.max(1, Math.floor(window3 / (3 * PERIOD) * livePoints.length));
+        $('trace-live').setAttribute('d', 'M' + livePoints.slice(0, upto).map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L'));
+        $('pen').setAttribute('cx', xs(window3)); $('pen').setAttribute('cy', ys(s.v));
+        // pompa: lo stantuffo segue la tensione del secondario, il serbatoio la tensione d'uscita
+        const phase = 2 * Math.PI * F * simTime;
+        const py = 166 + 20 * Math.cos(phase);
+        $('piston').setAttribute('y', py.toFixed(1));
+        $('rod').setAttribute('y1', (py + 9).toFixed(1));
+        $('crank-pin').setAttribute('cx', (46 + 16 * Math.sin(phase)).toFixed(1));
+        $('crank-pin').setAttribute('cy', (258 - 16 * Math.cos(phase)).toFixed(1));
+        $('rod').setAttribute('y2', (258 - 16 * Math.cos(phase)).toFixed(1));
+        $('rod').setAttribute('x2', (46 + 16 * Math.sin(phase)).toFixed(1));
+        const level = Math.max(0, Math.min(1, s.v / (scale * 1.05)));
+        const top = 206 - 116 * level;
+        $('tank-water').setAttribute('y', top.toFixed(1)); $('tank-water').setAttribute('height', (206 - top).toFixed(1));
+        $('tank-surface').setAttribute('d', `M251 ${top.toFixed(1)} H289`);
+        $('tank-label').textContent = farads === 0 ? 'niente serbatoio' : `serbatoio · ${capText(farads)}`;
+        document.querySelector('#pump .tank-wall').style.opacity = farads === 0 ? '.25' : '1';
+        if (!reduce.matches) wheelAngle += (s.il > 0 ? 40 + 160 * Math.sqrt(s.il) : 0) * delta;
+        $('paddles').setAttribute('transform', `translate(326 140) rotate(${wheelAngle.toFixed(1)})`);
+      }
+
+      function tick(now) {
+        frame = null;
+        const delta = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
+        last = now;
+        simTime += delta / SLOW;
+        render(delta);
+        schedule();
+      }
+      function schedule() {
+        if (frame !== null || document.hidden || reduce.matches) return;
+        frame = requestAnimationFrame(tick);
+      }
+      function sync() {
+        if (frame !== null) cancelAnimationFrame(frame);
+        frame = null; last = null;
+        if (reduce.matches) { simTime = PERIOD / 4 + 2 * PERIOD; render(); } else schedule();
+      }
+
+      $('v').addEventListener('input', () => { veff = Number($('v').value); recompute(); });
+      $('c').addEventListener('input', () => { farads = CAPS[Number($('c').value)]; recompute(); });
+      $('i').addEventListener('input', () => { amps = LOADS[Number($('i').value)]; recompute(); });
+      reduce.addEventListener('change', sync);
+      document.addEventListener('visibilitychange', sync);
+      recompute();
+      sync();
+    })();
+  </script>
+</body>
+</html>

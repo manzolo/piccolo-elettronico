@@ -36,6 +36,13 @@ const labs = {
 for (const [f, s] of Object.entries(labs)) {
   if (fs.existsSync(path.join(dir, f + '-faults.html'))) snaps.push({ file: f + '-faults.html', ...s });
 }
+// Sezione 2, L'alimentazione: ogni scheda com'è all'apertura, ogni laboratorio col primo guasto del menu.
+const firstFault = "(() => { const s = document.getElementById('fault'); if (s && s.options[1] && typeof setFault === 'function') setFault(s.options[1].value); })()";
+for (const f of ['transformer', 'bridge-rectifier', 'zener', 'regulator-7805', 'fuse', 'ntc-varistor']) {
+  if (fs.existsSync(path.join(dir, f + '.html'))) snaps.push({ file: f + '.html', js: [], wait: 1500 });
+  if (fs.existsSync(path.join(dir, f + '-faults.html'))) snaps.push({ file: f + '-faults.html', js: [firstFault], wait: 1500 });
+}
+if (fs.existsSync(path.join(dir, 'power-supply-lab.html'))) snaps.push({ file: 'power-supply-lab.html', js: [firstFault], wait: 1500 });
 
 // Pagina «la tabella dei guasti», con le letture calcolate dal risolutore della pagina stessa.
 async function faultTable(b) {

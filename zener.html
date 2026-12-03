@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Il diodo zener tiene ferma una tensione con la sua resistenza in serie. Curva caratteristica, punto di lavoro, potenza e cursori in una scheda interattiva, anche offline.">
+  <title>Diodo zener · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+    /* Diodo zener: il tracciacurve ha lo schermo scuro in entrambi i temi, come uno strumento vero. */
+    :root { --screen: #0f1a1d; --screen-grid: rgba(150, 205, 200, .13); --screen-axis: rgba(150, 205, 200, .34); --trace: #ffa65f; --trace-in: #8fc9d3; --glow: rgba(255, 166, 95, .55); --hot: #e0453a; --hot-soft: #fde4e1; }
+    @media (prefers-color-scheme: dark) { :root { --hot: #ff7b70; --hot-soft: #3d2424; } }
+    .symbol-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+    .symbol .pin { fill: var(--ink); font-size: 13px; font-weight: 700; }
+    .symbol .glass { fill: #e9a25c; stroke: var(--wire); stroke-width: 1.6; }
+    .symbol .band { fill: #20272a; }
+    .symbol .leg { stroke: #9aa3a6; stroke-width: 3; stroke-linecap: round; }
+    .circuit .tag { fill: var(--muted); font-size: 12px; }
+    .circuit .terminal { fill: var(--ink); font-size: 16px; font-weight: 700; }
+    .zener .body { fill: var(--surface); stroke: var(--wire); stroke-width: 2.3; stroke-linejoin: round; transition: fill .15s, stroke .15s; }
+    .zener .bar { fill: none; stroke: var(--wire); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .zener .halo { fill: var(--current); opacity: 0; }
+    .zener.on .body { fill: var(--current-soft); stroke: var(--current); }
+    .zener.on .bar { stroke: var(--current); }
+    .zener.hot .body { fill: var(--hot-soft); stroke: var(--hot); }
+    .zener.hot .bar { stroke: var(--hot); }
+    .zener.hot .halo { fill: var(--hot); }
+    .heat { fill: none; stroke: var(--hot); stroke-width: 2; stroke-linecap: round; opacity: 0; }
+    .load { fill: var(--current-soft); stroke: var(--wire); stroke-width: 2.5; }
+    .battery-plate { stroke: var(--wire); stroke-linecap: round; }
+    #status-line { fill: var(--ink); font-size: 13px; font-weight: 650; }
+    #out-label { fill: var(--current); font-size: 15px; font-weight: 750; }
+    .readings { padding: 4px 18px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .readings output { color: var(--current); font-weight: 700; }
+    .tracer-figure { margin: 14px 10px 0; }
+    .tracer-figure figcaption { padding: 0 6px 6px; }
+    .scope-screen { fill: var(--screen); }
+    .scope-grid { stroke: var(--screen-grid); stroke-width: 1; fill: none; }
+    .scope-axis { stroke: var(--screen-axis); stroke-width: 1.2; fill: none; }
+    .tracer-figure text { fill: #a9c4c6; font-size: 11px; }
+    #hot-zone { fill: rgba(255, 110, 95, .13); stroke: rgba(255, 130, 115, .55); stroke-width: 1; stroke-dasharray: 4 4; }
+    .tracer-figure .hot-text { fill: #ff9d92; font-weight: 700; }
+    #nominal-line { stroke: var(--trace); stroke-width: 1; stroke-dasharray: 2 4; opacity: .55; }
+    #zcurve { fill: none; stroke: var(--trace); stroke-width: 2.8; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--glow)); }
+    #lline { fill: none; stroke: var(--trace-in); stroke-width: 1.8; stroke-dasharray: 6 4; }
+    .cross { stroke: #ffe1c4; stroke-width: 1; stroke-dasharray: 3 3; opacity: .75; }
+    #op-pen { fill: #fff3e6; filter: drop-shadow(0 0 6px var(--trace)); }
+    #op-ring { fill: none; stroke: #fff3e6; stroke-width: 1.4; }
+    .tracer-figure .op-value { fill: #ffe1c4; font-size: 12px; font-weight: 700; }
+    .tracer-figure .legend-curve { fill: var(--trace); font-weight: 700; }
+    .tracer-figure .legend-line { fill: var(--trace-in); }
+    .controls { padding-top: 14px; }
+    #numbers { margin-top: 8px; font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+    #rule { margin-top: 6px; color: var(--muted); font-size: 14px; }
+    #warn { margin-top: 10px; padding: 10px 12px; border-left: 4px solid var(--hot); border-radius: 0 10px 10px 0; background: var(--surface); color: var(--ink); font-size: 15px; font-weight: 650; }
+    .dam-figure { margin: 14px 0 0; padding: 10px 6px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .pipe-outer { fill: none; stroke: var(--accent); stroke-width: 11; stroke-linecap: butt; stroke-linejoin: round; }
+    .pipe-inner { fill: none; stroke: var(--water); stroke-width: 6.5; stroke-linecap: butt; stroke-linejoin: round; }
+    .tank-wall { fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+    .water { fill: var(--water); }
+    .surface { fill: none; stroke: var(--accent); stroke-width: 2; }
+    .concrete { fill: var(--track); stroke: var(--wire); stroke-width: 2; stroke-linejoin: round; }
+    #crest-line { stroke: var(--current); stroke-width: 1.4; stroke-dasharray: 3 3; }
+    .drop { fill: var(--accent); }
+    .wheel { fill: var(--surface); stroke: var(--wire); stroke-width: 2.4; }
+    .paddle { stroke: var(--wire); stroke-width: 3; stroke-linecap: round; }
+    .dam-figure text { font-size: 12px; }
+    .dam-figure .level { fill: var(--ink); font-size: 13px; font-weight: 700; }
+    .dam-figure .crest-text { fill: var(--current); font-weight: 700; }
+    .lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}
+    .lab-link small{display:block;font-weight:400;opacity:.9}
+    .hint { color: var(--muted); font-size: 13px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Diodo zener</h1>
+        <p>Un diodo fatto per lavorare al contrario. Con la sua resistenza in serie tiene ferma una tensione: qui 5,1 V.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo nello schema</figcaption>
+        <div class="symbol-row">
+          <svg viewBox="0 0 200 110" role="img" aria-labelledby="symbol-title">
+            <title id="symbol-title">Il simbolo dello zener: un triangolo con la sbarra piegata a Z sul catodo</title>
+            <path class="wire" d="M14 52 H76 M124 52 H186"/>
+            <path class="wire primary-symbol" d="M76 34 L120 52 L76 70 Z"/>
+            <path class="wire" d="M112 76 L120 70 V34 L128 28" style="stroke-width:2.6"/>
+            <text class="pin" x="30" y="40" text-anchor="middle">A</text>
+            <text class="pin" x="170" y="40" text-anchor="middle">K</text>
+            <text x="30" y="88" text-anchor="middle">anodo</text>
+            <text x="170" y="88" text-anchor="middle">catodo</text>
+          </svg>
+          <svg viewBox="0 0 150 110" role="img" aria-labelledby="part-title">
+            <title id="part-title">Lo zener vero: un cilindretto di vetro arancio con la fascia nera dalla parte del catodo</title>
+            <path class="leg" d="M8 52 H42 M108 52 H142"/>
+            <rect class="glass" x="42" y="38" width="66" height="28" rx="11"/>
+            <rect class="band" x="90" y="38.8" width="9" height="26.4"/>
+            <text x="94" y="92" text-anchor="middle">fascia = K</text>
+            <text x="75" y="24" text-anchor="middle">BZX 5V1</text>
+          </svg>
+        </div>
+        <p class="hint">Si monta al contrario del diodo normale: <strong>catodo, la fascia, verso il +</strong>. Girato, conduce come un diodo qualsiasi e tiene solo 0,7 V.</p>
+      </figure>
+
+      <section class="experiment" aria-label="Prova lo zener">
+        <h2 class="section-label">Prova: la tensione che non si muove</h2>
+        <svg id="circuit" class="circuit" viewBox="0 0 360 270" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Alimentazione regolabile, resistenza in serie, zener e carico in parallelo</title>
+          <desc id="circuit-description">Dal positivo la corrente passa nella resistenza e arriva all’uscita. Lì si divide: una parte va nel carico, il resto nello zener, montato col catodo verso il positivo. Le due correnti si ritrovano sul filo di ritorno.</desc>
+          <path class="wire" d="M44 136 V50 H92 M148 50 H300 V106 M300 166 V232 H44 V148 M200 50 V122 M200 144 V232"/>
+          <circle cx="200" cy="50" r="3.5" fill="var(--wire)"/><circle cx="200" cy="232" r="3.5" fill="var(--wire)"/>
+          <!-- alimentazione regolabile -->
+          <path class="battery-plate" d="M26 136 H62" style="stroke-width:3"/>
+          <path class="battery-plate" d="M35 148 H53" style="stroke-width:6"/>
+          <path class="wire" d="M22 162 L64 122" style="stroke-width:1.6"/>
+          <path d="M64 122 L55 124 L62 131 Z" fill="var(--wire)"/>
+          <text class="terminal" x="20" y="130" text-anchor="middle">+</text>
+          <text id="vin-label" class="value" x="74" y="148">12 V</text>
+          <text class="tag" x="74" y="164">alimentazione</text>
+          <!-- resistenza -->
+          <rect class="wire component" x="92" y="40" width="56" height="20" rx="2"/>
+          <text id="r-label" class="value" x="120" y="30" text-anchor="middle">220 Ω</text>
+          <!-- zener: catodo in alto, verso il + -->
+          <g id="zener" class="zener">
+            <circle class="halo" cx="200" cy="133" r="21"/>
+            <path class="body" d="M187 144 H213 L200 122 Z"/>
+            <path class="bar" d="M182 127 L186 122 H214 L218 117"/>
+          </g>
+          <g id="heat" aria-hidden="true">
+            <path class="heat" d="M226 140 q5 -6 0 -12 t0 -12 t0 -12"/>
+            <path class="heat" d="M236 144 q5 -6 0 -12 t0 -12 t0 -12"/>
+            <path class="heat" d="M174 140 q-5 -6 0 -12 t0 -12 t0 -12"/>
+          </g>
+          <text class="value" x="168" y="130" text-anchor="end">5,1 V</text>
+          <text class="tag" x="168" y="146" text-anchor="end">zener</text>
+          <text class="tag" x="208" y="108">K</text>
+          <!-- carico -->
+          <rect class="load" x="290" y="106" width="20" height="60" rx="2"/>
+          <text id="load-label" class="value" x="332" y="136" text-anchor="middle" transform="rotate(-90 332 136)">carico 10 mA</text>
+          <!-- uscita -->
+          <text class="tag" x="250" y="24" text-anchor="middle">uscita</text>
+          <text id="out-label" x="250" y="41" text-anchor="middle">5,10 V</text>
+          <!-- percorsi invisibili delle frecce -->
+          <path id="p-main" d="M44 232 V50 H200" fill="none"/>
+          <path id="p-z" d="M200 50 V232" fill="none"/>
+          <path id="p-load" d="M200 50 H300 V232 H200" fill="none"/>
+          <path id="p-ret" d="M200 232 H44" fill="none"/>
+          <g id="arrows" aria-hidden="true"></g>
+          <text id="status-line" x="180" y="260" text-anchor="middle">Lo zener conduce: l’uscita resta a 5,1 V</text>
+        </svg>
+        <div class="readings" aria-live="off">
+          <p>Nella resistenza <output id="now-r">31 mA</output> · nel carico <output id="now-load">10 mA</output> · nello zener <output id="now-z">21 mA</output></p>
+        </div>
+
+        <figure class="tracer-figure">
+          <figcaption class="section-label">Tracciacurve · corrente e tensione dello zener</figcaption>
+          <svg id="tracer" viewBox="0 0 360 240" role="img" aria-labelledby="tracer-title tracer-desc">
+            <title id="tracer-title">Curva caratteristica dello zener con il punto di lavoro</title>
+            <desc id="tracer-desc">La curva arancio è lo zener: fino a quasi 5 V non passa niente, poi sale dritta. La linea tratteggiata è la corrente che la resistenza lascia allo zener dopo il carico. Dove si incontrano c’è il punto di lavoro.</desc>
+            <defs><clipPath id="plot-clip"><rect x="46" y="26" width="292" height="170"/></clipPath></defs>
+            <rect class="scope-screen" x="4" y="4" width="352" height="232" rx="12"/>
+            <path id="grid" class="scope-grid"/>
+            <path id="axes" class="scope-axis"/>
+            <g clip-path="url(#plot-clip)">
+              <path id="hot-zone"/>
+              <line id="nominal-line" y1="26" y2="196"/>
+              <path id="lline"/>
+              <path id="zcurve"/>
+              <line id="cross-v" class="cross"/>
+              <line id="cross-h" class="cross"/>
+              <circle id="op-ring" r="7"/>
+              <circle id="op-pen" r="4.2"/>
+            </g>
+            <text id="hot-text" class="hot-text" x="334" y="40" text-anchor="end">oltre 0,5 W</text>
+            <text id="y-top" x="42" y="30" text-anchor="end">50</text>
+            <text id="y-mid" x="42" y="115" text-anchor="end">25</text>
+            <text x="42" y="200" text-anchor="end">0</text>
+            <text x="22" y="18">mA</text>
+            <g id="x-ticks"></g>
+            <text id="op-v-text" class="op-value" x="0" y="190">5,10 V</text>
+            <text id="op-i-text" class="op-value" x="52" y="0">21 mA</text>
+            <text class="legend-curve" x="14" y="229">— zener</text>
+            <text class="legend-line" x="78" y="229">- - corrente lasciata allo zener</text>
+            <text x="346" y="229" text-anchor="end">volt</text>
+          </svg>
+        </figure>
+        <p class="hint" style="padding:8px 18px 0">La tensione è quella <em>al contrario</em>, catodo più alto dell’anodo. Il punto luminoso è dove lavora lo zener adesso.</p>
+
+        <div class="controls">
+          <div class="control">
+            <label for="v">Tensione d’ingresso <output id="v-out" for="v">12,0 V</output></label>
+            <input id="v" type="range" min="0" max="15" step="0.5" value="12" aria-valuetext="12 volt">
+            <div class="range-limits"><span>0 V</span><span>continua</span><span>15 V</span></div>
+          </div>
+          <div class="control">
+            <label for="r">Resistenza in serie <output id="r-out" for="r">220 Ω</output></label>
+            <input id="r" type="range" min="0" max="7" step="1" value="3" aria-valuetext="220 ohm">
+            <div class="range-limits"><span>47 Ω</span><span>100 · 150 · 220 · 330 · 470 · 680</span><span>1 kΩ</span></div>
+          </div>
+          <div class="control">
+            <label for="i">Corrente del carico <output id="i-out" for="i">10 mA</output></label>
+            <input id="i" type="range" min="0" max="5" step="1" value="2" aria-valuetext="10 milliampere">
+            <div class="range-limits"><span>a vuoto</span><span>5 · 10 · 20 · 30 · a 5,1 V</span><span>50 mA</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Tensione d’uscita" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">Il numero che conta · la tensione d’uscita</h2>
+        <output id="big" for="v r i" data-volts="0" data-iz="0" data-pz="0" data-pr="0" data-amps="0" data-hot="0">0 V</output>
+        <p id="numbers">Nello zener 21 mA · 0,11 W</p>
+        <p id="calculation"></p>
+        <p id="rule"></p>
+        <p id="warn" role="status" hidden></p>
+        <p style="margin-top:8px">Sopra la sua tensione lo zener conduce <strong>quanto serve</strong>: prende l’avanzo della resistenza e la tensione resta lì. Sotto, non conduce affatto.</p>
+      </section>
+
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Come l’acqua: lo sfioratore di una diga</h2>
+        <p>Il lago non supera il bordo della diga: l’acqua in più se ne va dallo sfioratore. Il bordo è la tensione dello zener. La strettoia è la resistenza; la ruota è il carico. Se arriva poca acqua, il lago resta sotto il bordo e lo sfioratore è asciutto.</p>
+        <figure class="dam-figure">
+          <svg id="dam" viewBox="0 0 360 284" role="img" aria-labelledby="dam-title">
+            <title id="dam-title">Un serbatoio alto collegato da una strettoia a un lago chiuso da una diga con lo sfioratore; dal lago esce un tubo verso una ruota</title>
+            <!-- pompa che tiene pieno il serbatoio di sinistra -->
+            <path class="pipe-outer" d="M4 34 H50 V46"/><path class="pipe-inner" d="M4 34 H50 V46"/>
+            <text x="8" y="22">pompa</text>
+            <!-- serbatoio dell'alimentazione -->
+            <rect id="src-water" class="water" x="21" y="106" width="58" height="107"/>
+            <path id="src-surface" class="surface" d="M21 106 H79"/>
+            <path class="tank-wall" d="M20 62 V214 H80 V62"/>
+            <text id="src-level" class="level" x="50" y="100" text-anchor="middle">12 V</text>
+            <!-- tubo con la strettoia = resistenza -->
+            <path class="pipe-outer" d="M80 204 H103 M127 204 H151"/>
+            <path class="pipe-inner" d="M79 204 H103 M127 204 H152"/>
+            <path id="neck-outer" class="pipe-outer" d="M102 204 H128"/>
+            <path id="neck-inner" class="pipe-inner" d="M101 204 H129"/>
+            <text x="115" y="188" text-anchor="middle">strettoia</text>
+            <text id="neck-label" x="115" y="234" text-anchor="middle">= R 220 Ω</text>
+            <!-- lago -->
+            <rect id="lake-water" class="water" x="151" y="168" width="100" height="45"/>
+            <path id="lake-surface" class="surface"/>
+            <path id="spill-sheet" class="water"/>
+            <path class="tank-wall" d="M150 96 V214 H250"/>
+            <path class="concrete" d="M250 214 V170 H262 L286 214 Z"/>
+            <line id="crest-line" x1="152" x2="262"/>
+            <text id="crest-text" class="crest-text" x="156" y="0">bordo · 5,1 V</text>
+            <text id="lake-level" class="level" x="200" y="160" text-anchor="middle">5,10 V</text>
+            <!-- sfioratore e scarico -->
+            <path class="tank-wall" d="M286 214 H352" style="stroke-width:2"/>
+            <text x="352" y="232" text-anchor="end">scarico</text>
+            <text x="294" y="180">sfioratore</text>
+            <!-- carico: tubo dal fondo del lago alla ruota -->
+            <path class="pipe-outer" d="M200 214 V248 H232"/><path class="pipe-inner" d="M200 213 V248 H232"/>
+            <circle class="wheel" cx="252" cy="248" r="19"/>
+            <g id="paddles" transform="translate(252 248)"><path class="paddle" d="M0 -19 V19 M-19 0 H19 M-13 -13 L13 13 M-13 13 L13 -13"/></g>
+            <circle cx="252" cy="248" r="4" fill="var(--wire)"/>
+            <text x="278" y="253">ruota = carico</text>
+            <g id="drops" aria-hidden="true"></g>
+          </svg>
+        </figure>
+      </section>
+
+      <a class="lab-link" href="zener-faults.html"><span>Guasti con lo zener<small>Aperto, in corto, girato, resistenza sbagliata: misura e trova.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Misura la tensione ai capi dello zener, in circuito e acceso. <strong>Zener aperto</strong>: la tensione sale, verso quella che darebbero da sole resistenza e carico. <strong>Zener in corto</strong>: 0 V, e la resistenza in serie scalda perché prende tutta la tensione. Se la tensione è giusta a vuoto e cala col carico, controlla la resistenza in serie: è troppo grande. Se lo zener scotta, è troppo piccola.</p>
+      </aside>
+    </main>
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="bridge-rectifier.html" rel="prev"><span>Precedente</span>← Ponte raddrizzatore</a>
+      <a href="regulator-7805.html" rel="next"><span>Successiva</span>Regolatore 7805 →</a>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      // Modello della scheda. Zener 5,1 V (a 20 mA) con ginocchio morbido:
+      //   I = I0 · (e^((V − VZ0) / NVT) − e^(−VZ0 / NVT)), che a V = 0 vale zero.
+      // Carico: una resistenza che a 5,1 V prende la corrente scelta.
+      const VZ = 5.1, IZ_NOM = 0.02, NVT = 0.05, I0 = 0.5e-3, PZ_MAX = 0.5;
+      const VZ0 = VZ - NVT * Math.log(IZ_NOM / I0);
+      const OHMS = [47, 100, 150, 220, 330, 470, 680, 1000];
+      const LOADS = [0, 0.005, 0.01, 0.02, 0.03, 0.05];
+      const zenerAmps = v => v <= 0 ? 0 : I0 * (Math.exp((v - VZ0) / NVT) - Math.exp(-VZ0 / NVT));
+      const zenerVolts = a => VZ0 + NVT * Math.log(a / I0 + Math.exp(-VZ0 / NVT));
+      // Bisezione: (Vin − V) ÷ R = V ÷ Rcarico + Izener(V). Il primo membro scende, il secondo sale: una sola radice.
+      function model(vin, ohms, loadAmps) {
+        const rl = loadAmps > 0 ? VZ / loadAmps : Infinity;
+        let lo = 0, hi = Math.max(0, vin);
+        for (let k = 0; k < 200; k++) {
+          const v = (lo + hi) / 2;
+          if ((vin - v) / ohms - v / rl - zenerAmps(v) > 0) lo = v; else hi = v;
+        }
+        const v = (lo + hi) / 2, iz = zenerAmps(v), ir = (vin - v) / ohms, il = v / rl;
+        return { vout: v, ir, iz, il, rl, pz: v * iz, pr: ir * ir * ohms, hot: v * iz > PZ_MAX };
+      }
+      window.model = model;
+      window.zenerAmps = zenerAmps;
+
+      const $ = id => document.getElementById(id);
+      const nf = d => new Intl.NumberFormat('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
+      const one = nf(1), two = nf(2), zero = nf(0);
+      const V = (x, d = 2) => `${nf(d).format(Math.abs(x) < 0.005 ? 0 : x)} V`;
+      const A = a => { a = Math.abs(a); return a < 5e-5 ? '0 mA' : a < 0.01 ? `${one.format(a * 1000)} mA` : `${zero.format(a * 1000)} mA`; };
+      const W = w => `${two.format(w)}\u00a0W`;
+      const ohmText = r => r >= 1000 ? `${zero.format(r / 1000)} kΩ` : `${r} Ω`;
+      const loadText = a => a === 0 ? 'a vuoto' : `${zero.format(a * 1000)} mA`;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const SVGNS = 'http://www.w3.org/2000/svg';
+
+      let vin = 12, ohms = 220, loadAmps = 0.01, m = model(vin, ohms, loadAmps);
+
+      // ---- frecce sui fili ----
+      const flowNames = ['main', 'z', 'load', 'ret'];
+      const flows = Object.fromEntries(flowNames.map(name => {
+        const path = $(`p-${name}`), length = path.getTotalLength();
+        const arrows = Array.from({ length: Math.max(2, Math.round(length / 34)) }, () => {
+          const a = document.createElementNS(SVGNS, 'path');
+          a.setAttribute('d', 'M-5 -4 L0 0 L-5 4'); a.setAttribute('class', 'flow-arrow');
+          $('arrows').appendChild(a); return a;
+        });
+        return [name, { path, length, arrows, offset: 0 }];
+      }));
+      // ---- gocce nella diga ----
+      const dropPaths = {};
+      function makeDrops(name, spacing) {
+        const path = document.createElementNS(SVGNS, 'path'); path.setAttribute('fill', 'none');
+        $('drops').appendChild(path);
+        dropPaths[name] = { path, length: 0, dots: [], spacing, offset: 0 };
+      }
+      function setDropPath(name, d) {
+        const f = dropPaths[name];
+        if (f.d === d) return;
+        f.d = d; f.path.setAttribute('d', d); f.length = f.path.getTotalLength();
+        const count = Math.max(2, Math.round(f.length / f.spacing));
+        while (f.dots.length < count) {
+          const c = document.createElementNS(SVGNS, 'circle'); c.setAttribute('r', '2.6'); c.setAttribute('class', 'drop');
+          $('drops').appendChild(c); f.dots.push(c);
+        }
+        while (f.dots.length > count) f.dots.pop().remove();
+      }
+      ['feed', 'pipe', 'spill', 'load'].forEach(n => makeDrops(n, 22));
+
+      function placeAlong(path, length, nodes, offset) {
+        nodes.forEach((node, i) => {
+          const d = ((offset + i * length / nodes.length) % length + length) % length;
+          const p = path.getPointAtLength(d);
+          if (node.tagName === 'circle') { node.setAttribute('cx', p.x); node.setAttribute('cy', p.y); return; }
+          const b = path.getPointAtLength(Math.max(0, d - .5)), a = path.getPointAtLength(Math.min(length, d + .5));
+          node.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(a.y - b.y, a.x - b.x) * 180 / Math.PI})`);
+        });
+      }
+      const speedOf = a => Math.abs(a) < 5e-5 ? 0 : Math.min(190, 14 * Math.sqrt(Math.abs(a) * 1000));
+
+      // ---- tracciacurve ----
+      const X0 = 46, X1 = 338, YB = 196, YT = 26, VMAX = 8;
+      let iscale = 0.05;
+      const xs = v => X0 + v / VMAX * (X1 - X0);
+      const ys = a => YB - a / iscale * (YB - YT);
+      (() => {
+        let grid = '', ticks = '';
+        for (let k = 0; k <= VMAX; k++) {
+          grid += `M${xs(k)} ${YT} V${YB} `;
+          if (k % 2 === 0) ticks += `<text x="${xs(k)}" y="212" text-anchor="middle">${k}</text>`;
+        }
+        for (let k = 1; k <= 4; k++) grid += `M${X0} ${YB - k * (YB - YT) / 4} H${X1} `;
+        $('grid').setAttribute('d', grid);
+        $('axes').setAttribute('d', `M${X0} ${YT} V${YB} H${X1}`);
+        $('x-ticks').innerHTML = ticks;
+        $('nominal-line').setAttribute('x1', xs(VZ)); $('nominal-line').setAttribute('x2', xs(VZ));
+      })();
+      function drawTracerStatic() {
+        const want = Math.max(1.3 * m.iz, 0.012);
+        iscale = [0.02, 0.05, 0.1, 0.2, 0.4].find(s => s >= want) || 0.4;
+        const label = a => zero.format(a * 1000);
+        $('y-top').textContent = label(iscale); $('y-mid').textContent = label(iscale / 2);
+        // la curva: zero fino al ginocchio, poi la si percorre per corrente
+        const pts = [[0, 0], [VZ0 - 0.45, 0]];
+        for (let k = 0; k <= 80; k++) {
+          const a = iscale * 1.1 * Math.pow(10, -4 + 4 * k / 80);
+          pts.push([zenerVolts(a), a]);
+        }
+        $('zcurve').setAttribute('d', 'M' + pts.map(([v, a]) => `${xs(v).toFixed(1)} ${ys(a).toFixed(1)}`).join(' L'));
+        // zona oltre 0,5 W: sopra l'iperbole I = P ÷ V
+        const hot = [];
+        const vStart = Math.max(0.3, PZ_MAX / (iscale * 1.2));
+        for (let k = 0; k <= 40; k++) { const v = vStart + (VMAX - vStart) * k / 40; hot.push(`${xs(v).toFixed(1)} ${ys(PZ_MAX / v).toFixed(1)}`); }
+        $('hot-zone').setAttribute('d', `M${hot.join(' L')} L${X1} ${YT - 4} L${xs(vStart)} ${YT - 4} Z`);
+        const visible = PZ_MAX / VMAX < iscale;
+        $('hot-zone').style.display = visible ? '' : 'none';
+        $('hot-text').style.display = PZ_MAX / 7 < iscale * 0.8 ? '' : 'none';
+        $('hot-text').setAttribute('y', YT + 14);
+        // retta di quello che resta allo zener: (Vin − V) ÷ R − V ÷ Rcarico
+        const left = (v) => (vin - v) / ohms - v / m.rl;
+        const vEnd = m.rl === Infinity ? vin : vin * m.rl / (m.rl + ohms);
+        $('lline').setAttribute('d', vin > 0 ? `M${xs(0)} ${ys(left(0))} L${xs(vEnd)} ${ys(0)}` : '');
+      }
+      // il punto mostrato insegue quello vero: si vede scivolare lungo la curva
+      let shown = { v: m.vout, a: m.iz };
+      function drawPoint() {
+        const x = xs(shown.v), y = ys(Math.max(0, shown.a));
+        $('op-pen').setAttribute('cx', x); $('op-pen').setAttribute('cy', y);
+        $('op-ring').setAttribute('cx', x); $('op-ring').setAttribute('cy', y);
+        $('cross-v').setAttribute('x1', x); $('cross-v').setAttribute('x2', x); $('cross-v').setAttribute('y1', y); $('cross-v').setAttribute('y2', YB);
+        $('cross-h').setAttribute('x1', X0); $('cross-h').setAttribute('x2', x); $('cross-h').setAttribute('y1', y); $('cross-h').setAttribute('y2', y);
+        const tv = $('op-v-text');
+        tv.setAttribute('x', Math.min(X1 - 46, x + 7)); tv.setAttribute('y', YB - 6);
+        tv.textContent = V(m.vout);
+        const ti = $('op-i-text');
+        ti.textContent = A(m.iz);
+        const tooLow = y > YB - 20;
+        ti.style.display = tooLow ? 'none' : '';
+        ti.setAttribute('x', X0 + 6); ti.setAttribute('y', Math.max(YT + 12, y - 6));
+        // l'etichetta della tensione sta a destra del punto se è vicina alla corrente
+      }
+
+      // ---- diga ----
+      const GROUND = 214, K = 9, CREST = GROUND - VZ0 * K;
+      $('crest-line').setAttribute('y1', CREST); $('crest-line').setAttribute('y2', CREST);
+      $('crest-text').setAttribute('y', CREST - 8);
+      function drawDamStatic() {
+        const ys2 = GROUND - Math.min(15.5, vin) * K;
+        $('src-water').setAttribute('y', ys2.toFixed(1)); $('src-water').setAttribute('height', Math.max(0, GROUND - 1 - ys2).toFixed(1));
+        $('src-surface').setAttribute('d', vin > 0 ? `M21 ${ys2.toFixed(1)} H79` : '');
+        $('src-level').setAttribute('y', Math.min(208, ys2 + 18)); $('src-level').style.display = vin >= 1.5 ? '' : 'none'; $('src-level').textContent = V(vin, 1);
+        // la strettoia: più grande la resistenza, più stretto il collo
+        const w = 1.4 + 5.6 * (Math.log(1000 / ohms) / Math.log(1000 / 47));
+        $('neck-inner').style.strokeWidth = w.toFixed(2); $('neck-outer').style.strokeWidth = (w + 4.5).toFixed(2);
+        $('neck-label').textContent = `= R ${ohmText(ohms)}`;
+        const ly = GROUND - m.vout * K;
+        $('lake-water').setAttribute('y', ly.toFixed(1)); $('lake-water').setAttribute('height', Math.max(0, GROUND - 1 - ly).toFixed(1));
+        const over = ly < CREST - 0.3;
+        $('spill-sheet').setAttribute('d', over ? `M250 ${ly.toFixed(1)} H262 L${(262 + (CREST - ly) * 0.55).toFixed(1)} ${CREST} H250 Z` : '');
+        $('lake-level').setAttribute('y', Math.min(206, Math.max(ly + 18, CREST + 20)));
+        $('lake-level').textContent = V(m.vout);
+        $('crest-text').style.opacity = '1';
+        const lake = ly;
+        setDropPath('feed', `M50 46 V${Math.max(50, ys2).toFixed(1)}`);
+        setDropPath('pipe', 'M66 204 H186');
+        setDropPath('spill', `M240 ${(Math.min(CREST, lake) + 1).toFixed(1)} H262 L286 212 H350`);
+        setDropPath('load', 'M200 206 V248 H234');
+        return lake;
+      }
+      let lakeY = 0, wave = 0, wheelAngle = 0;
+
+      function recompute() {
+        m = model(vin, ohms, loadAmps);
+        $('v-out').textContent = V(vin, 1); $('v').setAttribute('aria-valuetext', `${one.format(vin)} volt`);
+        $('r-out').textContent = ohmText(ohms); $('r').setAttribute('aria-valuetext', `${ohms} ohm`);
+        $('i-out').textContent = loadText(loadAmps); $('i').setAttribute('aria-valuetext', loadAmps ? `${zero.format(loadAmps * 1000)} milliampere` : 'a vuoto');
+        $('vin-label').textContent = V(vin, 1); $('r-label').textContent = ohmText(ohms);
+        $('load-label').textContent = loadAmps ? `carico ${loadText(loadAmps)}` : 'carico staccato';
+        $('out-label').textContent = V(m.vout);
+        const on = m.iz > 2e-4;
+        $('zener').classList.toggle('on', on); $('zener').classList.toggle('hot', m.hot);
+        $('zener').querySelector('.halo').style.opacity = on ? String(Math.min(.4, .14 + .1 * Math.log10(1 + m.iz * 1000))) : '0';
+        $('status-line').textContent = m.hot ? `Lo zener scalda: ${W(m.pz)} su 0,5 W`
+          : on ? `Lo zener conduce: l’uscita resta a ${V(m.vout, 1)}`
+          : vin === 0 ? 'Spento' : 'Lo zener non conduce: è sotto i 5,1 V';
+        $('now-r').textContent = A(m.ir); $('now-load').textContent = A(m.il); $('now-z').textContent = A(m.iz);
+        const big = $('big');
+        big.textContent = V(m.vout);
+        big.dataset.volts = String(m.vout); big.dataset.iz = String(m.iz); big.dataset.amps = String(m.iz);
+        big.dataset.pz = String(m.pz); big.dataset.pr = String(m.pr); big.dataset.hot = m.hot ? '1' : '0';
+        $('numbers').textContent = `Nello zener ${A(m.iz)} · ${W(m.pz)} · nella resistenza ${W(m.pr)}`;
+        $('calculation').textContent = vin === 0 ? 'Niente ingresso, niente uscita.'
+          : `Nella resistenza: (${V(vin, 1)} − ${V(m.vout)}) ÷ ${ohmText(ohms)} = ${A(m.ir)}. Al carico ${A(m.il)}, allo zener il resto: ${A(m.iz)}.`;
+        const ideal = vin * (m.rl === Infinity ? 1 : m.rl / (m.rl + ohms));
+        $('rule').textContent = on ? 'Muovi la tensione d’ingresso: cambia la corrente nello zener, l’uscita quasi non si sposta.'
+          : vin === 0 ? ''
+          : ideal < VZ0 && vin > VZ && loadAmps > 0
+            ? `La resistenza non lascia passare abbastanza corrente per il carico: lo zener si spegne e l’uscita cala a ${V(m.vout)}. Ci vuole una resistenza più piccola.`
+            : `Sotto i 5,1 V lo zener non conduce: l’uscita è quella che danno resistenza e carico, ${V(m.vout)}.`;
+        $('warn').hidden = !m.hot;
+        $('warn').textContent = m.hot ? `Troppo: ${W(m.pz)} in uno zener da 0,5\u00a0W. Scalda e si brucia. Ci vuole una resistenza più grande.` : '';
+        drawTracerStatic();
+        lakeY = drawDamStatic();
+        if (reduce.matches) shown = { v: m.vout, a: m.iz };
+        render(0);
+      }
+
+      function render(delta) {
+        // il punto di lavoro scivola verso quello nuovo
+        const k = reduce.matches ? 1 : 1 - Math.exp(-delta * 9);
+        shown.v += (m.vout - shown.v) * (delta === 0 && !reduce.matches ? 0 : k);
+        shown.a += (m.iz - shown.a) * (delta === 0 && !reduce.matches ? 0 : k);
+        if (reduce.matches) shown = { v: m.vout, a: m.iz };
+        drawPoint();
+        const pulse = reduce.matches ? 0 : (performance.now() / 900) % 1;
+        $('op-ring').setAttribute('r', (5 + 9 * pulse).toFixed(1));
+        $('op-ring').style.opacity = String(0.8 * (1 - pulse));
+        // frecce
+        const branch = { main: m.ir, z: m.iz, load: m.il, ret: m.ir };
+        for (const name of flowNames) {
+          const f = flows[name], speed = speedOf(branch[name]);
+          if (!reduce.matches) f.offset += speed * delta;
+          f.arrows.forEach(x => { x.style.display = speed ? '' : 'none'; });
+          if (speed) placeAlong(f.path, f.length, f.arrows, f.offset);
+        }
+        // calore dello zener: onde che salgono
+        const t = performance.now() / 1000;
+        document.querySelectorAll('#heat .heat').forEach((h, i) => {
+          h.style.opacity = m.hot ? String(reduce.matches ? .8 : .35 + .45 * Math.abs(Math.sin(t * 2.2 + i))) : '0';
+          h.setAttribute('transform', m.hot && !reduce.matches ? `translate(0 ${(-4 * ((t * .8 + i * .3) % 1)).toFixed(1)})` : '');
+        });
+        // gocce: velocità come le frecce
+        const dropFlow = { feed: m.ir, pipe: m.ir, spill: m.iz, load: m.il };
+        for (const [name, f] of Object.entries(dropPaths)) {
+          const speed = speedOf(dropFlow[name]) * (name === 'feed' ? 1.3 : 1);
+          if (!reduce.matches) f.offset += speed * delta;
+          f.dots.forEach(c => { c.style.display = speed ? '' : 'none'; });
+          if (speed) placeAlong(f.path, f.length, f.dots, f.offset);
+        }
+        // superficie del lago con un'onda leggera
+        if (!reduce.matches) wave += delta * 3;
+        let d = `M151 ${lakeY.toFixed(1)}`;
+        for (let x = 151; x <= 250; x += 6) d += ` L${x} ${(lakeY + (m.vout > 0.05 ? Math.sin(wave + x / 9) * 0.9 : 0)).toFixed(1)}`;
+        $('lake-surface').setAttribute('d', m.vout > 0.05 ? d : '');
+        if (!reduce.matches) wheelAngle += (m.il > 0 ? 40 + 900 * Math.sqrt(m.il) : 0) * delta;
+        $('paddles').setAttribute('transform', `translate(252 248) rotate(${wheelAngle.toFixed(1)})`);
+      }
+
+      let last = null, frame = null;
+      function tick(now) {
+        frame = null;
+        const delta = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
+        last = now; render(delta); schedule();
+      }
+      function schedule() { if (frame === null && !document.hidden && !reduce.matches) frame = requestAnimationFrame(tick); }
+      function sync() {
+        if (frame !== null) cancelAnimationFrame(frame);
+        frame = null; last = null;
+        if (reduce.matches) { shown = { v: m.vout, a: m.iz }; render(0); } else schedule();
+      }
+
+      $('v').addEventListener('input', () => { vin = Number($('v').value); recompute(); });
+      $('r').addEventListener('input', () => { ohms = OHMS[Number($('r').value)]; recompute(); });
+      $('i').addEventListener('input', () => { loadAmps = LOADS[Number($('i').value)]; recompute(); });
+      reduce.addEventListener('change', sync);
+      document.addEventListener('visibilitychange', sync);
+      recompute();
+      shown = { v: m.vout, a: m.iz };
+      render(0);
+      sync();
+    })();
+  </script>
+</body>
+</html>

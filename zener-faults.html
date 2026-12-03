@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Un laboratorio offline: rompi un pezzo, misura con il multimetro e trova il guasto nel circuito con lo zener.">
+  <title>Guasti con lo zener · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+      /* Estensioni del laboratorio; i componenti comuni sono quelli di Resistenza. */
+    :root { --probe-red: #b52e30; --probe-black: #253743; }
+    @media (prefers-color-scheme: dark) {
+      :root { --probe-red: #ff8587; --probe-black: #cad7e2; }
+    }
+    [hidden] { display: none !important; }
+    button, select { font: inherit; color: var(--ink); }
+    button, select { min-height: 44px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+    button { padding: 8px 12px; cursor: pointer; touch-action: manipulation; }
+    button:hover { border-color: var(--accent); }
+    button:focus-visible, select:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    select { display: block; width: 100%; min-width: 0; padding: 10px 28px 10px 8px; font-size: 14px; }
+    .bench { position: relative; margin-bottom: 24px; }
+    .experiment > .section-label { padding-inline: 16px; }
+    .circuit { padding: 0; }
+    .circuit text { font-size: 13px; }
+    .circuit .value { font-size: 14px; }
+    .node { cursor: pointer; touch-action: manipulation; }
+    .node circle { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+    .node text { fill: var(--ink); font-size: 17px; font-weight: 750; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .node.red circle { stroke: var(--probe-red); stroke-width: 4; }
+    .node.black circle { stroke: var(--probe-black); stroke-width: 4; }
+    .node.red.black circle { stroke: var(--probe-red); stroke-dasharray: 6 4; }
+    .switch-hit { cursor: pointer; }
+    .controls { padding-inline: 16px; }
+    .control label { margin-bottom: 5px; }
+    .switch-button { width: 100%; margin-bottom: 14px; font-weight: 650; }
+    .switch-button[aria-pressed="true"] { background: var(--repair-bg); border-color: var(--accent); }
+    .help { margin: 0 0 10px; font-size: 15px; }
+    .probe-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+    .probe-row button { padding: 6px 0; min-width: 0; font-weight: 700; }
+    .probe-label { font-size: 14px; margin: 10px 0 5px; }
+    .red-label { color: var(--probe-red); }
+    .black-label { color: var(--probe-black); }
+    [data-red][aria-pressed="true"] { background: var(--current-soft); border: 2px solid var(--probe-red); }
+    [data-black][aria-pressed="true"] { background: var(--repair-bg); border: 2px solid var(--probe-black); }
+    .small { font-size: 14px; color: var(--muted); }
+    #next-probe { margin-top: 10px; }
+    .meter { border: 2px solid var(--line); position: relative; }
+    .meter-top, .ports { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .meter-top { font-size: 14px; }
+    .meter-top strong { font-size: 21px; }
+    .meter #big { font-size: clamp(44px, 13vw, 56px); white-space: nowrap; }
+    .ports { margin-top: 15px; font-size: 12px; }
+    .jack { display: inline-block; vertical-align: middle; width: 15px; height: 15px; border: 3px solid var(--surface); border-radius: 50%; box-shadow: 0 0 0 2px currentColor; margin: 3px 6px; background: currentColor; }
+    #leads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; }
+    .lead { fill: none; stroke-width: 2; opacity: .8; }
+    .red-lead { stroke: var(--probe-red); }
+    .black-lead { stroke: var(--probe-black); }
+    .probe-body { stroke-width: 7; stroke-linecap: round; }
+    .measurements { padding: 18px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 14px; margin-top: 10px; }
+    th, td { padding: 10px 4px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+    thead th { color: var(--muted); font-size: 12px; }
+    th:first-child { width: 46%; text-align: left; }
+    tbody th { font-weight: 550; }
+    tbody th span { display: block; font-size: 12px; color: var(--muted); }
+    tr.changed { background: var(--current-soft); }
+    tr.evidence th { box-shadow: inset 3px 0 var(--current); padding-left: 9px; }
+    .legend { margin-top: 10px; font-size: 12px; color: var(--muted); }
+    #fault-explanation { margin-top: 14px; font-size: 15px; }
+    .golden-rule { font-size: 22px; font-weight: 700; line-height: 1.4; margin: 12px 0; }
+    .repair ol { padding-left: 20px; margin: 0; font-size: 15px; }
+    .repair li + li { margin-top: 6px; }
+    .quiz-section { margin: 24px 0; padding: 18px 16px; border: 1px solid var(--line); border-radius: var(--radius); }
+    .primary { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 650; }
+    #quiz { width: 100%; margin-top: 12px; }
+    #quiz-panel > * + * { margin-top: 12px; }
+    #measurement-log { padding-left: 22px; max-height: 220px; overflow-y: auto; font-size: 14px; }
+    #measurement-log li { padding: 5px 2px; }
+    #measurement-log .evidence { background: var(--current-soft); border-left: 3px solid var(--current); }
+    .quiz-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    #quiz-result { font-weight: 650; }
+    details { margin-top: 22px; font-size: 14px; color: var(--muted); }
+    summary { cursor: pointer; min-height: 44px; color: var(--accent); }
+    /* Zener: quattro punti, il dito sui pezzi per sentire il calore. */
+    :root { --hot: #e0453a; --hot-soft: #fde4e1; }
+    @media (prefers-color-scheme: dark) { :root { --hot: #ff7b70; --hot-soft: #3d2424; } }
+    .probe-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .circuit .tag { fill: var(--muted); font-size: 12px; }
+    .circuit .terminal { fill: var(--ink); font-size: 16px; font-weight: 700; }
+    .zbody { fill: var(--surface); stroke: var(--wire); stroke-width: 2.3; stroke-linejoin: round; }
+    .zbar { fill: none; stroke: var(--wire); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .battery-plate { stroke: var(--wire); stroke-linecap: round; }
+    .heat { fill: none; stroke: var(--hot); stroke-width: 2; stroke-linecap: round; opacity: 0; }
+    .heat-panel { margin: 0 0 24px; padding: 16px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .heat-row + .heat-row { margin-top: 14px; }
+    .heat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 15px; }
+    .heat-head strong { font-variant-numeric: tabular-nums; }
+    .heat-bar { position: relative; height: 12px; margin-top: 6px; border-radius: 6px; background: var(--track); overflow: hidden; }
+    .heat-bar i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 6px; background: var(--current); transition: width .25s, background .25s; }
+    .heat-bar b { position: absolute; top: 0; bottom: 0; left: 83.3%; width: 2px; background: var(--ink); opacity: .55; }
+    .heat-row.scotta .heat-bar i { background: var(--hot); }
+    .heat-row.scotta .heat-head strong { color: var(--hot); }
+    .heat-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar"><a href="index.html">← Indice</a><span>Il piccolo elettronico</span></header>
+    <main>
+      <div class="intro">
+        <h1>Guasti con lo zener</h1>
+        <p>Dodici volt, una resistenza da 220 Ω, uno zener da 5,1 V e un carico da 1 kΩ. Rompi un pezzo, misura, tocca, trova il colpevole.</p>
+      </div>
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo nello schema</figcaption>
+        <svg viewBox="0 0 400 96" role="img" aria-labelledby="symbol-title">
+          <title id="symbol-title">Zener: triangolo con la sbarra piegata a Z. Il catodo K va verso il positivo.</title>
+          <path class="wire" d="M40 48 H170 M214 48 H330"/>
+          <path class="wire primary-symbol" d="M170 30 L212 48 L170 66 Z"/>
+          <path class="wire" d="M204 72 L212 66 V30 L220 24" style="stroke-width:2.6"/>
+          <text x="40" y="82">A · anodo, verso massa</text><text x="360" y="82" text-anchor="end">K · catodo, verso il +</text>
+        </svg>
+      </figure>
+
+      <div class="bench" id="bench">
+        <section class="experiment" aria-label="Laboratorio dei guasti">
+          <h2 class="section-label">Segui il circuito · 12 V</h2>
+          <svg id="circuit" class="circuit" viewBox="0 0 320 364" role="group" aria-labelledby="circuit-title circuit-description">
+            <title id="circuit-title">Uno zener da 5,1 volt con la sua resistenza e un carico</title>
+            <desc id="circuit-description">Dal positivo della batteria: interruttore, resistenza da 220 ohm, poi l’uscita. Dall’uscita lo zener scende a massa col catodo in alto, e accanto il carico da 1 kiloohm. I quattro cerchi sono punti di misura. Le frecce seguono la corrente dal più al meno.</desc>
+            <path class="wire" d="M40 180 V60 H70 M106 60 H160 M216 60 H290 V150 M290 210 V320 H40 V192 M240 60 V170 M240 192 V320"/>
+            <circle cx="240" cy="60" r="3.5" fill="var(--wire)"/><circle cx="240" cy="320" r="3.5" fill="var(--wire)"/>
+            <!-- batteria -->
+            <path class="battery-plate" d="M22 180 H58" style="stroke-width:3"/>
+            <path class="battery-plate" d="M31 192 H49" style="stroke-width:6"/>
+            <text class="terminal" x="16" y="174" text-anchor="middle">+</text>
+            <text class="value" x="64" y="192">12 V</text>
+            <!-- interruttore -->
+            <g id="switch-hit" class="switch-hit" role="button" tabindex="0" aria-label="Apri l’interruttore" aria-pressed="true">
+              <rect x="62" y="28" width="52" height="44" fill="transparent"/>
+              <path id="switch-arm" class="wire" d="M70 60 L106 60"/>
+              <circle cx="70" cy="60" r="3" fill="var(--wire)"/><circle cx="106" cy="60" r="3" fill="var(--wire)"/>
+            </g>
+            <text class="tag" x="88" y="88" text-anchor="middle">interruttore</text>
+            <!-- resistenza -->
+            <rect class="wire component" x="160" y="50" width="56" height="20" rx="2"/>
+            <text class="value" x="188" y="92" text-anchor="middle">220 Ω</text>
+            <g id="heat-r-waves" aria-hidden="true">
+              <path class="heat" d="M174 44 q-5 -5 0 -10 t0 -10 t0 -10"/>
+              <path class="heat" d="M188 44 q-5 -5 0 -10 t0 -10 t0 -10"/>
+              <path class="heat" d="M202 44 q-5 -5 0 -10 t0 -10 t0 -10"/>
+            </g>
+            <!-- zener: catodo in alto -->
+            <path class="zbody" d="M227 192 H253 L240 170 Z"/>
+            <path class="zbar" d="M222 175 L226 170 H254 L258 165"/>
+            <g id="heat-z-waves" aria-hidden="true">
+              <path class="heat" d="M264 196 q5 -6 0 -12 t0 -12 t0 -12"/>
+              <path class="heat" d="M216 196 q-5 -6 0 -12 t0 -12 t0 -12"/>
+            </g>
+            <text class="value" x="206" y="178" text-anchor="end">5,1 V</text>
+            <text class="tag" x="206" y="194" text-anchor="end">zener ½ W</text>
+            <!-- carico -->
+            <rect class="wire component" x="280" y="150" width="20" height="60" rx="2"/>
+            <text class="value" x="312" y="180" text-anchor="middle" transform="rotate(-90 312 180)">1 kΩ · carico</text>
+            <!-- percorsi invisibili delle frecce -->
+            <path id="p-main" d="M40 320 V60 H240" fill="none"/>
+            <path id="p-z" d="M240 60 V320" fill="none"/>
+            <path id="p-load" d="M240 60 H290 V320 H240" fill="none"/>
+            <path id="p-ret" d="M240 320 H40" fill="none"/>
+            <g id="arrows" aria-hidden="true"></g>
+            <!-- punti di misura -->
+            <g class="node" data-node="1" role="button" tabindex="0" aria-label="Punto 1: positivo della batteria"><circle cx="40" cy="120" r="20"/><text x="40" y="120">1</text></g>
+            <g class="node" data-node="2" role="button" tabindex="0" aria-label="Punto 2: dopo l’interruttore, prima della resistenza"><circle cx="136" cy="60" r="20"/><text x="136" y="60">2</text></g>
+            <g class="node" data-node="3" role="button" tabindex="0" aria-label="Punto 3: uscita, catodo dello zener"><circle cx="240" cy="110" r="20"/><text x="240" y="110">3</text></g>
+            <text class="tag" x="214" y="120" text-anchor="end">uscita</text>
+            <g class="node" data-node="4" role="button" tabindex="0" aria-label="Punto 4: massa, negativo della batteria"><circle cx="160" cy="320" r="20"/><text x="160" y="320">4</text></g>
+            <text class="tag" x="132" y="348" text-anchor="end">massa · −</text>
+          </svg>
+          <div class="controls">
+            <button type="button" id="switch" class="switch-button" aria-pressed="true">Interruttore chiuso · apri</button>
+            <div class="control" id="fault-control">
+              <label for="fault">Il pezzo da rompere</label>
+              <select id="fault">
+                <option value="ok">Tutto sano</option>
+                <option value="z-open">Zener aperto</option>
+                <option value="z-short">Zener in corto</option>
+                <option value="z-reversed">Zener montato al contrario</option>
+                <option value="r-big">Resistenza troppo grande (2,2 kΩ)</option>
+                <option value="r-small">Resistenza troppo piccola (47 Ω)</option>
+              </select>
+            </div>
+            <p class="help" style="margin-top:16px">Tocca un punto per il puntale rosso, poi uno per il nero.</p>
+            <div class="probe-label red-label" id="red-label">Puntale rosso · <span id="red-name"></span></div>
+            <div class="probe-row" id="red-buttons" role="group" aria-labelledby="red-label"></div>
+            <div class="probe-label black-label" id="black-label">Puntale nero · <span id="black-name"></span></div>
+            <div class="probe-row" id="black-buttons" role="group" aria-labelledby="black-label"></div>
+            <p id="next-probe" class="small" aria-live="polite">Prossimo tocco nel circuito: rosso.</p>
+          </div>
+        </section>
+        <section class="result meter" aria-label="Multimetro in volt continui">
+          <div class="meter-top"><h2 class="section-label">Multimetro</h2><strong>V⎓</strong></div>
+          <output id="big" data-volts="0" aria-live="polite" aria-atomic="true">0,00 V</output>
+          <p id="probe-reading" class="small">Rosso 3 − nero 4</p>
+          <p class="small">Il segno − indica i puntali invertiti.</p>
+          <div class="ports"><span class="red-label"><i class="jack" id="red-jack"></i>V · rosso</span><span class="small">10 MΩ</span><span class="black-label">COM · nero<i class="jack" id="black-jack"></i></span></div>
+        </section>
+        <svg id="leads" viewBox="0 0 320 1000" aria-hidden="true">
+          <path id="red-lead" class="lead red-lead"/><path id="black-lead" class="lead black-lead"/>
+          <g id="red-probe" class="red-lead"><path d="M-23 34 L-8 12" class="probe-body"/><path d="M-8 12 L0 0" stroke-width="2"/></g>
+          <g id="black-probe" class="black-lead"><path d="M23 34 L8 12" class="probe-body"/><path d="M8 12 L0 0" stroke-width="2"/></g>
+        </svg>
+      </div>
+
+      <section class="heat-panel" aria-labelledby="heat-title">
+        <h2 id="heat-title" class="section-label">Il dito sui pezzi · il calore</h2>
+        <div class="heat-row" id="heat-r" data-watts="0">
+          <div class="heat-head"><span>Resistenza · regge ½ W</span><strong id="heat-r-text">—</strong></div>
+          <div class="heat-bar"><i></i><b></b></div>
+        </div>
+        <div class="heat-row" id="heat-z" data-watts="0">
+          <div class="heat-head"><span>Zener · regge ½ W</span><strong id="heat-z-text">—</strong></div>
+          <div class="heat-bar"><i></i><b></b></div>
+        </div>
+        <div class="heat-scale"><span>fredda</span><span>la tacca è il limite</span><span>0,6 W</span></div>
+      </section>
+
+      <p class="small" id="current-reading" aria-live="polite"></p>
+      <section class="quiz-section" aria-labelledby="quiz-title">
+        <h2 id="quiz-title">Indovina il guasto</h2>
+        <p class="small">Un pezzo misterioso, oppure tutto sano. Misura, e senti col dito chi scalda.</p>
+        <button type="button" id="quiz" class="primary">Indovina il guasto</button>
+        <div id="quiz-panel" hidden>
+          <p id="quiz-count" aria-live="polite">0 misure</p>
+          <p class="small">La lettura iniziale conta. Aggiungi una misura scegliendo il nero, oppure cambiando l’interruttore. Durante la prova il dito dice solo fredda, tiepida, calda o scotta.</p>
+          <ol id="measurement-log" aria-label="Le tue misure"></ol>
+          <div id="guess-control"><label for="guess">Il colpevole è…</label><select id="guess"></select></div>
+          <button type="button" id="verify" class="primary">Verifica</button>
+          <p id="quiz-result" role="status" hidden></p>
+          <div id="quiz-evidence" hidden></div>
+          <div class="quiz-actions"><button type="button" id="again" hidden>Un altro</button><button type="button" id="exit-quiz">Torna al laboratorio</button></div>
+        </div>
+      </section>
+
+      <section class="measurements" id="key-table" aria-labelledby="key-title">
+        <h2 id="key-title">Le misure chiave</h2>
+        <p class="small" id="table-context">Interruttore chiuso. Nero sul secondo punto.</p>
+        <table>
+          <thead><tr><th scope="col">Dove misuri</th><th scope="col">Ora</th><th scope="col">Da sano</th></tr></thead>
+          <tbody>
+            <tr data-key="vbat" data-volts="0"><th scope="row">Batteria<span>1 → 4</span></th><td></td><td></td></tr>
+            <tr data-key="vsw" data-volts="0"><th scope="row">Interruttore<span>1 → 2</span></th><td></td><td></td></tr>
+            <tr data-key="vr" data-volts="0"><th scope="row">Resistenza<span>2 → 3</span></th><td></td><td></td></tr>
+            <tr data-key="vz" data-volts="0"><th scope="row">Zener · uscita<span>3 → 4</span></th><td></td><td></td></tr>
+          </tbody>
+        </table>
+        <p class="legend">Fondo arancio: cambia di almeno 0,05 V. Barra sul bordo: scarto di almeno 0,30 V, un indizio forte.</p>
+        <p id="fault-explanation"></p>
+        <p class="small" style="margin-top:12px">Ogni riga è una misura separata: il voltmetro viene collegato solo fra quei due punti. Anche il confronto sano usa la posizione attuale dell’interruttore.</p>
+      </section>
+
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Come una diga con lo sfioratore</h2>
+        <p>Lo zener è lo sfioratore: tiene il lago al bordo. Zener aperto è uno sfioratore murato: il lago sale finché la ruota del carico non beve tutto quel che arriva. Zener in corto è un buco sul fondo: il lago si svuota, e dalla strettoia passa tutta l’acqua che può.</p>
+        <p class="golden-rule">«Dove il circuito è interrotto si trova tutta la tensione; sui pezzi sani, zero.»</p>
+        <p class="small">Vale con l’interruttore aperto: i 12 V sono tutti fra 1 e 2. Quando la corrente passa, ogni pezzo ha la sua caduta, e il guasto si vede dal confronto col sano. Una resistenza troppo piccola non cambia quasi niente sul multimetro: si scopre col dito.</p>
+      </section>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <ol>
+          <li>C’è l’alimentazione? 1 → 4: 12 V.</li>
+          <li>Lo zener tiene? 3 → 4, acceso e col carico: circa 5,1 V.</li>
+          <li>Più alta: zener aperto. Zero: zener in corto, e la resistenza scotta. Circa 0,7 V: zener girato.</li>
+          <li>Più bassa ma non zero: la resistenza è troppo grande per il carico. Giusta ma lo zener scotta: è troppo piccola. Leggi i colori della resistenza.</li>
+        </ol>
+      </aside>
+      <details>
+        <summary>Cosa c’è dentro questo laboratorio</summary>
+        <p>Ogni misura risolve di nuovo il circuito in continua, compreso il voltmetro da 10 MΩ: Newton–Raphson con eliminazione di Gauss, una conduttanza minima verso massa (GMIN) e uno smorzamento che non lascia cambiare una tensione di più di 0,1 V per passo.</p>
+        <p style="margin-top:8px">Lo zener ha un ginocchio morbido: al contrario I = I0 · e^((V − VZ0) ÷ 0,05 V), con I0 = 0,5 mA, tarato per dare 5,1 V a 20 mA, come nella scheda; per diritto è un diodo di Shockley (IS = 10⁻¹⁴ A). Batteria ideale da 12 V; interruttore chiuso 0,01 Ω. I pezzi aperti valgono 10¹² Ω, i corti 0,01 Ω.</p>
+        <p style="margin-top:8px">Il calore è la potenza: V × I nello zener, I² × R nella resistenza. Il dito dice fredda sotto il 15 % della potenza che il pezzo regge, tiepida fino al 60 %, calda fino al 100 %, poi scotta. Non si simula il danno: un pezzo che scotta qui resta com’è.</p>
+        <p style="margin-top:8px">Ganci: solve(fault, switchOn) dà tensioni, correnti e potenze; measure(red, black, fault, switchOn) la lettura del multimetro.</p>
+      </details>
+      <noscript><p>Attiva JavaScript per risolvere il circuito e usare il multimetro. La pagina funziona anche senza connessione.</p></noscript>
+    </main>
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="zener.html" rel="prev"><span>Precedente</span>← Diodo zener</a>
+      <a href="regulator-7805.html" rel="next"><span>Successiva</span>Regolatore 7805 →</a>
+    </nav>
+  </div>
+  <script>
+    (() => {
+      'use strict';
+      const GMIN = 1e-12, VT = 0.025852, METER = 1e7, VBAT = 12;
+      // Zener: stessi numeri della scheda (5,1 V a 20 mA, ginocchio morbido).
+      const VZ = 5.1, NVT = 0.05, I0 = 0.5e-3, VZ0 = VZ - NVT * Math.log(0.02 / I0), IS = 1e-14;
+      const P_MAX = 0.5;
+      const faultNames = ['ok', 'z-open', 'z-short', 'z-reversed', 'r-big', 'r-small'];
+      const nodeNames = ['vcc', 'sw', 'out', 'gnd'];
+      const nodeLabels = ['+ batteria', 'dopo l’interruttore', 'uscita', 'massa'];
+      const unknowns = ['sw', 'out'];
+      const N = unknowns.length;
+      const nodeIndex = Object.fromEntries(unknowns.map((name, i) => [name, i]));
+      const checkFault = fault => { if (!faultNames.includes(fault)) throw new RangeError('Guasto sconosciuto.'); };
+      const checkProbe = n => { if (!Number.isInteger(n) || n < 1 || n > 4) throw new RangeError('Il punto deve essere fra 1 e 4.'); };
+      // Esponenziale limitata: oltre e^80 prosegue dritta, così Newton non esplode.
+      const lexp = x => x < 80 ? Math.exp(x) : Math.exp(80) * (1 + x - 80);
+      const dlexp = x => x < 80 ? Math.exp(x) : Math.exp(80);
+      // Corrente dello zener dal catodo all'anodo; v = Vcatodo − Vanodo.
+      function zener(v) {
+        const e0 = Math.exp(-VZ0 / NVT);
+        const amps = I0 * (lexp((v - VZ0) / NVT) - e0) - IS * (lexp(-v / VT) - 1);
+        const g = I0 * dlexp((v - VZ0) / NVT) / NVT + IS * dlexp(-v / VT) / VT;
+        return { amps, g };
+      }
+      const seriesOhms = fault => fault === 'r-big' ? 2200 : fault === 'r-small' ? 47 : 220;
+
+      function gaussian(matrix, rhs) {
+        const n = rhs.length, a = matrix.map((row, i) => [...row, rhs[i]]);
+        for (let k = 0; k < n; k++) {
+          let pivot = k;
+          for (let i = k + 1; i < n; i++) if (Math.abs(a[i][k]) > Math.abs(a[pivot][k])) pivot = i;
+          [a[k], a[pivot]] = [a[pivot], a[k]];
+          if (Math.abs(a[k][k]) < 1e-25) throw new Error('Sistema singolare.');
+          for (let i = k + 1; i < n; i++) {
+            const factor = a[i][k] / a[k][k];
+            for (let j = k; j <= n; j++) a[i][j] -= factor * a[k][j];
+          }
+        }
+        const x = Array(n).fill(0);
+        for (let i = n - 1; i >= 0; i--) {
+          let value = a[i][n];
+          for (let j = i + 1; j < n; j++) value -= a[i][j] * x[j];
+          x[i] = value / a[i][i];
+        }
+        return x;
+      }
+
+      // Modello puro, in continua. Il voltmetro è una vera conduttanza fra i puntali.
+      function solve(fault = 'ok', switchOn = true, red = null, black = null) {
+        checkFault(fault);
+        if (red !== null) checkProbe(red);
+        if (black !== null) checkProbe(black);
+        const rs = seriesOhms(fault);
+        function evaluate(x) {
+          const v = { vcc: VBAT, sw: x[0], out: x[1], gnd: 0 };
+          const f = x.map(value => GMIN * value);
+          const j = x.map((_, i) => x.map((__, k) => i === k ? GMIN : 0));
+          function branch(a, b, amps, conductance) {
+            const ia = nodeIndex[a], ib = nodeIndex[b];
+            if (ia !== undefined) { f[ia] += amps; j[ia][ia] += conductance; if (ib !== undefined) j[ia][ib] -= conductance; }
+            if (ib !== undefined) { f[ib] -= amps; j[ib][ib] += conductance; if (ia !== undefined) j[ib][ia] -= conductance; }
+          }
+          const resistor = (a, b, ohms) => branch(a, b, (v[a] - v[b]) / ohms, 1 / ohms);
+          resistor('vcc', 'sw', switchOn ? 0.01 : 1e12);
+          resistor('sw', 'out', rs);
+          resistor('out', 'gnd', 1000);
+          if (red !== null && black !== null && red !== black) resistor(nodeNames[red - 1], nodeNames[black - 1], METER);
+          let iz = 0;
+          if (fault === 'z-short') { iz = v.out / 0.01; resistor('out', 'gnd', 0.01); }
+          else if (fault === 'z-reversed') {
+            // catodo a massa, anodo all'uscita: corrente positiva dall'uscita verso massa
+            const z = zener(-v.out); iz = -z.amps; branch('out', 'gnd', -z.amps, z.g);
+          } else if (fault !== 'z-open') {
+            const z = zener(v.out); iz = z.amps; branch('out', 'gnd', z.amps, z.g);
+          }
+          return { v, f, j, iz };
+        }
+        let x = [0, 0];
+        for (let iterations = 1; iterations <= 800; iterations++) {
+          const state = evaluate(x);
+          const step = gaussian(state.j, state.f.map(value => -value));
+          const largest = Math.max(...step.map(Math.abs));
+          if (!Number.isFinite(largest)) throw new Error('Soluzione non finita.');
+          const damping = largest > .1 ? .1 / largest : 1;
+          x = x.map((value, i) => value + damping * step[i]);
+          if (largest < 1e-10) {
+            const { v, iz } = evaluate(x);
+            const ir = (v.sw - v.out) / rs, il = v.out / 1000;
+            const pz = fault === 'z-short' ? iz * iz * 0.01 : fault === 'z-open' ? 0 : Math.abs(v.out * iz);
+            return { v, ir, iz, il, pr: ir * ir * rs, pz, iterations };
+          }
+        }
+        throw new Error('Il risolutore non converge.');
+      }
+      window.solve = solve;
+      window.model = solve;
+      window.measure = (red, black, fault = 'ok', switchOn = true) => {
+        checkProbe(red); checkProbe(black);
+        const r = solve(fault, switchOn, red, black);
+        return r.v[nodeNames[red - 1]] - r.v[nodeNames[black - 1]];
+      };
+      const feel = watts => { const k = watts / P_MAX; return k < .15 ? 'fredda' : k < .6 ? 'tiepida' : k < 1 ? 'calda' : 'scotta'; };
+      window.feel = feel;
+
+      const $ = id => document.getElementById(id);
+      const voltFormat = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const number = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+      const intFormat = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 0 });
+      const volts = value => `${voltFormat.format(Math.abs(value) < .005 ? 0 : value).replace('-', '−')} V`;
+      const current = amps => { const a = Math.abs(amps); if (a < 1e-6) return '0 mA'; return a < .001 ? `${number.format(a * 1e6)} µA` : a < .01 ? `${number.format(a * 1e3)} mA` : `${intFormat.format(a * 1e3)} mA`; };
+      const watts = w => `${voltFormat.format(w)} W`;
+      const faultLabels = Object.fromEntries([...$('fault').options].map(option => [option.value, option.textContent]));
+      // Le spiegazioni leggono i numeri dal risolutore, mai scritti a mano.
+      const explanations = {
+        ok: s => `Lo zener tiene l’uscita a ${volts(s.v.out)}. La resistenza prende il resto, ${volts(s.v.sw - s.v.out)}: ${current(s.ir)}, di cui ${current(s.il)} al carico e ${current(s.iz)} allo zener.`,
+        'z-open': s => `Lo sfioratore è murato: resta il partitore fra 220 Ω e il carico da 1 kΩ, e l’uscita sale a ${volts(s.v.out)}. È il carico a rischiare: riceve molto più dei 5,1 V per cui è fatto.`,
+        'z-short': s => `Lo zener è diventato un filo: l’uscita è a ${volts(s.v.out)}. Tutta la tensione sta sulla resistenza: ${current(s.ir)} e ${watts(s.pr)} in una resistenza da ½ W. Scotta.`,
+        'z-reversed': s => `Lo zener ha il catodo verso massa: conduce per diritto come un diodo normale e tiene solo ${volts(s.v.out)}. La resistenza prende quasi tutto: ${watts(s.pr)}, scotta. Gira il pezzo: la fascia va verso il +.`,
+        'r-big': s => `Al posto di 220 Ω c’è una 2,2 kΩ. Passano ${current(s.ir)}: non bastano nemmeno al carico. Lo zener si spegne e l’uscita cala a ${volts(s.v.out)}.`,
+        'r-small': s => `Al posto di 220 Ω c’è una 47 Ω. Il multimetro legge ${volts(s.v.out)}, quasi giusto. Ma passano ${current(s.ir)}: lo zener prende ${watts(s.pz)} e la resistenza ${watts(s.pr)}. Senti col dito: scottano tutti e due.`
+      };
+      const keys = [['vbat', 1, 4], ['vsw', 1, 2], ['vr', 2, 3], ['vz', 3, 4]];
+      let fault = 'ok', switchOn = true, red = 3, black = 4, nextProbe = 'red';
+      let quizActive = false, quizRevealed = false, records = [];
+      window.quizFault = null;
+
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const flows = ['main', 'z', 'load', 'ret'].map(name => {
+        const path = $(`p-${name}`), length = path.getTotalLength();
+        const arrows = Array.from({ length: Math.max(2, Math.round(length / 34)) }, () => {
+          const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          arrow.setAttribute('d', 'M-5 -4 L0 0 L-5 4'); arrow.setAttribute('class', 'flow-arrow');
+          $('arrows').appendChild(arrow); return arrow;
+        });
+        return { path, arrows, length, offset: 0, speed: 0, direction: 1 };
+      });
+      let frameId = null, lastTime = null, heatR = 0, heatZ = 0;
+      function drawArrows() {
+        for (const flow of flows) flow.arrows.forEach((arrow, i) => {
+          arrow.style.display = flow.speed ? '' : 'none';
+          if (!flow.speed) return;
+          const d = (flow.offset + i * flow.length / flow.arrows.length) % flow.length;
+          const p = flow.path.getPointAtLength(d);
+          const before = flow.path.getPointAtLength(Math.max(0, d - .5)), after = flow.path.getPointAtLength(Math.min(flow.length, d + .5));
+          const angle = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI + (flow.direction < 0 ? 180 : 0);
+          arrow.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${angle})`);
+        });
+        // onde di calore: si vedono quando il pezzo è caldo o scotta
+        const t = (lastTime ?? 0) / 1000, still = motionPreference.matches;
+        [['heat-r-waves', heatR], ['heat-z-waves', heatZ]].forEach(([id, k]) => {
+          $(id).querySelectorAll('.heat').forEach((h, i) => {
+            const level = k < .6 ? 0 : k < 1 ? .45 : .9;
+            h.style.opacity = level ? String(still ? level : level * (.45 + .55 * Math.abs(Math.sin(t * 2.2 + i)))) : '0';
+            h.setAttribute('transform', level && !still ? `translate(0 ${(-4 * ((t * .8 + i * .3) % 1)).toFixed(1)})` : '');
+          });
+        });
+      }
+      const moving = () => flows.some(flow => flow.speed > 0) || heatR >= .6 || heatZ >= .6;
+      function animate(time) {
+        frameId = null;
+        if (lastTime !== null) flows.forEach(flow => { flow.offset = (flow.offset + flow.direction * flow.speed * Math.min((time - lastTime) / 1000, .05) + flow.length) % flow.length; });
+        lastTime = time; drawArrows();
+        if (moving() && !motionPreference.matches && !document.hidden) frameId = requestAnimationFrame(animate);
+      }
+      function syncAnimation() {
+        if (frameId !== null) cancelAnimationFrame(frameId);
+        frameId = null; lastTime = null; drawArrows();
+        if (moving() && !motionPreference.matches && !document.hidden) frameId = requestAnimationFrame(animate);
+      }
+      function drawLeads() {
+        // Ogni filo sale dal lato più vicino al punto toccato: così non attraversa il disegno.
+        const bounds = $('bench').getBoundingClientRect();
+        $('leads').setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
+        for (const [color, point, base] of [['red', red, -1], ['black', black, 1]]) {
+          const node = document.querySelector(`[data-node="${point}"] circle`).getBoundingClientRect();
+          const jack = $(`${color}-jack`).getBoundingClientRect();
+          const x = node.x + node.width / 2 - bounds.x, y = node.y + node.height / 2 - bounds.y;
+          const direction = x < bounds.width / 2 ? -1 : 1;
+          const startX = jack.x + jack.width / 2 - bounds.x, startY = jack.y + jack.height / 2 - bounds.y;
+          const edge = direction < 0 ? 6 : bounds.width - 6;
+          // Dal jack verso il lato giusto: se è quello opposto, passa sotto la riga dei jack.
+          const start = direction === base
+            ? `M${startX} ${startY} Q${edge} ${startY + 10} ${edge} ${startY - 30}`
+            : `M${startX} ${startY} Q${startX} ${startY + 20} ${startX - direction * 14} ${startY + 20} H${edge - direction * 14} Q${edge} ${startY + 20} ${edge} ${startY}`;
+          $(`${color}-lead`).setAttribute('d', `${start} V${y + 60} Q${edge} ${y + 34} ${x + direction * 23} ${y + 34}`);
+          $(`${color}-probe`).setAttribute('transform', `translate(${x} ${y}) scale(${direction === base ? 1 : -1} 1)`);
+        }
+      }
+      function updateHeat(s) {
+        heatR = s.pr / P_MAX; heatZ = s.pz / P_MAX;
+        const hide = quizActive && !quizRevealed;
+        for (const [id, w] of [['heat-r', s.pr], ['heat-z', s.pz]]) {
+          const row = $(id), word = feel(w);
+          row.dataset.watts = String(w); row.dataset.feel = word;
+          row.classList.toggle('scotta', word === 'scotta');
+          row.querySelector('.heat-bar i').style.width = `${Math.min(100, w / 0.6 * 100).toFixed(1)}%`;
+          $(`${id}-text`).textContent = hide ? word : `${watts(w)} · ${word}`;
+        }
+      }
+      function updateTable() {
+        for (const [key, r, b] of keys) {
+          const value = window.measure(r, b, fault, switchOn), healthy = window.measure(r, b, 'ok', switchOn);
+          const row = document.querySelector(`[data-key="${key}"]`);
+          row.dataset.volts = String(value); row.dataset.healthy = String(healthy);
+          row.classList.toggle('changed', Math.abs(value - healthy) >= .05);
+          row.classList.toggle('evidence', Math.abs(value - healthy) >= .3);
+          row.cells[1].textContent = volts(value); row.cells[2].textContent = volts(healthy);
+        }
+        $('table-context').textContent = `Interruttore ${switchOn ? 'chiuso' : 'aperto'}. Nero sul secondo punto.`;
+        $('fault-explanation').textContent = switchOn ? explanations[fault](solve(fault, true))
+          : 'Interruttore aperto: tutti i 12 V stanno fra 1 e 2, a valle è tutto a zero e non scalda niente. Chiudilo per cercare il guasto.';
+      }
+      function update() {
+        const s = solve(fault, switchOn, red, black);
+        const value = s.v[nodeNames[red - 1]] - s.v[nodeNames[black - 1]];
+        $('big').textContent = volts(value); $('big').dataset.volts = String(value);
+        $('probe-reading').textContent = `Rosso ${red} − nero ${black}`;
+        $('red-name').textContent = `${red} · ${nodeLabels[red - 1]}`;
+        $('black-name').textContent = `${black} · ${nodeLabels[black - 1]}`;
+        $('next-probe').textContent = `Prossimo tocco nel circuito: ${nextProbe === 'red' ? 'rosso' : 'nero'}.`;
+        $('switch').setAttribute('aria-pressed', String(switchOn));
+        $('switch').textContent = `Interruttore ${switchOn ? 'chiuso · apri' : 'aperto · chiudi'}`;
+        $('switch-hit').setAttribute('aria-pressed', String(switchOn));
+        $('switch-hit').setAttribute('aria-label', switchOn ? 'Apri l’interruttore' : 'Chiudi l’interruttore');
+        $('switch-arm').setAttribute('d', switchOn ? 'M70 60 L106 60' : 'M70 60 L100 38');
+        $('fault').value = fault;
+        document.querySelectorAll('[data-red]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.red) === red)));
+        document.querySelectorAll('[data-black]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.black) === black)));
+        document.querySelectorAll('[data-node]').forEach(node => {
+          node.classList.toggle('red', Number(node.dataset.node) === red);
+          node.classList.toggle('black', Number(node.dataset.node) === black);
+        });
+        // correnti senza il voltmetro, per frecce e calore
+        const bare = solve(fault, switchOn);
+        [bare.ir, bare.iz, bare.il, bare.ir].forEach((amps, i) => {
+          flows[i].direction = amps < 0 ? -1 : 1;
+          flows[i].speed = Math.abs(amps) < 1e-6 ? 0 : Math.min(190, 14 * Math.sqrt(Math.abs(amps) * 1000));
+        });
+        updateHeat(bare);
+        const hide = quizActive && !quizRevealed;
+        $('current-reading').hidden = hide;
+        $('current-reading').textContent = `Corrente nella resistenza: ${current(bare.ir)}. Nello zener: ${current(bare.iz)}. Nel carico: ${current(bare.il)}.`;
+        $('key-table').hidden = hide;
+        $('fault-control').hidden = hide;
+        if (!hide) updateTable();
+        syncAnimation(); drawLeads();
+      }
+      function renderLog() {
+        $('quiz-count').textContent = `${records.length} ${records.length === 1 ? 'misura' : 'misure'}`;
+        $('measurement-log').replaceChildren();
+        records.forEach(record => {
+          const li = document.createElement('li');
+          li.textContent = `Rosso ${record.red}, nero ${record.black}: ${volts(record.value)} · interruttore ${record.on ? 'chiuso' : 'aperto'}`;
+          if (quizRevealed && Math.abs(record.value - record.healthy) >= .3) { li.classList.add('evidence'); li.textContent += ` · da sano ${volts(record.healthy)}`; }
+          li.dataset.volts = String(record.value);
+          $('measurement-log').appendChild(li);
+        });
+      }
+      function recordMeasurement() {
+        if (!quizActive || quizRevealed) return;
+        records.push({ red, black, on: switchOn, value: Number($('big').dataset.volts), healthy: window.measure(red, black, 'ok', switchOn) });
+        renderLog();
+      }
+      window.setProbes = (r, b) => { checkProbe(r); checkProbe(b); red = r; black = b; nextProbe = 'red'; update(); recordMeasurement(); };
+      window.setSwitch = on => { const changed = switchOn !== Boolean(on); switchOn = Boolean(on); update(); if (changed) recordMeasurement(); };
+      function leaveQuiz() { quizActive = false; quizRevealed = false; window.quizFault = null; $('quiz-panel').hidden = true; $('quiz').hidden = false; }
+      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; update(); };
+      function selectProbe(color, point) {
+        if (color === 'red') { red = point; nextProbe = 'black'; update(); }
+        else { black = point; nextProbe = 'red'; update(); recordMeasurement(); }
+      }
+      function activateWithKeyboard(element, action) {
+        element.addEventListener('click', action);
+        element.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); action(); } });
+      }
+      for (let n = 1; n <= 4; n++) for (const color of ['red', 'black']) {
+        const button = document.createElement('button'); button.type = 'button'; button.textContent = n;
+        button.dataset[color] = n; button.setAttribute('aria-label', `${color === 'red' ? 'Rosso' : 'Nero'} su ${n}: ${nodeLabels[n - 1]}`);
+        button.addEventListener('click', () => selectProbe(color, n)); $(`${color}-buttons`).appendChild(button);
+      }
+      document.querySelectorAll('[data-node]').forEach(node => activateWithKeyboard(node, () => selectProbe(nextProbe, Number(node.dataset.node))));
+      activateWithKeyboard($('switch-hit'), () => window.setSwitch(!switchOn));
+      $('switch').addEventListener('click', () => window.setSwitch(!switchOn));
+      $('fault').addEventListener('input', () => window.setFault($('fault').value));
+      $('guess').innerHTML = $('fault').innerHTML;
+      function startQuiz() {
+        quizActive = true; quizRevealed = false; records = [];
+        fault = faultNames[Math.floor(Math.random() * faultNames.length)]; window.quizFault = fault;
+        switchOn = true; red = 3; black = 4; nextProbe = 'red';
+        $('quiz').hidden = true; $('quiz-panel').hidden = false; $('quiz-result').hidden = true;
+        $('again').hidden = true; $('verify').hidden = false; $('guess-control').hidden = false; $('guess').value = 'ok';
+        $('quiz-evidence').hidden = true;
+        update(); recordMeasurement();
+        $('big').scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+      $('quiz').addEventListener('click', startQuiz); $('again').addEventListener('click', startQuiz);
+      $('verify').addEventListener('click', () => {
+        quizRevealed = true;
+        const correct = $('guess').value === fault;
+        $('quiz-result').textContent = `${correct ? 'Giusto!' : 'Non è questo.'} ${faultLabels[fault]}. Le barre arancioni segnalano le letture che si scostano da sano di almeno 0,30 V.${fault === 'ok' ? ' Nessuno scarto: il circuito è sano.' : ''}${fault === 'r-small' ? ' Qui il multimetro dice poco: la prova è il calore.' : ''}`;
+        $('quiz-result').hidden = false; $('again').hidden = false; $('verify').hidden = true; $('guess-control').hidden = true;
+        update(); renderLog();
+        const evidence = [];
+        for (const [key, r, b] of keys) {
+          const value = window.measure(r, b, fault, true), healthy = window.measure(r, b, 'ok', true);
+          if (Math.abs(value - healthy) >= .3) evidence.push({ r, b, text: `${r} → ${b}: ${volts(value)} · da sano ${volts(healthy)}`, difference: Math.abs(value - healthy) });
+        }
+        const now = solve(fault, true), ok = solve('ok', true);
+        for (const [name, w, w0] of [['la resistenza', now.pr, ok.pr], ['lo zener', now.pz, ok.pz]]) {
+          if (feel(w) !== feel(w0)) evidence.push({ text: `Il dito sul${name}: ${feel(w)} · da sano ${feel(w0)}`, difference: 0.29 });
+        }
+        evidence.sort((a, b) => b.difference - a.difference);
+        $('quiz-evidence').replaceChildren();
+        if (evidence.length) {
+          const title = document.createElement('p'); title.textContent = 'Le prove più nette · tocca per ripeterle';
+          $('quiz-evidence').appendChild(title);
+          for (const proof of evidence.slice(0, 4)) {
+            const button = document.createElement('button'); button.type = 'button';
+            button.style.cssText = 'width:100%;margin-top:8px;text-align:left;background:var(--current-soft)';
+            button.textContent = proof.text;
+            button.addEventListener('click', () => { window.setSwitch(true); if (proof.r) window.setProbes(proof.r, proof.b); else $('heat-title').scrollIntoView({ block: 'center' }); });
+            $('quiz-evidence').appendChild(button);
+          }
+          $('quiz-evidence').hidden = false;
+        }
+      });
+      $('exit-quiz').addEventListener('click', () => { leaveQuiz(); update(); });
+      motionPreference.addEventListener('change', syncAnimation);
+      document.addEventListener('visibilitychange', syncAnimation);
+      window.addEventListener('resize', drawLeads);
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(drawLeads).observe($('bench'));
+      update();
+    })();
+  </script>
+</body>
+</html>

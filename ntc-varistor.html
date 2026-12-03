@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="I due guardiani all'ingresso di un alimentatore: la NTC che frena il colpo di corrente all'accensione e il varistore che taglia le sovratensioni. Scheda interattiva, anche offline.">
+  <title>NTC e varistore · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+    /* NTC e varistore: schermi scuri come uno strumento vero, in entrambi i temi. */
+    :root { --screen: #0f1a1d; --screen-grid: rgba(150, 205, 200, .13); --screen-axis: rgba(150, 205, 200, .32); --trace: #ffa65f; --trace-in: #8fc9d3; --trace-red: #ff7b6b; --glow: rgba(255, 166, 95, .55); --mov: #2f6aa8; --mov-dark: #1d4775; }
+    .symbol-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    .symbol-row figure { margin: 0; }
+    .symbol-row figcaption { text-align: center; font-size: 14px; font-weight: 650; }
+    .symbol-row figcaption small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+    .symbol .sym-body { fill: var(--surface); stroke: var(--wire); stroke-width: 2; }
+    .symbol .sym-mark { fill: none; stroke: var(--wire); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .sym-label { fill: var(--ink); font-size: 14px; font-weight: 700; }
+    .symbol .leg { stroke: #9aa3a6; stroke-width: 2.4; stroke-linecap: round; fill: none; }
+    .symbol .ntc-disc { fill: #2d3a2f; }
+    .symbol .mov-disc { fill: var(--mov); }
+    .symbol .print { fill: #e9f1f8; font-size: 10px; font-weight: 700; }
+    .symbol .print-dark { fill: #c9d6c8; font-size: 9px; font-weight: 700; }
+    .circuit .tag { fill: var(--muted); font-size: 12px; }
+    .circuit .terminal { fill: var(--ink); font-size: 15px; font-weight: 700; }
+    .faded { opacity: .4; }
+    .ntc-body { stroke: var(--wire); stroke-width: 2.2; transition: fill .2s; }
+    .ntc-mark, .mov-mark { fill: none; stroke: var(--wire); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #ntc-halo { fill: #ff6a2b; opacity: 0; }
+    #ntc-live { fill: var(--ink); font-size: 13px; font-weight: 700; }
+    .bridge-box { fill: var(--surface); stroke: var(--wire); stroke-width: 2.2; }
+    .bridge-mark { fill: none; stroke: var(--wire); stroke-width: 1.6; stroke-linejoin: round; }
+    .cap-plate { stroke: var(--wire); stroke-width: 3; stroke-linecap: round; }
+    .load { fill: var(--current-soft); stroke: var(--wire); stroke-width: 2.5; }
+    .switch-blade { stroke: var(--wire); stroke-width: 2.6; stroke-linecap: round; transition: transform .25s; transform-origin: 52px 70px; }
+    .source-ring { fill: var(--surface); stroke: var(--wire); stroke-width: 2; }
+    #bypass { stroke-dasharray: 5 4; }
+    .readings { padding: 4px 18px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .readings output { color: var(--current); font-weight: 700; }
+    .scope-figure { margin: 12px 10px 0; }
+    .scope-figure figcaption { padding: 0 6px 6px; }
+    .scope-screen { fill: var(--screen); }
+    .scope-grid { stroke: var(--screen-grid); stroke-width: 1; fill: none; }
+    .scope-axis { stroke: var(--screen-axis); stroke-width: 1; fill: none; }
+    .scope-figure text { fill: #a9c4c6; font-size: 11px; }
+    .scope-figure .scope-value { fill: #ffe1c4; font-size: 12px; font-weight: 700; }
+    .scope-figure .scope-red { fill: var(--trace-red); font-size: 12px; font-weight: 700; }
+    .scope-figure .scope-blue { fill: var(--trace-in); }
+    .scope-figure .scope-title { fill: #d6e6e6; font-size: 11px; font-weight: 700; letter-spacing: .06em; }
+    .live { fill: none; stroke: var(--trace); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--glow)); }
+    .ghost { fill: none; stroke: var(--trace); stroke-width: 2.2; opacity: .2; stroke-linejoin: round; }
+    .ghost-red { fill: none; stroke: var(--trace-red); stroke-width: 1.8; stroke-dasharray: 5 4; opacity: .85; stroke-linejoin: round; }
+    .trace-blue { fill: none; stroke: var(--trace-in); stroke-width: 1.6; stroke-dasharray: 2 4; opacity: .85; }
+    .trace-cyan { fill: none; stroke: var(--trace-in); stroke-width: 2.2; stroke-linejoin: round; }
+    .pen { fill: #fff3e6; filter: drop-shadow(0 0 5px var(--trace)); }
+    .peak-line { stroke: var(--trace); stroke-width: 1; stroke-dasharray: 3 4; opacity: .7; }
+    .peak-line-red { stroke: var(--trace-red); stroke-width: 1; stroke-dasharray: 3 4; opacity: .6; }
+    .lens { fill: rgba(255, 225, 196, .1); stroke: #ffe1c4; stroke-width: 1; stroke-dasharray: 2 3; }
+    .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 14px 18px 0; }
+    .segmented button, .replay { font: inherit; font-size: 14px; color: var(--ink); min-height: 44px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); cursor: pointer; padding: 6px 4px; touch-action: manipulation; }
+    .segmented button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 700; }
+    .segmented button:focus-visible, .replay:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .replay { display: block; width: calc(100% - 36px); margin: 10px 18px 0; font-weight: 650; }
+    .replay:hover, .segmented button:hover { border-color: var(--accent); }
+    .controls { padding-top: 14px; }
+    .numbers { margin-top: 8px; font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .rule { margin-top: 4px; color: var(--muted); font-size: 14px; }
+    .experiment + .result { margin-bottom: 26px; }
+    #big2 { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    .energy { padding: 10px 18px 0; }
+    .energy-bar { position: relative; height: 16px; margin-top: 6px; border-radius: 8px; background: var(--track); overflow: hidden; }
+    #energy-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--current); border-radius: 8px 0 0 8px; }
+    #energy-fill.over { background: #c8352a; }
+    .energy-tick { position: absolute; top: -2px; bottom: -2px; left: 50%; width: 3px; background: var(--ink); }
+    .energy-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .energy-scale span:nth-child(2) { transform: translateX(-10%); color: var(--ink); font-weight: 650; }
+    .energy p { font-size: 14px; font-variant-numeric: tabular-nums; }
+    .energy output { color: var(--current); font-weight: 750; }
+    .fuse-body { fill: var(--surface); stroke: var(--wire); stroke-width: 2.2; }
+    #fuse-wire { stroke: var(--wire); stroke-width: 1.4; fill: none; }
+    #fuse-group.blown .fuse-body { fill: #6b5f57; }
+    #mov-body { stroke: var(--wire); stroke-width: 2.2; fill: var(--mov); transition: fill .15s; }
+    #mov-halo { fill: #ffb56b; opacity: 0; }
+    #mov-crack { fill: none; stroke: #ffd0a0; stroke-width: 1.8; stroke-linejoin: round; opacity: 0; }
+    .soot { fill: #555; opacity: 0; }
+    #bolt { fill: #ffd34d; stroke: #b67a00; stroke-width: 1.2; stroke-linejoin: round; opacity: .25; }
+    .app-box { fill: var(--surface); stroke: var(--wire); stroke-width: 2.2; }
+    #app-volt { fill: var(--current); font-size: 14px; font-weight: 750; }
+    #status2 { fill: var(--ink); font-size: 13px; font-weight: 650; }
+    .water-figure { margin: 14px 0 0; padding: 10px 6px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .water-figure + p { margin-top: 12px; }
+    .water-figure text { font-size: 12px; }
+    .water-figure .scene-title { fill: var(--ink); font-size: 12.5px; font-weight: 700; }
+    .pipe-outer { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe-inner { fill: none; stroke: var(--water); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+    .tap-body { fill: var(--surface); stroke: var(--accent); stroke-width: 2.4; }
+    .tap-handle { stroke: var(--wire); stroke-width: 4; stroke-linecap: round; }
+    .stream { fill: var(--accent); opacity: .7; }
+    .tank-wall { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linejoin: round; }
+    .tank-water { fill: var(--water); }
+    .splash { fill: var(--accent); }
+    .spring { fill: none; stroke: var(--wire); stroke-width: 2.2; stroke-linejoin: round; }
+    .valve-disc { fill: var(--current); }
+    .valve-house { fill: var(--surface); stroke: var(--accent); stroke-width: 2.4; }
+    #surge-water { fill: var(--accent); opacity: .0; }
+    .gauge { fill: var(--surface); stroke: var(--wire); stroke-width: 2; }
+    #gauge-needle { stroke: var(--current); stroke-width: 2.6; stroke-linecap: round; }
+    .drop { fill: var(--accent); }
+    .lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}
+    .lab-link small{display:block;font-weight:400;opacity:.9}
+    .hint { color: var(--muted); font-size: 13px; }
+    .time-note { padding: 8px 18px 0; }
+    .repair p + p { margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>NTC e varistore</h1>
+        <p>Due guardiani all’ingresso di un alimentatore. La NTC frena il colpo di corrente quando lo accendi. Il varistore taglia le sovratensioni che arrivano dalla rete.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo e il pezzo vero</figcaption>
+        <div class="symbol-row">
+          <figure>
+            <svg viewBox="0 0 160 150" role="img" aria-labelledby="ntc-sym-title">
+              <title id="ntc-sym-title">NTC: un resistore attraversato da una riga piegata, con la scritta meno t gradi. Il pezzo vero è un dischetto scuro con due piedini.</title>
+              <path class="sym-mark" d="M14 34 H50 M110 34 H146"/>
+              <rect class="sym-body" x="50" y="24" width="60" height="20" rx="2"/>
+              <path class="sym-mark" d="M40 56 H54 L120 12"/>
+              <text class="sym-label" x="122" y="62">−t°</text>
+              <circle class="ntc-disc" cx="80" cy="96" r="22"/>
+              <text class="print-dark" x="80" y="99" text-anchor="middle">10D-9</text>
+              <path class="leg" d="M72 117 V146 M88 117 V146"/>
+            </svg>
+            <figcaption>NTC<small>termistore</small></figcaption>
+          </figure>
+          <figure>
+            <svg viewBox="0 0 160 150" role="img" aria-labelledby="mov-sym-title">
+              <title id="mov-sym-title">Varistore: un resistore attraversato da una riga piegata, con la lettera U. Il pezzo vero è un disco blu più grande con due piedini.</title>
+              <path class="sym-mark" d="M14 34 H50 M110 34 H146"/>
+              <rect class="sym-body" x="50" y="24" width="60" height="20" rx="2"/>
+              <path class="sym-mark" d="M40 56 H54 L120 12"/>
+              <text class="sym-label" x="124" y="62">U</text>
+              <circle class="mov-disc" cx="80" cy="96" r="27"/>
+              <text class="print" x="80" y="94" text-anchor="middle">14K</text>
+              <text class="print" x="80" y="106" text-anchor="middle">275</text>
+              <path class="leg" d="M71 122 V146 M89 122 V146"/>
+            </svg>
+            <figcaption>Varistore<small>MOV, VDR</small></figcaption>
+          </figure>
+        </div>
+        <p class="hint">La riga piegata vuol dire «il valore cambia da solo». Con t° cambia col calore, con U cambia con la tensione.</p>
+      </figure>
+
+      <!-- ================= Prova 1: l'accensione ================= -->
+      <section class="experiment" aria-label="Prova la NTC all’accensione">
+        <h2 class="section-label">Prova 1: l’accensione</h2>
+        <svg id="circuit1" class="circuit" viewBox="0 0 360 196" role="img" aria-labelledby="c1-title c1-desc">
+          <title id="c1-title">Rete, spina, NTC, ponte, condensatore grosso e carico</title>
+          <desc id="c1-desc">La rete passa per la spina e per la NTC, entra nel ponte e carica un condensatore elettrolitico grosso, che alimenta il carico. Il condensatore scarico, all’accensione, è quasi un corto.</desc>
+          <g class="faded">
+            <circle class="source-ring" cx="30" cy="110" r="17"/>
+            <path class="wire" d="M20 110 q5 -10 10 0 t10 0" style="stroke-width:1.8"/>
+            <text class="tag" x="6" y="170">rete 230 V~</text>
+          </g>
+          <path class="wire" d="M30 93 V70 H52 M84 70 H104 M150 70 H188 M236 70 H326 V86 M326 134 V150 H236 M188 150 H30 V127 M276 70 V104 M276 116 V150"/>
+          <circle cx="52" cy="70" r="3.5" fill="var(--wire)"/><circle cx="84" cy="70" r="3.5" fill="var(--wire)"/>
+          <line id="blade" class="switch-blade" x1="52" y1="70" x2="84" y2="70"/>
+          <text class="tag" x="68" y="94" text-anchor="middle">spina</text>
+          <g id="ntc-group">
+            <circle id="ntc-halo" cx="127" cy="70" r="24"/>
+            <rect id="ntc-body" class="ntc-body" x="104" y="61" width="46" height="18" rx="2"/>
+            <path class="ntc-mark" d="M94 86 H106 L156 52"/>
+            <text class="tag" x="152" y="94">−t°</text>
+          </g>
+          <path id="bypass" class="wire" d="M104 70 H150" style="display:none"/>
+          <text id="ntc-live" x="127" y="44" text-anchor="middle">NTC · 25 °C · 10,0 Ω</text>
+          <rect class="bridge-box" x="188" y="58" width="48" height="104" rx="5"/>
+          <path class="bridge-mark" d="M212 88 L230 110 L212 132 L194 110 Z"/>
+          <text class="terminal" x="196" y="80" style="font-size:12px">~</text>
+          <text class="terminal" x="196" y="156" style="font-size:12px">~</text>
+          <text class="terminal" x="223" y="81" style="font-size:12px">+</text>
+          <text class="terminal" x="224" y="156" style="font-size:12px">−</text>
+          <text class="tag" x="212" y="180" text-anchor="middle">ponte</text>
+          <path class="cap-plate" d="M262 104 H290 M262 116 Q276 110 290 116"/>
+          <text class="terminal" x="294" y="102" style="font-size:12px">+</text>
+          <text id="cap-label" class="value" x="276" y="180" text-anchor="middle">470 µF</text>
+          <rect class="load" x="316" y="86" width="20" height="48" rx="2"/>
+          <text id="load-label" class="value" x="331" y="54" text-anchor="middle">100 W</text>
+          <path id="q-line" d="M30 93 V70 H188" fill="none"/>
+          <path id="q-ret" d="M188 150 H30 V127" fill="none"/>
+          <path id="q-plus" d="M236 70 H276" fill="none"/>
+          <path id="q-cap" d="M276 70 V150" fill="none"/>
+          <path id="q-load" d="M276 70 H326 V150 H276" fill="none"/>
+          <path id="q-minus" d="M276 150 H236" fill="none"/>
+          <g id="arrows1" aria-hidden="true"></g>
+          <text id="status1" x="180" y="20" text-anchor="middle" class="value" style="font-size:13px">Spina staccata</text>
+        </svg>
+        <div class="readings" aria-live="off">
+          <p><output id="now-t">t = 0 ms</output> · corrente <output id="now-i">0 A</output></p>
+          <p>Condensatore: <output id="now-vc">0 V</output></p>
+        </div>
+        <div class="segmented" role="group" aria-label="Quale accensione">
+          <button type="button" id="scen-with" aria-pressed="true">NTC fredda</button>
+          <button type="button" id="scen-without" aria-pressed="false">Senza NTC</button>
+          <button type="button" id="scen-hot" aria-pressed="false">NTC calda</button>
+        </div>
+        <button type="button" class="replay" id="replay1">⟲ Stacca e riattacca la spina</button>
+
+        <figure class="scope-figure">
+          <figcaption class="section-label">La corrente che carica il condensatore · 60 ms</figcaption>
+          <svg id="scope1" viewBox="0 0 360 214" role="img" aria-labelledby="s1-title s1-desc">
+            <title id="s1-title">Corrente di spunto nei primi 60 millisecondi</title>
+            <desc id="s1-desc">Traccia calcolata dal modello della pagina.</desc>
+            <rect class="scope-screen" x="4" y="4" width="352" height="206" rx="12"/>
+            <path id="s1-grid" class="scope-grid"/>
+            <path id="s1-axis" class="scope-axis"/>
+            <text id="s1-top" x="40" y="26" text-anchor="end">150</text>
+            <text id="s1-mid" x="40" y="100" text-anchor="end">75</text>
+            <text x="40" y="176" text-anchor="end">0 A</text>
+            <path id="s1-vc" class="trace-blue"/>
+            <path id="s1-other" class="ghost-red"/>
+            <path id="s1-ghost" class="ghost"/>
+            <line id="s1-peak" class="peak-line" x1="44" x2="340"/>
+            <line id="s1-peak-other" class="peak-line-red" x1="44" x2="340"/>
+            <text id="s1-peak-text" class="scope-value" x="336" y="0" text-anchor="end"></text>
+            <text id="s1-other-text" class="scope-red" x="336" y="0" text-anchor="end"></text>
+            <path id="s1-live" class="live"/>
+            <circle id="s1-pen" class="pen" r="3.6" cx="44" cy="172"/>
+            <text x="44" y="190">0</text><text x="192" y="190" text-anchor="middle">30 ms</text><text x="340" y="190" text-anchor="end">60 ms</text>
+            <text id="s1-leg-sel" x="16" y="204" style="fill:var(--trace);font-weight:700">— NTC fredda</text>
+            <text id="s1-leg-other" x="120" y="204" class="scope-red" style="font-size:11px;font-weight:400">- - senza NTC</text>
+            <text x="344" y="204" text-anchor="end" class="scope-blue">··· tensione sul C</text>
+          </svg>
+        </figure>
+
+        <figure class="scope-figure">
+          <figcaption class="section-label">La NTC si scalda · 2 minuti</figcaption>
+          <svg id="scope2" viewBox="0 0 360 134" role="img" aria-labelledby="s2-title s2-desc">
+            <title id="s2-title">Resistenza della NTC nei primi due minuti</title>
+            <desc id="s2-desc">La resistenza scende man mano che la NTC si scalda.</desc>
+            <rect class="scope-screen" x="4" y="4" width="352" height="126" rx="12"/>
+            <path id="s2-grid" class="scope-grid"/>
+            <text x="40" y="24" text-anchor="end">10 Ω</text>
+            <text x="40" y="62" text-anchor="end">5</text>
+            <text x="40" y="100" text-anchor="end">0</text>
+            <path id="s2-ghost" class="ghost" style="stroke:var(--trace-in);opacity:.25"/>
+            <path id="s2-live" class="trace-cyan"/>
+            <circle id="s2-pen" class="pen" r="3.4" cx="44" cy="20" style="fill:#e6fbff"/>
+            <text id="s2-value" class="scope-value" x="336" y="26" text-anchor="end"></text>
+            <text x="44" y="118">0</text><text x="192" y="118" text-anchor="middle">1 min</text><text x="340" y="118" text-anchor="end">2 min</text>
+          </svg>
+        </figure>
+        <p class="time-note hint">Al rallentatore: i primi 60 ms durano 6 s; poi i due minuti passano in 7 s. La spina entra nel momento peggiore, sul picco della rete.</p>
+
+        <div class="controls">
+          <div class="control">
+            <label for="cap">Condensatore dopo il ponte <output id="cap-out" for="cap">470 µF</output></label>
+            <input id="cap" type="range" min="0" max="4" step="1" value="3" aria-valuetext="470 microfarad">
+            <div class="range-limits"><span>47 µF</span><span>100 · 220 · 470</span><span>1000 µF</span></div>
+          </div>
+          <div class="control">
+            <label for="load">Carico <output id="load-out" for="load">100 W</output></label>
+            <input id="load" type="range" min="0" max="4" step="1" value="3" aria-valuetext="100 watt">
+            <div class="range-limits"><span>a vuoto</span><span>25 · 50 · 100</span><span>200 W</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Il picco di corrente all’accensione" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">Il numero che conta · il picco all’accensione</h2>
+        <output id="big" for="cap load" data-amps="0" data-with="0" data-without="0" data-hot="0">0 A</output>
+        <p id="numbers" class="numbers"></p>
+        <p id="calculation"></p>
+        <p id="rule" class="rule"></p>
+      </section>
+
+      <!-- ================= Prova 2: il colpo sulla rete ================= -->
+      <section class="experiment" aria-label="Prova il varistore">
+        <h2 class="section-label">Prova 2: il colpo sulla rete</h2>
+        <svg id="circuit2" class="circuit" viewBox="0 0 360 190" role="img" aria-labelledby="c2-title c2-desc">
+          <title id="c2-title">Rete, fusibile, varistore in parallelo e apparecchio</title>
+          <desc id="c2-desc">Il varistore sta fra i due fili della rete, subito dopo il fusibile. Finché la tensione è normale non fa niente. Quando arriva un colpo, conduce moltissimo e tiene bassa la tensione che arriva all’apparecchio.</desc>
+          <g class="faded">
+            <circle class="source-ring" cx="30" cy="105" r="17"/>
+            <path class="wire" d="M20 105 q5 -10 10 0 t10 0" style="stroke-width:1.8"/>
+            <text class="tag" x="6" y="172">rete 230 V~</text>
+          </g>
+          <path class="wire" d="M30 88 V60 H96 M136 60 H308 V72 M308 138 V150 H30 V122 M180 60 V84 M180 128 V150"/>
+          <circle cx="180" cy="60" r="3.5" fill="var(--wire)"/><circle cx="180" cy="150" r="3.5" fill="var(--wire)"/>
+          <path id="bolt" d="M70 6 L58 30 H67 L60 52 L80 24 H70 L78 6 Z"/>
+          <g id="fuse-group">
+            <rect class="fuse-body" x="96" y="52" width="40" height="16" rx="8"/>
+            <path id="fuse-wire" d="M100 60 H132"/>
+            <text class="tag" x="116" y="42" text-anchor="middle">fusibile</text>
+          </g>
+          <circle id="mov-halo" cx="180" cy="106" r="30"/>
+          <circle class="soot" cx="166" cy="92" r="7"/><circle class="soot" cx="194" cy="118" r="9"/><circle class="soot" cx="172" cy="124" r="6"/>
+          <rect id="mov-body" x="170" y="84" width="20" height="44" rx="3"/>
+          <path class="mov-mark" d="M164 134 H172 L198 78"/>
+          <path id="mov-crack" d="M172 92 L179 101 L174 108 L183 116 L178 126"/>
+          <text class="tag" x="202" y="100">varistore</text>
+          <text class="tag" x="202" y="115">275 V~</text>
+          <rect class="app-box" x="268" y="72" width="80" height="66" rx="6"/>
+          <text class="tag" x="308" y="96" text-anchor="middle">apparecchio</text>
+          <text id="app-volt" x="308" y="120" text-anchor="middle">325 V</text>
+          <path id="r-line" d="M30 88 V60 H180" fill="none"/>
+          <path id="r-mov" d="M180 60 V150" fill="none"/>
+          <path id="r-app" d="M180 60 H308 V72" fill="none"/>
+          <path id="r-app2" d="M308 138 V150 H180" fill="none"/>
+          <path id="r-ret" d="M180 150 H30 V122" fill="none"/>
+          <g id="arrows2" aria-hidden="true"></g>
+          <text id="status2" x="356" y="178" text-anchor="end">Rete normale: il varistore dorme</text>
+        </svg>
+
+        <figure class="scope-figure">
+          <figcaption class="section-label">La tensione all’apparecchio · e la lente sul colpo</figcaption>
+          <svg id="scope3" viewBox="0 0 360 318" role="img" aria-labelledby="s3-title s3-desc">
+            <title id="s3-title">Tensione all’apparecchio e corrente nel varistore</title>
+            <desc id="s3-desc">Traccia calcolata dal modello della pagina.</desc>
+            <defs><clipPath id="clipB"><rect x="44" y="170" width="296" height="110"/></clipPath><clipPath id="clipA"><rect x="44" y="18" width="296" height="104"/></clipPath></defs>
+            <rect class="scope-screen" x="4" y="4" width="352" height="310" rx="12"/>
+            <text class="scope-title" x="48" y="16">RETE · 40 ms</text>
+            <path id="s3a-grid" class="scope-grid"/>
+            <path id="s3a-axis" class="scope-axis"/>
+            <text x="40" y="24" text-anchor="end">+1 kV</text>
+            <text x="40" y="74" text-anchor="end">0</text>
+            <text x="40" y="124" text-anchor="end">−1 kV</text>
+            <rect id="s3-band" class="lens" x="0" y="18" width="6" height="104"/>
+            <path id="s3-zoomlines" class="lens" style="fill:none"/>
+            <g clip-path="url(#clipA)">
+              <path id="s3a-open" class="ghost-red"/>
+              <path id="s3a-ghost" class="ghost"/>
+              <path id="s3a-live" class="live"/>
+            </g>
+            <text x="44" y="138">0</text><text x="192" y="138" text-anchor="middle">20 ms</text><text x="340" y="138" text-anchor="end">40 ms</text>
+            <text class="scope-title" x="48" y="164">LENTE · 200 µs DAL COLPO</text>
+            <path id="s3b-grid" class="scope-grid"/>
+            <text x="40" y="176" text-anchor="end">1 kV</text>
+            <text x="40" y="284" text-anchor="end">0</text>
+            <text id="s3b-itop" class="scope-blue" x="344" y="176" text-anchor="end"></text>
+            <g clip-path="url(#clipB)">
+              <path id="s3b-open" class="ghost-red"/>
+              <path id="s3b-ighost" class="ghost" style="stroke:var(--trace-in)"/>
+              <path id="s3b-ilive" class="trace-cyan"/>
+              <path id="s3b-ghost" class="ghost"/>
+              <path id="s3b-live" class="live"/>
+            </g>
+            <text id="s3b-opentext" class="scope-red" x="336" y="250" text-anchor="end"></text>
+            <text id="s3b-crack" class="scope-red" x="0" y="0" text-anchor="middle"></text>
+            <circle id="s3-pen" class="pen" r="3.6" cx="44" cy="68"/>
+            <text x="44" y="298">0</text><text x="192" y="298" text-anchor="middle">100 µs</text><text x="340" y="298" text-anchor="end">200 µs</text>
+            <text x="16" y="312" style="fill:var(--trace);font-weight:700">— all’apparecchio</text>
+            <text x="130" y="312" class="scope-red" style="font-size:11px;font-weight:400">- - senza varistore</text>
+            <text x="344" y="312" text-anchor="end" class="scope-blue">— nel varistore</text>
+          </svg>
+        </figure>
+        <div class="energy" aria-live="off">
+          <p>Energia nel varistore: <output id="e-live">0 J</output></p>
+          <div class="energy-bar"><div id="energy-fill"></div><div class="energy-tick"></div></div>
+          <div class="energy-scale"><span>0</span><span>regge 100 J</span><span>200 J</span></div>
+        </div>
+        <p class="time-note hint">Un colpo vero dura pochi milionesimi di secondo: sulla rete è una riga sottile. La lente lo allarga: 200 µs durano 4 s. In un apparecchio vero, a tensione di rete, si guarda e basta: al banco non si misura sotto rete.</p>
+        <button type="button" class="replay" id="replay2">⚡ Manda il colpo</button>
+        <div class="controls">
+          <div class="control">
+            <label for="kv">Il colpo (a vuoto) <output id="kv-out" for="kv">2 kV</output></label>
+            <input id="kv" type="range" min="0" max="7" step="1" value="3" aria-valuetext="2 chilovolt">
+            <div class="range-limits"><span>nessuno</span><span>0,5 · 1 · 2 · 3 · 4 · 6</span><span>8 kV</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="result" aria-label="La tensione che arriva all’apparecchio" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">Il numero che conta · il picco all’apparecchio</h2>
+        <output id="big2" for="kv" data-volts="0" data-open="0" data-energy="0" data-amps="0" data-exploded="0">0 V</output>
+        <p id="numbers2" class="numbers"></p>
+        <p id="rule2" class="rule"></p>
+      </section>
+
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Come l’acqua: un rubinetto e una valvola</h2>
+        <p>La NTC è un rubinetto che si apre piano. Se apri tutto di colpo su un serbatoio vuoto, l’acqua sbatte e schizza: è il picco. Fredda, la NTC lascia passare un filo; scaldandosi si apre del tutto.</p>
+        <figure class="water-figure">
+          <svg id="taps" viewBox="0 0 360 178" role="img" aria-labelledby="taps-title">
+            <title id="taps-title">Due rubinetti su due serbatoi vuoti: quello senza NTC si apre di colpo e schizza, quello con la NTC si apre piano</title>
+            <text class="scene-title" x="90" y="16" text-anchor="middle">senza NTC: di colpo</text>
+            <text class="scene-title" x="270" y="16" text-anchor="middle">con NTC: piano</text>
+            <g id="tapA">
+              <path class="pipe-outer" d="M10 40 H86"/><path class="pipe-inner" d="M10 40 H86"/>
+              <rect class="tap-body" x="84" y="30" width="26" height="22" rx="5"/>
+              <path class="pipe-outer" d="M104 52 V62" style="stroke-width:9"/>
+              <line class="tap-handle" x1="97" y1="30" x2="97" y2="16"/>
+              <rect class="stream" x="99" y="66" width="10" height="0"/>
+              <rect class="tank-water" x="61" y="160" width="86" height="0"/>
+              <path class="tank-wall" d="M60 98 V162 H148 V98"/>
+              <g class="splashes"></g>
+            </g>
+            <g id="tapB" transform="translate(180 0)">
+              <path class="pipe-outer" d="M10 40 H86"/><path class="pipe-inner" d="M10 40 H86"/>
+              <rect class="tap-body" x="84" y="30" width="26" height="22" rx="5"/>
+              <path class="pipe-outer" d="M104 52 V62" style="stroke-width:9"/>
+              <line class="tap-handle" x1="97" y1="30" x2="97" y2="16"/>
+              <rect class="stream" x="99" y="66" width="10" height="0"/>
+              <rect class="tank-water" x="61" y="160" width="86" height="0"/>
+              <path class="tank-wall" d="M60 98 V162 H148 V98"/>
+              <g class="splashes"></g>
+            </g>
+            <text x="104" y="176" text-anchor="middle">serbatoio = condensatore</text>
+            <text x="284" y="176" text-anchor="middle">rubinetto = NTC</text>
+          </svg>
+        </figure>
+        <p>Il varistore è la valvola di sovrappressione: una molla la tiene chiusa. Con la pressione normale non perde una goccia. Se arriva un colpo d’ariete, la valvola si alza e scarica l’acqua di troppo: a valle la pressione resta quasi normale.</p>
+        <figure class="water-figure">
+          <svg id="relief" viewBox="0 0 360 172" role="img" aria-labelledby="relief-title">
+            <title id="relief-title">Tubo con una valvola a molla verso lo scarico: quando arriva un colpo di pressione la valvola si alza e scarica, e il manometro dell’apparecchio quasi non si muove</title>
+            <path class="pipe-outer" d="M10 128 H286 M170 128 V70"/>
+            <path class="pipe-inner" d="M10 128 H286 M170 128 V70"/>
+            <rect id="surge-water" x="10" y="123" width="40" height="10" rx="5"/>
+            <rect class="valve-house" x="150" y="34" width="40" height="40" rx="6"/>
+            <path id="spring" class="spring" d=""/>
+            <rect id="valve-disc" class="valve-disc" x="156" y="62" width="28" height="6" rx="2"/>
+            <path class="pipe-outer" d="M190 48 H226 V74" style="stroke-width:9"/>
+            <path class="pipe-inner" d="M190 48 H226 V74" style="stroke-width:4.5"/>
+            <path class="tank-wall" d="M210 80 V98 H242 V80"/>
+            <g id="spill"></g>
+            <rect class="app-box" x="286" y="104" width="62" height="48" rx="6"/>
+            <text x="317" y="166" text-anchor="middle">apparecchio</text>
+            <circle class="gauge" cx="317" cy="128" r="17"/>
+            <path d="M304 134 A14 14 0 0 1 330 134" fill="none" stroke="var(--muted)" stroke-width="1.4"/>
+            <path d="M326 118 A14 14 0 0 1 330 134" fill="none" stroke="#c8352a" stroke-width="3"/>
+            <line id="gauge-needle" x1="317" y1="128" x2="305" y2="128"/>
+            <text x="170" y="24" text-anchor="middle">valvola a molla = varistore</text>
+            <text x="226" y="114" text-anchor="middle">scarico</text>
+            <text id="relief-note" x="12" y="160">pressione normale</text>
+          </svg>
+        </figure>
+      </section>
+
+      <a class="lab-link" href="ntc-varistor-faults.html"><span>Guasti all’ingresso<small>NTC aperta, varistore in corto o esploso: misura a spina staccata e trova.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p><strong>Tutto a spina staccata.</strong> L’ingresso sta sulla rete: si guarda e si misura in ohm, mai sotto tensione.</p>
+        <p>Un varistore annerito o spaccato, vicino a un fusibile saltato, racconta un picco sulla rete. Si cambiano tutti e due, con un varistore della stessa tensione (275 V per la rete a 230 V).</p>
+        <p>Una NTC aperta: l’apparecchio è morto, ma il fusibile è sano e tutto quello che sta dopo di solito è sano. A freddo deve leggere il suo valore (per esempio 10 Ω).</p>
+        <p>Una NTC che non fa in tempo a raffreddarsi (spegni e riaccendi subito) non protegge: il colpo passa quasi intero.</p>
+      </aside>
+    </main>
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="fuse.html" rel="prev"><span>Precedente</span>← Fusibile</a>
+      <a href="power-supply-lab.html" rel="next"><span>Successiva</span>Alimentatore completo →</a>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      // ================= Modello 1: accensione su un condensatore scarico =================
+      // Rete 230 V a 50 Hz, chiusa sul picco (il caso peggiore); 1 V per diodo, due in serie;
+      // 2,5 Ω fra rete, cavo, ponte e condensatore. Carico a resistenza fissa: W a 300 V.
+      // NTC: R(T) = R25 · exp(B (1/T − 1/298 K)); capacità termica CTH, dissipazione DELTA verso l'aria.
+      const F = 50, VPK = 230 * Math.SQRT2, VF = 1, RW = 2.5, VDC = 300;
+      const R25 = 10, BETA = 3000, CTH = 0.5, DELTA = 0.012, TA = 25;
+      const T_FAST = 0.06, T_LONG = 120;
+      const CAPS = [47e-6, 100e-6, 220e-6, 470e-6, 1000e-6], LOADS = [0, 25, 50, 100, 200];
+      const ntcR = T => R25 * Math.exp(BETA * (1 / (T + 273.15) - 1 / 298.15));
+
+      function run(farads, watts, ntc, T0, long) {
+        const RL = watts > 0 ? VDC * VDC / watts : Infinity;
+        let vc = 0, T = T0, t = 0, peak = 0, k = 0, eNtc = 0;
+        let acc = 0, accT = 0, nextSlow = 0;
+        const fast = [], slow = [{ t: 0, T: T0, R: ntc ? ntcR(T0) : 0, irms: 0 }];
+        const tEnd = long ? T_LONG : T_FAST;
+        while (t < tEnd - 1e-12) {
+          const dt = t < 0.2 ? 1e-5 : t < 1 ? 1e-4 : 2e-4;
+          const vs = VPK * Math.cos(2 * Math.PI * F * t);          // si chiude sul picco
+          const rect = Math.max(0, Math.abs(vs) - 2 * VF);
+          const r = RW + (ntc ? ntcR(T) : 0);
+          // Eulero all'indietro: C (vn − vc)/dt = i − vn/RL, con i = (rect − vn)/r se il ponte conduce
+          let vn = (vc * farads / dt + rect / r) / (farads / dt + 1 / r + 1 / RL), i;
+          if (vn < rect) i = (rect - vn) / r; else { i = 0; vn = vc * farads / dt / (farads / dt + 1 / RL); }
+          const now = Math.max(0, (rect - vc) / r);           // la corrente vera all'inizio del passo
+          if (t < 0.2 && now > peak) peak = now;
+          if (t < T_FAST && k++ % 2 === 0) fast.push({ t, i: now, s: vs >= 0 ? 1 : -1, vc, il: RL === Infinity ? 0 : vc / RL, T });
+          vc = vn;
+          if (ntc) { const p = i * i * ntcR(T); if (t < 0.2) eNtc += p * dt; T += dt * (p - DELTA * (T - TA)) / CTH; }
+          t += dt;
+          if (long) {
+            acc += i * i * dt; accT += dt;
+            if (t >= nextSlow + 0.5) { slow.push({ t, T, R: ntc ? ntcR(T) : 0, irms: Math.sqrt(acc / accT), vc }); acc = 0; accT = 0; nextSlow = t; }
+          }
+        }
+        return { peak, fast, slow, T, R: ntc ? ntcR(T) : 0, eNtc, vc };
+      }
+      const cache = new Map();
+      function scenarios(farads, watts) {
+        const key = `${farads}|${watts}`;
+        if (cache.has(key)) return cache.get(key);
+        const cold = run(farads, watts, true, TA, true);
+        const none = run(farads, watts, false, TA, false);
+        const hot = run(farads, watts, true, cold.T, true);
+        const last = cold.slow[cold.slow.length - 1];
+        const out = { cold, none, hot, steadyW: last.irms ** 2 * cold.R };
+        cache.set(key, out);
+        return out;
+      }
+      // Gancio per i controlli: i tre picchi e lo stato a regime.
+      window.model = (farads, watts) => {
+        const s = scenarios(farads, watts);
+        return { with: s.cold.peak, without: s.none.peak, hot: s.hot.peak, tEnd: s.cold.T, rEnd: s.cold.R, eNtc: s.cold.eNtc, steadyW: s.steadyW };
+      };
+      window.ntcR = ntcR;
+
+      // ================= Modello 2: il colpo sulla rete =================
+      // Colpo 1,2/50 µs (a vuoto) con 2 Ω di impedenza, sopra la rete; varistore I = 1 mA · (V / 430 V)^22.
+      const VN = 430, ALPHA = 22, ZS = 2, RAPP = 500, EMAX = 100, T_HIT = 0.0245;
+      const KVS = [0, 0.5, 1, 2, 3, 4, 6, 8];
+      const imov = v => Math.sign(v) * 1e-3 * Math.pow(Math.abs(v) / VN, ALPHA);
+      const wave = (amp, t) => t < 0 ? 0 : amp * 1.037 * (Math.exp(-t / 68.2e-6) - Math.exp(-t / 0.405e-6));
+      function clampV(vs) { // (vs − v)/ZS = imov(v) + v/RAPP, monotona: bisezione
+        let lo = Math.min(0, vs), hi = Math.max(0, vs);
+        for (let k = 0; k < 70; k++) { const m = (lo + hi) / 2; if ((vs - m) / ZS - imov(m) - m / RAPP > 0) lo = m; else hi = m; }
+        return (lo + hi) / 2;
+      }
+      const mains = t => VPK * Math.sin(2 * Math.PI * F * t);
+      const surgeCache = new Map();
+      function surge(kv) {
+        if (surgeCache.has(kv)) return surgeCache.get(kv);
+        const amp = kv * 1000, base = mains(T_HIT);
+        let t = -10e-6, energy = 0, vmax = clampV(base), imax = 0, vopen = base, crackAt = null, nextRec = -10e-6;
+        const zoom = [];
+        while (t <= 400e-6) {
+          const dt = t >= 0 && t < 6e-6 ? 2e-8 : 2e-7;
+          const voc = base + wave(amp, t), v = clampV(voc), i = imov(v);
+          energy += v * i * dt;
+          if (energy > EMAX && crackAt === null) crackAt = t;
+          if (v > vmax) vmax = v; if (i > imax) imax = i; if (voc > vopen) vopen = voc;
+          if (t <= 190e-6 && t >= nextRec - 1e-12) { zoom.push({ t, v, i, voc, e: energy }); nextRec = t + (t < 6e-6 ? 2e-7 : 1e-6); }
+          t += dt;
+        }
+        const out = { kv, vmax, imax, energy, vopen, exploded: energy > EMAX, crackAt, zoom, base };
+        surgeCache.set(kv, out);
+        return out;
+      }
+      window.surge = kv => { const s = surge(kv); return { vmax: s.vmax, imax: s.imax, energy: s.energy, vopen: s.vopen, exploded: s.exploded }; };
+      window.movCurrent = imov;
+
+      // ================= interfaccia =================
+      const $ = id => document.getElementById(id);
+      const nf = d => new Intl.NumberFormat('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
+      const zero = nf(0), one = nf(1), two = nf(2);
+      const A = a => { a = Math.abs(a); return a < 0.005 ? '0 A' : a < 10 ? `${one.format(a)} A` : `${zero.format(a)} A`; };
+      const V = v => Math.abs(v) >= 1000 ? `${one.format(v / 1000)} kV` : `${zero.format(v)} V`;
+      const ohm = r => `${r < 10 ? two.format(r) : one.format(r)} Ω`;
+      const J = e => e < 10 ? `${one.format(e)} J` : `${zero.format(e)} J`;
+      const capText = f => `${zero.format(f * 1e6)} µF`;
+      const loadText = w => w === 0 ? 'a vuoto' : `${w} W`;
+      const kvText = k => k === 0 ? 'nessuno' : `${String(k).replace('.', ',')} kV`;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const SVGNS = 'http://www.w3.org/2000/svg';
+      const pts = list => list.length ? 'M' + list.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L') : '';
+
+      function makeFlows(names, prefix, group) {
+        return Object.fromEntries(names.map(name => {
+          const path = $(`${prefix}-${name}`), length = path.getTotalLength();
+          const arrows = Array.from({ length: Math.max(2, Math.round(length / 34)) }, () => {
+            const a = document.createElementNS(SVGNS, 'path');
+            a.setAttribute('d', 'M-5 -4 L0 0 L-5 4'); a.setAttribute('class', 'flow-arrow');
+            $(group).appendChild(a); return a;
+          });
+          return [name, { path, length, arrows, offset: 0 }];
+        }));
+      }
+      function moveFlow(f, amps, delta, scale) {
+        const speed = Math.abs(amps) < 1e-3 ? 0 : Math.min(190, scale * Math.sqrt(Math.abs(amps)));
+        if (!reduce.matches) f.offset += Math.sign(amps) * speed * delta;
+        f.arrows.forEach((arrow, i) => {
+          arrow.style.display = speed ? '' : 'none';
+          if (!speed) return;
+          const d = ((f.offset + i * f.length / f.arrows.length) % f.length + f.length) % f.length;
+          const p = f.path.getPointAtLength(d), b = f.path.getPointAtLength(Math.max(0, d - .5)), a = f.path.getPointAtLength(Math.min(f.length, d + .5));
+          arrow.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(a.y - b.y, a.x - b.x) * 180 / Math.PI + (amps < 0 ? 180 : 0)})`);
+        });
+      }
+
+      // ---------- Prova 1 ----------
+      const flows1 = makeFlows(['line', 'ret', 'plus', 'cap', 'load', 'minus'], 'q', 'arrows1');
+      let farads = 470e-6, watts = 100, scen = 'cold', S = null;
+      const PRE = 0.8, DUR_A = 6, DUR_B = 7, HOLD = 3, LOOP1 = PRE + DUR_A + DUR_B + HOLD;
+      let clock1 = 0;
+      const X0 = 44, X1 = 340, YB = 172, YT = 22;
+      const NICE = [10, 20, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300];
+      let ampScale = 150, live1 = [], live2 = [];
+      const xA = t => X0 + t / T_FAST * (X1 - X0);
+      const yA = a => YB - a / ampScale * (YB - YT);
+      const xB = t => X0 + t / T_LONG * (X1 - X0);
+      const yB = r => 100 - r / R25 * 80;
+
+      function heat(T) { // colore del corpo: grigio scuro freddo → ambra → rosso
+        const k = Math.max(0, Math.min(1, (T - TA) / 125));
+        const stops = [[78, 92, 98], [222, 150, 48], [214, 64, 40]];
+        const [a, b, f] = k < .5 ? [stops[0], stops[1], k * 2] : [stops[1], stops[2], (k - .5) * 2];
+        const mix = i => Math.round(a[i] + (b[i] - a[i]) * f);
+        return { fill: `rgb(${mix(0)} ${mix(1)} ${mix(2)})`, glow: Math.min(.55, k * .7) };
+      }
+
+      function drawScope1() {
+        const sel = S[scen], other = scen === 'none' ? S.cold : S.none;
+        const top = Math.max(sel.peak, other.peak) * 1.08;
+        ampScale = NICE.find(n => n >= top) || 300;
+        let grid = '';
+        for (let k = 0; k <= 6; k++) grid += `M${X0 + k * (X1 - X0) / 6} ${YT} V${YB} `;
+        for (let k = 0; k < 4; k++) grid += `M${X0} ${YT + k * (YB - YT) / 4} H${X1} `;
+        $('s1-grid').setAttribute('d', grid);
+        $('s1-axis').setAttribute('d', `M${X0} ${YB} H${X1}`);
+        $('s1-top').textContent = zero.format(ampScale); $('s1-mid').textContent = zero.format(ampScale / 2);
+        live1 = sel.fast.map(p => [xA(p.t), yA(p.i)]);
+        $('s1-ghost').setAttribute('d', pts(live1));
+        $('s1-other').setAttribute('d', pts(other.fast.map(p => [xA(p.t), yA(p.i)])));
+        $('s1-vc').setAttribute('d', pts(sel.fast.filter((_, i) => i % 3 === 0).map(p => [xA(p.t), YB - p.vc / 330 * (YB - YT) * .55])));
+        const ys = yA(sel.peak), yo = yA(other.peak);
+        $('s1-peak').setAttribute('y1', ys); $('s1-peak').setAttribute('y2', ys);
+        $('s1-peak-other').setAttribute('y1', yo); $('s1-peak-other').setAttribute('y2', yo);
+        const names = { cold: 'NTC fredda', none: 'senza NTC', hot: 'NTC calda' };
+        $('s1-peak-text').textContent = `${names[scen]}: picco ${A(sel.peak)}`;
+        $('s1-other-text').textContent = `${scen === 'none' ? 'NTC fredda' : 'senza NTC'}: ${A(other.peak)}`;
+        // le due etichette non si pestano: la più alta sopra la sua riga, l'altra sotto se sono vicine
+        let tSel = ys - 6, tOther = yo - 6;
+        if (Math.abs(ys - yo) < 18) { if (ys <= yo) tOther = yo + 15; else tSel = ys + 15; }
+        $('s1-peak-text').setAttribute('y', Math.max(34, Math.min(166, tSel)));
+        $('s1-other-text').setAttribute('y', Math.max(34, Math.min(166, tOther)));
+        $('s1-leg-sel').textContent = `— ${names[scen]}`;
+        $('s1-leg-other').textContent = `- - ${scen === 'none' ? 'NTC fredda' : 'senza NTC'}`;
+        // resistenza nei due minuti
+        let g2 = '';
+        for (let k = 0; k <= 4; k++) g2 += `M${X0 + k * (X1 - X0) / 4} 20 V100 `;
+        g2 += `M${X0} 20 H${X1} M${X0} 60 H${X1} M${X0} 100 H${X1}`;
+        $('s2-grid').setAttribute('d', g2);
+        live2 = scen === 'none' ? [] : sel.slow.map(p => [xB(p.t), yB(p.R)]);
+        $('s2-ghost').setAttribute('d', pts(live2));
+      }
+
+      function recompute1() {
+        S = scenarios(farads, watts);
+        $('cap-out').textContent = capText(farads); $('cap').setAttribute('aria-valuetext', `${zero.format(farads * 1e6)} microfarad`);
+        $('load-out').textContent = loadText(watts); $('load').setAttribute('aria-valuetext', watts ? `${watts} watt` : 'a vuoto');
+        $('cap-label').textContent = capText(farads); $('load-label').textContent = loadText(watts);
+        const sel = S[scen], big = $('big');
+        big.textContent = A(sel.peak);
+        big.dataset.amps = String(sel.peak); big.dataset.with = String(S.cold.peak);
+        big.dataset.without = String(S.none.peak); big.dataset.hot = String(S.hot.peak);
+        big.dataset.scenario = scen;
+        $('numbers').textContent = `NTC fredda ${A(S.cold.peak)} · senza NTC ${A(S.none.peak)} · NTC calda ${A(S.hot.peak)}`;
+        const v0 = VPK - 2 * VF;
+        $('calculation').textContent = `Al primo istante il condensatore è scarico, quasi un corto: ${zero.format(v0)} V ÷ ${one.format(RW)} Ω = ${A(v0 / RW)} senza NTC; ${zero.format(v0)} V ÷ (${one.format(RW)} + 10) Ω = ${A(v0 / (RW + R25))} con la NTC fredda.`;
+        $('rule').textContent = watts === 0
+          ? `A vuoto la NTC si scalda solo col colpo dell’accensione e poi torna fredda: dopo due minuti è a ${zero.format(S.cold.T)} °C, ${ohm(S.cold.R)}.`
+          : `Con ${watts} W, dopo due minuti la NTC è a ${zero.format(S.cold.T)} °C e vale ${ohm(S.cold.R)}: ci perde ${one.format(S.steadyW)} W. Se la riaccendi subito, è ancora calda e il colpo passa: ${A(S.hot.peak)}.`;
+        drawScope1();
+        render1(0);
+      }
+
+      function stateAt1(c) { // dove siamo nella storia, al tempo di schermo c
+        const sel = S[scen];
+        if (c < PRE) return { phase: 'off', simT: 0, i: 0, s: 1, vc: 0, il: 0, T: scen === 'hot' ? S.cold.T : TA };
+        if (c < PRE + DUR_A) {
+          const simT = (c - PRE) / DUR_A * T_FAST, n = sel.fast.length;
+          const p = sel.fast[Math.min(n - 1, Math.floor(simT / T_FAST * n))];
+          return { phase: 'A', simT, ...p, T: scen === 'none' ? TA : p.T, idx: Math.min(n - 1, Math.floor(simT / T_FAST * n)) };
+        }
+        const simT = Math.min(T_LONG, T_FAST + (c - PRE - DUR_A) / DUR_B * (T_LONG - T_FAST));
+        const list = (scen === 'none' ? S.cold : sel).slow;
+        const k = Math.min(list.length - 1, Math.floor(simT / T_LONG * (list.length - 1)));
+        const p = list[k];
+        const vcLong = p.vc ?? 0, il = watts ? vcLong / (VDC * VDC / watts) : 0;
+        return { phase: 'B', simT, i: p.irms, s: 1, vc: vcLong, il, T: scen === 'none' ? TA : p.T, k, ntcPhaseB: scen !== 'none' };
+      }
+
+      function render1(delta) {
+        const c = reduce.matches ? PRE + DUR_A + DUR_B : clock1;
+        const st = stateAt1(c);
+        const ntcOn = scen !== 'none';
+        $('ntc-group').style.display = ntcOn ? '' : 'none';
+        $('bypass').style.display = ntcOn ? 'none' : '';
+        const h = heat(st.T);
+        $('ntc-body').style.fill = h.fill; $('ntc-halo').style.opacity = String(h.glow);
+        $('ntc-live').textContent = ntcOn ? `NTC · ${zero.format(st.T)} °C · ${ohm(ntcR(st.T))}` : 'senza NTC: un ponticello';
+        $('blade').setAttribute('x2', st.phase === 'off' ? '80' : '84');
+        $('blade').setAttribute('y2', st.phase === 'off' ? '54' : '70');
+        $('status1').textContent = st.phase === 'off' ? 'Spina staccata · condensatore scarico'
+          : st.phase === 'A' ? (st.i > 1 ? 'Il condensatore beve: colpo di corrente' : 'Fra un picco e l’altro, il ponte è spento')
+          : 'A regime: il condensatore si rabbocca a ogni picco';
+        $('now-t').textContent = st.phase === 'B' ? `t = ${zero.format(st.simT)} s` : `t = ${zero.format(st.simT * 1000)} ms`;
+        $('now-i').textContent = st.phase === 'B' ? `${A(st.i)} efficaci` : A(st.i);
+        $('now-vc').textContent = `${zero.format(st.vc)} V`;
+        // frecce
+        const i = st.i, il = st.il;
+        moveFlow(flows1.line, i * st.s, delta, 9); moveFlow(flows1.ret, i * st.s, delta, 9);
+        moveFlow(flows1.plus, i, delta, 9); moveFlow(flows1.minus, i, delta, 9);
+        moveFlow(flows1.cap, st.phase === 'B' ? 0 : i - il, delta, 9); moveFlow(flows1.load, il, delta, 9);
+        // oscilloscopio 1
+        const sel = S[scen];
+        const uptoA = st.phase === 'off' ? 0 : st.phase === 'A' ? st.idx + 1 : live1.length;
+        $('s1-live').setAttribute('d', pts(live1.slice(0, uptoA)));
+        const penA = uptoA ? live1[uptoA - 1] : [X0, YB];
+        $('s1-pen').setAttribute('cx', penA[0]); $('s1-pen').setAttribute('cy', penA[1]);
+        $('s1-pen').style.display = st.phase === 'A' ? '' : 'none';
+        // oscilloscopio 2
+        if (scen === 'none') {
+          $('s2-live').setAttribute('d', ''); $('s2-pen').style.display = 'none';
+          $('s2-value').textContent = 'senza NTC: niente da scaldare';
+        } else {
+          const upto = st.phase === 'B' ? st.k + 1 : st.phase === 'A' ? 1 : 0;
+          $('s2-live').setAttribute('d', pts(live2.slice(0, Math.max(upto, 0))));
+          const p = upto ? live2[upto - 1] : live2[0];
+          $('s2-pen').setAttribute('cx', p[0]); $('s2-pen').setAttribute('cy', p[1]);
+          $('s2-pen').style.display = st.phase === 'B' ? '' : 'none';
+          $('s2-value').textContent = `${zero.format(st.T)} °C · ${ohm(ntcR(st.T))}`;
+        }
+      }
+
+      const setScen = name => {
+        scen = name;
+        [['cold', 'scen-with'], ['none', 'scen-without'], ['hot', 'scen-hot']].forEach(([n, id]) => $(id).setAttribute('aria-pressed', String(n === name)));
+        clock1 = 0; recompute1();
+      };
+      $('scen-with').addEventListener('click', () => setScen('cold'));
+      $('scen-without').addEventListener('click', () => setScen('none'));
+      $('scen-hot').addEventListener('click', () => setScen('hot'));
+      $('replay1').addEventListener('click', () => { clock1 = 0; render1(0); });
+      $('cap').addEventListener('input', () => { farads = CAPS[Number($('cap').value)]; clock1 = 0; recompute1(); });
+      $('load').addEventListener('input', () => { watts = LOADS[Number($('load').value)]; clock1 = 0; recompute1(); });
+      window.setScenario = name => setScen(name);
+
+      // ---------- Prova 2 ----------
+      const flows2 = makeFlows(['line', 'mov', 'app', 'app2', 'ret'], 'r', 'arrows2');
+      let kv = 2, H = null, clock2 = 0;
+      const P1 = 2.9, P2 = 4, P3 = 1.9, HOLD2 = 2.5, LOOP2 = P1 + P2 + P3 + HOLD2;
+      const SLOWMAINS = P1 / T_HIT;                      // secondi di schermo per secondo vero, sulla rete
+      const xa = t => 44 + t / 0.04 * 296, ya = v => 70 - v / 1000 * 50;
+      const xz = t => 44 + (t + 10e-6) / 200e-6 * 296, yz = v => 280 - v / 1000 * 110;
+      let iScale = 1, liveA = [], liveB = [], liveI = [];
+      function drawScope3() {
+        H = surge(kv);
+        iScale = [1, 10, 50, 100, 200, 500, 1000, 2000, 3000, 4000, 5000].find(n => n >= H.imax * 1.1) || 5000;
+        let ga = '';
+        for (let k = 0; k <= 4; k++) ga += `M${44 + k * 74} 20 V120 `;
+        ga += 'M44 20 H340 M44 45 H340 M44 95 H340 M44 120 H340';
+        $('s3a-grid').setAttribute('d', ga); $('s3a-axis').setAttribute('d', 'M44 70 H340');
+        let gb = '';
+        for (let k = 0; k <= 4; k++) gb += `M${44 + k * 74} 170 V280 `;
+        gb += 'M44 170 H340 M44 225 H340 M44 280 H340';
+        $('s3b-grid').setAttribute('d', gb);
+        // rete: 40 ms, con il colpo nel mezzo
+        liveA = [];
+        const openA = [];
+        for (let k = 0; k <= 400; k++) {
+          const t = k * 1e-4;
+          let v = clampV(mains(t));
+          if (H.exploded && t > T_HIT) v = 0;               // fusibile saltato col varistore
+          liveA.push([xa(t), ya(v)]);
+          openA.push([xa(t), ya(mains(t))]);
+          if (k === Math.round(T_HIT / 1e-4)) { liveA.push([xa(T_HIT), ya(H.vmax)], [xa(T_HIT), ya(H.exploded ? 0 : clampV(mains(T_HIT)))]); openA.push([xa(T_HIT), ya(H.vopen)], [xa(T_HIT), ya(mains(T_HIT))]); }
+        }
+        $('s3a-ghost').setAttribute('d', pts(liveA)); $('s3a-open').setAttribute('d', kv ? pts(openA) : '');
+        const bx = xa(T_HIT);
+        $('s3-band').setAttribute('x', bx - 3);
+        $('s3-zoomlines').setAttribute('d', `M${bx - 3} 122 L56 150 M${bx + 3} 122 L328 150`);
+        liveB = H.zoom.map(p => [xz(p.t), yz(p.v)]);
+        liveI = H.zoom.map(p => [xz(p.t), 280 - p.i / iScale * 110]);
+        $('s3b-ghost').setAttribute('d', pts(liveB)); $('s3b-ighost').setAttribute('d', pts(liveI));
+        $('s3b-open').setAttribute('d', kv ? pts(H.zoom.map(p => [xz(p.t), yz(p.voc)])) : '');
+        $('s3b-opentext').textContent = kv ? `senza varistore: ${V(H.vopen)} ↑` : '';
+        $('s3b-itop').textContent = `${zero.format(iScale)} A`;
+        $('s3b-crack').textContent = '';
+        // numeri
+        const big = $('big2');
+        big.textContent = V(H.vmax);
+        big.dataset.volts = String(H.vmax); big.dataset.open = String(H.vopen);
+        big.dataset.energy = String(H.energy); big.dataset.amps = String(H.imax); big.dataset.exploded = H.exploded ? '1' : '0';
+        $('kv-out').textContent = kvText(kv); $('kv').setAttribute('aria-valuetext', kv ? `${String(kv).replace('.', ',')} chilovolt` : 'nessun colpo');
+        if (!kv) {
+          $('numbers2').textContent = `Senza colpi: ${V(H.vmax)} di picco, la rete normale.`;
+          $('rule2').textContent = `A ${zero.format(VPK)} V il varistore lascia passare ${one.format(imov(VPK) * 1e6)} µA: non fa niente. Comincia a condurre verso i 430 V.`;
+        } else {
+          $('numbers2').textContent = `Senza varistore ${V(H.vopen)} · nel varistore ${A(H.imax)} · energia ${J(H.energy)}`;
+          $('rule2').textContent = H.exploded
+            ? `${J(H.energy)} sono troppi: il varistore ne regge ${EMAX}. Si spacca, va in corto e il fusibile salta con lui. L’apparecchio resta spento, ma è salvo.`
+            : H.energy > EMAX * .5
+              ? `Tiene, ma è al limite: ogni colpo grosso lo invecchia un po’. Sopra i 430 V conduce tantissimo e tosa il colpo a ${V(H.vmax)}.`
+              : `Sopra i 430 V il varistore conduce tantissimo e tosa il colpo a ${V(H.vmax)}. L’apparecchio vede un picco breve, non i ${V(H.vopen)}.`;
+        }
+        render2(0);
+      }
+      function stateAt2(c) {
+        if (c < P1) return { phase: 'A1', t: c / P1 * T_HIT };
+        if (c < P1 + P2) { const z = H.zoom, n = z.length, tz = -10e-6 + (c - P1) / P2 * 200e-6; let k = 0; while (k < n - 1 && z[k + 1].t <= tz) k++; return { phase: 'Z', k, t: T_HIT }; }
+        return { phase: 'A2', t: Math.min(0.04, T_HIT + (c - P1 - P2) / P3 * (0.04 - T_HIT)) };
+      }
+      function render2(delta) {
+        const c = reduce.matches ? P1 + P2 + P3 : clock2;
+        const st = stateAt2(c);
+        let v, imv = 0, e = 0, flash = 0;
+        if (st.phase === 'Z') { const p = H.zoom[st.k]; v = p.v; imv = p.i; e = p.e; flash = p.t >= 0 && p.t < 40e-6 && kv ? 1 : 0; }
+        else if (st.phase === 'A1') v = clampV(mains(st.t));
+        else { v = H.exploded ? 0 : clampV(mains(st.t)); e = H.energy; }
+        const broken = H.exploded && (st.phase === 'A2' || (st.phase === 'Z' && H.crackAt !== null && H.zoom[st.k].t >= H.crackAt));
+        // tracce
+        const nA = liveA.length, hitIdx = liveA.findIndex(p => p[0] >= xa(T_HIT));
+        let uptoA = st.phase === 'A1' ? Math.max(1, Math.floor(st.t / 0.04 * 400) + 1) : st.phase === 'Z' ? hitIdx + 1 : Math.min(nA, Math.floor(st.t / 0.04 * 400) + 3);
+        if (st.phase === 'Z' && st.k > 0) uptoA = hitIdx + 2;
+        $('s3a-live').setAttribute('d', pts(liveA.slice(0, uptoA)));
+        const uptoB = st.phase === 'A1' ? 0 : st.phase === 'Z' ? st.k + 1 : liveB.length;
+        $('s3b-live').setAttribute('d', pts(liveB.slice(0, uptoB))); $('s3b-ilive').setAttribute('d', pts(liveI.slice(0, uptoB)));
+        const pen = st.phase === 'Z' ? liveB[st.k] : liveA[Math.max(0, uptoA - 1)];
+        $('s3-pen').setAttribute('cx', pen[0]); $('s3-pen').setAttribute('cy', pen[1]);
+        if (H.exploded && H.crackAt !== null && uptoB > 0 && H.zoom[uptoB - 1].t >= H.crackAt) {
+          const k = H.zoom.findIndex(p => p.t >= H.crackAt);
+          $('s3b-crack').setAttribute('x', Math.min(290, Math.max(90, liveB[k][0]))); $('s3b-crack').setAttribute('y', liveB[k][1] + 24);
+          $('s3b-crack').textContent = `crac: ${EMAX} J superati`;
+        } else $('s3b-crack').textContent = '';
+        // circuito
+        $('bolt').style.opacity = flash ? '1' : '.25';
+        const glow = Math.min(.75, imv > 0.01 ? .15 + .12 * Math.log10(1 + imv) : 0);
+        $('mov-halo').style.opacity = broken ? '0' : String(glow);
+        $('mov-body').style.fill = broken ? '#1b1b1b' : imv > 1 ? '#f0a45c' : '';
+        $('mov-crack').style.opacity = broken ? '1' : '0';
+        document.querySelectorAll('#circuit2 .soot').forEach(s => { s.style.opacity = broken ? '.55' : '0'; });
+        $('fuse-group').classList.toggle('blown', broken);
+        $('fuse-wire').setAttribute('d', broken ? 'M100 60 H112 M120 60 H132' : 'M100 60 H132');
+        $('app-volt').textContent = V(st.phase === 'Z' ? H.zoom[st.k].v : v);
+        $('status2').textContent = broken ? 'Varistore esploso, fusibile saltato'
+          : st.phase === 'Z' && imv > 1 ? `Il varistore conduce: ${A(imv)}` : st.phase === 'Z' && kv ? 'Arriva il colpo…' : 'Rete normale: il varistore dorme';
+        // frecce: la corrente del colpo passa nel varistore; quella di rete, lenta, nell'apparecchio
+        const iapp = broken ? 0 : (st.phase === 'Z' ? H.zoom[st.k].v : v) / RAPP;
+        const swing = st.phase === 'Z' ? 1 : Math.sign(Math.sin(2 * Math.PI * F * st.t)) || 1;
+        moveFlow(flows2.mov, broken ? 0 : imv, delta, 3);
+        moveFlow(flows2.app, Math.abs(iapp) * swing, delta, 40); moveFlow(flows2.app2, Math.abs(iapp) * swing, delta, 40);
+        moveFlow(flows2.line, broken ? 0 : (imv + Math.abs(iapp)) * swing, delta, imv > 1 ? 3 : 40);
+        moveFlow(flows2.ret, broken ? 0 : (imv + Math.abs(iapp)) * swing, delta, imv > 1 ? 3 : 40);
+        // energia
+        $('e-live').textContent = `${J(e)}${e > EMAX ? ' · troppi' : ''}`;
+        $('energy-fill').style.width = `${Math.min(100, e / (2 * EMAX) * 100)}%`;
+        $('energy-fill').classList.toggle('over', e > EMAX);
+      }
+      $('kv').addEventListener('input', () => { kv = KVS[Number($('kv').value)]; clock2 = 0; drawScope3(); });
+      $('replay2').addEventListener('click', () => { clock2 = 0; render2(0); });
+
+      // ---------- l'acqua ----------
+      const tapsState = { t: 0 };
+      function drawTap(id, open, level, splash, t) {
+        const g = $(id);
+        const handle = g.querySelector('.tap-handle');
+        const ang = open * 90 * Math.PI / 180;
+        handle.setAttribute('x2', (97 + 14 * Math.sin(ang)).toFixed(1)); handle.setAttribute('y2', (30 - 14 * Math.cos(ang)).toFixed(1));
+        const st = g.querySelector('.stream'), w = 1 + 11 * open, surface = 160 - level * 56;
+        st.setAttribute('x', (104 - w / 2).toFixed(1)); st.setAttribute('width', w.toFixed(1));
+        st.setAttribute('height', open > .01 ? Math.max(0, surface - 66).toFixed(1) : '0');
+        const water = g.querySelector('.tank-water');
+        water.setAttribute('y', surface.toFixed(1)); water.setAttribute('height', (160 - surface).toFixed(1));
+        const sp = g.querySelector('.splashes');
+        if (sp.childElementCount === 0) for (let k = 0; k < 9; k++) { const c = document.createElementNS(SVGNS, 'circle'); c.setAttribute('r', '2.6'); c.setAttribute('class', 'splash'); sp.appendChild(c); }
+        [...sp.children].forEach((c, k) => {
+          const a = (k / 8) * Math.PI - Math.PI, sp0 = 28 + 6 * (k % 3), life = splash;
+          const x = 104 + Math.cos(a) * sp0 * life * 2.2, y = surface - Math.abs(Math.sin(a)) * sp0 * life * 2.4 + 60 * life * life;
+          c.setAttribute('cx', x.toFixed(1)); c.setAttribute('cy', y.toFixed(1));
+          c.style.opacity = splash > 0 && splash < 1 ? String(1 - splash) : '0';
+        });
+      }
+      function renderTaps(delta) {
+        if (!reduce.matches) tapsState.t = (tapsState.t + delta) % 7;
+        const t = reduce.matches ? 5 : tapsState.t;
+        const run = Math.max(0, t - .6);
+        // senza NTC: tutto subito, si riempie in fretta e schizza
+        const openA = run > 0 ? 1 : 0, levelA = Math.min(1, run / 2.2), splashA = run > 0 && run < .9 ? run / .9 : 0;
+        // con NTC: prima un filo, poi si apre man mano che si scalda
+        const openB = Math.min(1, (run / 3.2) ** 1.6), levelB = Math.min(1, Math.max(0, (run - .2) / 4.4) ** 1.3);
+        drawTap('tapA', openA, levelA, splashA, t);
+        drawTap('tapB', openB, levelB, 0, t);
+      }
+      const relief = { t: 0, drops: [] };
+      for (let k = 0; k < 8; k++) { const c = document.createElementNS(SVGNS, 'circle'); c.setAttribute('r', '2.4'); c.setAttribute('class', 'drop'); $('spill').appendChild(c); relief.drops.push(c); }
+      function renderRelief(delta) {
+        if (!reduce.matches) relief.t = (relief.t + delta) % 5.5;
+        const t = reduce.matches ? 1.6 : relief.t;
+        // il colpo corre lungo il tubo fino alla valvola (x 170), che si alza e scarica
+        const travel = Math.max(0, Math.min(1, (t - .6) / 1));
+        const x = 10 + travel * 150, pulse = t > .6 && t < 1.6 ? 1 : 0;
+        const lift = t >= 1.55 && t < 2.7 ? Math.sin((t - 1.55) / 1.15 * Math.PI) : 0;
+        $('surge-water').setAttribute('x', x.toFixed(1)); $('surge-water').style.opacity = pulse ? '.85' : '0';
+        const discY = 62 - 16 * lift;
+        $('valve-disc').setAttribute('y', discY.toFixed(1));
+        let sp = `M170 38 `;
+        const coils = 6, h = discY - 38;
+        for (let k = 1; k <= coils; k++) sp += `L${k % 2 ? 160 : 180} ${(38 + h * (k - .5) / coils).toFixed(1)} `;
+        sp += `L170 ${discY.toFixed(1)}`;
+        $('spring').setAttribute('d', sp);
+        relief.drops.forEach((d, k) => {
+          const ph = ((t * 1.6 + k / 8) % 1);
+          d.setAttribute('cx', (226 + (k % 3 - 1) * 3).toFixed(1)); d.setAttribute('cy', (76 + ph * 18).toFixed(1));
+          d.style.opacity = lift > .15 ? String(.9 * (1 - ph)) : '0';
+        });
+        const pressure = .35 + .12 * lift;                 // il manometro dell'apparecchio quasi non si muove
+        const a = Math.PI + pressure * Math.PI;
+        $('gauge-needle').setAttribute('x2', (317 + 12 * Math.cos(a)).toFixed(1)); $('gauge-needle').setAttribute('y2', (128 + 12 * Math.sin(a)).toFixed(1));
+        $('relief-note').textContent = lift > .15 ? 'colpo: la valvola scarica' : pulse ? 'arriva un colpo d’ariete…' : 'pressione normale';
+      }
+
+      // ---------- un solo ciclo per tutte le animazioni ----------
+      let last = null, frame = null;
+      function tick(now) {
+        frame = null;
+        const delta = last === null ? 0 : Math.min(.1, (now - last) / 1000);
+        last = now;
+        clock1 = (clock1 + delta) % LOOP1; clock2 = (clock2 + delta) % LOOP2;
+        render1(delta); render2(delta); renderTaps(delta); renderRelief(delta);
+        schedule();
+      }
+      function schedule() { if (frame === null && !document.hidden && !reduce.matches) frame = requestAnimationFrame(tick); }
+      function sync() {
+        if (frame !== null) cancelAnimationFrame(frame);
+        frame = null; last = null;
+        if (reduce.matches) { render1(0); render2(0); renderTaps(0); renderRelief(0); } else schedule();
+      }
+      reduce.addEventListener('change', sync);
+      document.addEventListener('visibilitychange', sync);
+      recompute1(); drawScope3(); renderTaps(0); renderRelief(0);
+      sync();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Un alimentatore lineare completo dalla presa ai 5 V, con multimetro, oscilloscopio e termometro virtuali: elettrolitico con la ESR alta, diodo del ponte aperto, 7805 che scalda, carico in corto. Laboratorio autonomo e offline.">
+  <title>Alimentatore lineare completo · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+      /* Estensioni del laboratorio; i componenti comuni sono quelli di Resistenza. */
+    :root { --probe-red: #b52e30; --probe-black: #253743; }
+    @media (prefers-color-scheme: dark) {
+      :root { --probe-red: #ff8587; --probe-black: #cad7e2; }
+    }
+    [hidden] { display: none !important; }
+    button, select { font: inherit; color: var(--ink); }
+    button, select { min-height: 44px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+    button { padding: 8px 12px; cursor: pointer; touch-action: manipulation; }
+    button:hover { border-color: var(--accent); }
+    button:focus-visible, select:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    select { display: block; width: 100%; min-width: 0; padding: 10px 28px 10px 8px; font-size: 14px; }
+    .bench { position: relative; margin-bottom: 24px; }
+    .experiment > .section-label { padding-inline: 16px; }
+    .circuit { padding: 0; }
+    .circuit text { font-size: 13px; }
+    .circuit .value { font-size: 14px; }
+    .node { cursor: pointer; touch-action: manipulation; }
+    .node circle { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+    .node text { fill: var(--ink); font-size: 17px; font-weight: 750; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .node.red circle { stroke: var(--probe-red); stroke-width: 4; }
+    .node.black circle { stroke: var(--probe-black); stroke-width: 4; }
+    .node.red.black circle { stroke: var(--probe-red); stroke-dasharray: 6 4; }
+    .switch-hit { cursor: pointer; }
+    .controls { padding-inline: 16px; }
+    .control label { margin-bottom: 5px; }
+    .switch-button { width: 100%; margin-bottom: 14px; font-weight: 650; }
+    .switch-button[aria-pressed="true"] { background: var(--repair-bg); border-color: var(--accent); }
+    .help { margin: 0 0 10px; font-size: 15px; }
+    .probe-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+    .probe-row button { padding: 6px 0; min-width: 0; font-weight: 700; }
+    .probe-label { font-size: 14px; margin: 10px 0 5px; }
+    .red-label { color: var(--probe-red); }
+    .black-label { color: var(--probe-black); }
+    [data-red][aria-pressed="true"] { background: var(--current-soft); border: 2px solid var(--probe-red); }
+    [data-black][aria-pressed="true"] { background: var(--repair-bg); border: 2px solid var(--probe-black); }
+    .small { font-size: 14px; color: var(--muted); }
+    #next-probe { margin-top: 10px; }
+    .meter { border: 2px solid var(--line); position: relative; }
+    .meter-top, .ports { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .meter-top { font-size: 14px; }
+    .meter-top strong { font-size: 21px; }
+    .meter #big { font-size: clamp(44px, 13vw, 56px); white-space: nowrap; }
+    .ports { margin-top: 15px; font-size: 12px; }
+    .jack { display: inline-block; vertical-align: middle; width: 15px; height: 15px; border: 3px solid var(--surface); border-radius: 50%; box-shadow: 0 0 0 2px currentColor; margin: 3px 6px; background: currentColor; }
+    #leads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; }
+    .lead { fill: none; stroke-width: 2; opacity: .8; }
+    .red-lead { stroke: var(--probe-red); }
+    .black-lead { stroke: var(--probe-black); }
+    .probe-body { stroke-width: 7; stroke-linecap: round; }
+    .measurements { padding: 18px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 14px; margin-top: 10px; }
+    th, td { padding: 10px 4px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+    thead th { color: var(--muted); font-size: 12px; }
+    th:first-child { width: 46%; text-align: left; }
+    tbody th { font-weight: 550; }
+    tbody th span { display: block; font-size: 12px; color: var(--muted); }
+    tr.changed { background: var(--current-soft); }
+    tr.evidence th { box-shadow: inset 3px 0 var(--current); padding-left: 9px; }
+    .legend { margin-top: 10px; font-size: 12px; color: var(--muted); }
+    #fault-explanation { margin-top: 14px; font-size: 15px; }
+    .golden-rule { font-size: 22px; font-weight: 700; line-height: 1.4; margin: 12px 0; }
+    .repair ol { padding-left: 20px; margin: 0; font-size: 15px; }
+    .repair li + li { margin-top: 6px; }
+    .quiz-section { margin: 24px 0; padding: 18px 16px; border: 1px solid var(--line); border-radius: var(--radius); }
+    .primary { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 650; }
+    #quiz { width: 100%; margin-top: 12px; }
+    #quiz-panel > * + * { margin-top: 12px; }
+    #measurement-log { padding-left: 22px; max-height: 220px; overflow-y: auto; font-size: 14px; }
+    #measurement-log li { padding: 5px 2px; }
+    #measurement-log .evidence { background: var(--current-soft); border-left: 3px solid var(--current); }
+    .quiz-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    #quiz-result { font-weight: 650; }
+    details { margin-top: 22px; font-size: 14px; color: var(--muted); }
+    summary { cursor: pointer; min-height: 44px; color: var(--accent); }
+  
+    .probe-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .scope { margin: 20px 0; padding: 16px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .scope-grid { fill: none; stroke: var(--line); stroke-width: 1; }
+    #scope-trace { fill: none; stroke: var(--current); stroke-width: 2; stroke-linejoin: round; }
+    .scope svg text { font-size: 12px; }
+    #peak-value { font-size: 26px; font-weight: 750; color: var(--current); }
+    #capture { width: 100%; margin-top: 12px; }
+    #danger { margin-top: 12px; padding: 12px; background: var(--current-soft); border-left: 4px solid var(--probe-red); }
+    .proof { width: 100%; margin-top: 8px; text-align: left; background: var(--current-soft); }
+    .scope .control { margin-top: 12px; }
+    #sample-reading { min-height: 3em; }
+    /* Ponte: cinque punti, due modi del multimetro, oscilloscopio con schermo scuro. */
+    :root { --screen: #0f1a1d; --screen-grid: rgba(150, 205, 200, .13); --trace: #ffa65f; --glow: rgba(255, 166, 95, .55); }
+    .probe-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .faded { opacity: .38; }
+    .circuit .tag { fill: var(--muted); font-size: 11px; }
+    .circuit .terminal { fill: var(--ink); font-size: 16px; font-weight: 700; }
+    .diode .body { fill: var(--surface); stroke: var(--wire); stroke-width: 2.2; stroke-linejoin: round; }
+    .diode .bar { stroke: var(--wire); stroke-width: 2.6; stroke-linecap: round; }
+    .diode .halo { fill: var(--current); opacity: 0; }
+    .diode.on .body { fill: var(--current-soft); stroke: var(--current); }
+    .diode.on .bar { stroke: var(--current); }
+    .diode-name { fill: var(--muted); font-size: 10.5px; font-weight: 700; }
+    .cap-plate { stroke: var(--wire); stroke-width: 3; stroke-linecap: round; }
+    .fuse-body { fill: var(--surface); stroke: var(--wire); stroke-width: 2.2; }
+    .mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
+    .mode-row button[aria-pressed="true"] { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 700; }
+    .scope-screen { fill: var(--screen); }
+    .scope .grid { stroke: var(--screen-grid); stroke-width: 1; fill: none; }
+    .scope svg text { fill: #a9c4c6; font-size: 11px; }
+    #scope-ghost { fill: none; stroke: var(--trace); stroke-width: 2.2; opacity: .22; stroke-linejoin: round; }
+    #scope-trace { stroke: var(--trace); stroke-width: 2.6; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--glow)); }
+    #scope-pen { fill: #fff3e6; filter: drop-shadow(0 0 5px var(--trace)); }
+    .scope-readout { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .scope-readout div { padding: 8px 10px; border-radius: 10px; background: var(--current-soft); }
+    .scope-readout small { display: block; color: var(--muted); font-size: 12px; }
+    .scope-readout output { font-size: 21px; font-weight: 750; color: var(--current); font-variant-numeric: tabular-nums; }
+    /* Alimentatore completo: due file di circuito, il 7805 col termometro, la diga animata. */
+    :root { --hot: #c0392b; --led: #d23c2f; --led-glow: rgba(255, 90, 70, .55); --mark: #e2b23a; }
+    @media (prefers-color-scheme: dark) {
+      :root { --hot: #ff7a6b; --led: #ff6a5c; --led-glow: rgba(255, 110, 95, .6); --mark: #f0c95a; }
+    }
+    .circuit .mains { stroke-dasharray: none; }
+    .circuit .tag.strong { font-weight: 700; }
+    .circuit .tiny { fill: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .04em; }
+    .socket { fill: var(--surface); stroke: var(--wire); stroke-width: 2; }
+    .can { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 3; }
+    .can.swollen { stroke: var(--hot); stroke-dasharray: none; stroke-width: 1.8; }
+    .esr-body { fill: var(--surface); stroke: var(--wire); stroke-width: 1.8; }
+    .esr-body.bad { fill: var(--current-soft); stroke: var(--hot); stroke-width: 2.4; }
+    .reg-body { fill: var(--surface); stroke: var(--wire); stroke-width: 2.4; }
+    #reg-heat { fill: var(--hot); opacity: 0; pointer-events: none; }
+    .reg-name { fill: var(--ink); font-size: 14px; font-weight: 800; letter-spacing: .02em; }
+    .fins { fill: none; stroke: var(--wire); stroke-width: 2.6; stroke-linecap: round; }
+    #fins-hot { fill: none; stroke: var(--hot); stroke-width: 2.6; stroke-linecap: round; opacity: 0; }
+    .thermo-glass { fill: var(--surface); stroke: var(--wire); stroke-width: 1.6; }
+    #thermo-fill, #thermo-bulb { fill: var(--accent); }
+    #thermo-fill.hot, #thermo-bulb.hot { fill: var(--hot); }
+    .thermo-limit { stroke: var(--hot); stroke-width: 1.6; }
+    #thermo-text { fill: var(--ink); font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .led-body { fill: var(--surface); stroke: var(--wire); stroke-width: 2; stroke-linejoin: round; }
+    #led-glow { fill: var(--led-glow); opacity: 0; }
+    #led-body.lit { fill: var(--led); stroke: var(--led); }
+    .led-rays { fill: none; stroke: var(--led); stroke-width: 1.6; stroke-linecap: round; opacity: 0; }
+    .broken { fill: none; stroke: var(--hot); stroke-width: 3; stroke-linecap: round; }
+    .jumper { fill: none; stroke: var(--hot); stroke-width: 3; stroke-linecap: round; }
+    .ground-sym { fill: none; stroke: var(--wire); stroke-width: 2; stroke-linecap: round; }
+    .meter-note { margin-top: 8px; font-size: 14px; color: var(--ink); font-weight: 600; }
+    #scope-ref { stroke: var(--mark); stroke-width: 1.4; stroke-dasharray: 5 4; opacity: .9; }
+    #scope-ref-text { fill: var(--mark) !important; font-weight: 700; }
+    #scope-state { margin-top: 8px; }
+    .scope-readout.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .scope-readout.three output { font-size: 19px; }
+    .heat-line { margin: 0 0 6px; font-size: 14px; }
+    .heat-line strong { color: var(--current); font-variant-numeric: tabular-nums; }
+    td.range { font-size: 12.5px; }
+    .dam-figure { margin: 16px 0 6px; }
+    .dam-figure svg text { font-size: 12px; }
+    .dam-rock { fill: var(--track); stroke: var(--wire); stroke-width: 1.6; }
+    .dam-water { fill: var(--water); }
+    .dam-surface { fill: none; stroke: var(--accent); stroke-width: 2; }
+    .dam-mark { stroke: var(--mark); stroke-width: 1.6; stroke-dasharray: 5 4; }
+    .dam-mark-text { fill: var(--mark) !important; font-weight: 700; }
+    .dam-gate { fill: var(--wire); }
+    .dam-wave { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
+    .dam-caption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar"><a href="index.html">← Indice</a><span>Il piccolo elettronico</span></header>
+    <main>
+      <div class="intro">
+        <p class="section-label">Laboratorio di sezione · L’alimentazione</p>
+        <h1>Alimentatore lineare completo</h1>
+        <p>Dalla presa ai 5 V: trasformatore, ponte, elettrolitico, 7805 e un carico da 200 mA. Si misura dal secondario in giù: prima la tensione che entra, poi quella che esce da ogni pezzo.</p>
+      </div>
+      <div class="bench" id="bench">
+        <section class="experiment" aria-label="Laboratorio dei guasti">
+          <h2 class="section-label">Segui il circuito · 230 V → 12 V~ → 5 V</h2>
+          <svg id="circuit" class="circuit" viewBox="0 0 320 372" role="group" aria-labelledby="circuit-title circuit-description">
+            <title id="circuit-title">Alimentatore lineare da 5 volt</title>
+            <desc id="circuit-description">La presa e il primario del trasformatore, col fusibile, sono collegati alla rete e non si misurano. Il secondario da 12 volt ha i capi nei punti 1 e 2 ed entra nel ponte di quattro diodi. Il più del ponte, punto 3, va all’elettrolitico da 1000 microfarad e all’ingresso del regolatore 7805. L’uscita del 7805, punto 4, alimenta il condensatore d’uscita, un LED spia con la sua resistenza e il carico da 25 ohm. La massa è il punto 5. I cerchi sono punti di misura.</desc>
+            <!-- rete: disegnata, non si misura -->
+            <g class="faded">
+              <text class="tag strong" x="6" y="20">rete 230 V</text>
+              <text class="tag" x="6" y="34">non si misura</text>
+              <rect class="socket" x="7" y="94" width="27" height="38" rx="7"/>
+              <circle cx="15" cy="113" r="2.6" fill="var(--wire)"/><circle cx="26" cy="113" r="2.6" fill="var(--wire)"/>
+              <path class="wire" d="M20 94 V70 H28 M56 70 H64 V74 M20 132 V154 H64"/>
+              <rect class="fuse-body" x="28" y="63" width="28" height="14" rx="7"/><path class="wire" d="M31 70 H53" style="stroke-width:1.3"/>
+              <text class="tag" x="40" y="56" text-anchor="middle">fusibile</text>
+              <path class="wire" d="M64 74 a8 10 0 0 1 0 20 a8 10 0 0 1 0 20 a8 10 0 0 1 0 20 a8 10 0 0 1 0 20"/>
+            </g>
+            <path class="wire" d="M74 68 V160 M78 68 V160" style="stroke-width:2"/>
+            <text class="tag" x="96" y="50" text-anchor="middle">230/12 V</text>
+            <path class="wire" d="M88 74 a8 10 0 0 0 0 20 a8 10 0 0 0 0 20 a8 10 0 0 0 0 20 a8 10 0 0 0 0 20"/>
+            <text class="tag" x="97" y="128">secondario</text><text class="value" x="97" y="145">12 V~</text>
+            <!-- fili del secondario e del ponte -->
+            <path class="wire" d="M88 74 H118 V112 H150 M230 112 H250 V172 H88 V154 M150 112 L190 72 L230 112 L190 152 Z M190 72 V40 H300 V212 H244 M190 152 V166 a6 6 0 0 1 0 12 V186 H6 V340 H276"/>
+            <g id="d1" class="diode" transform="translate(170 92) rotate(-45)"><circle class="halo" r="14"/><path class="body" d="M-7 -8 L7 0 L-7 8 Z"/><path class="bar" d="M7 -8 V8"/></g>
+            <g id="d2" class="diode" transform="translate(210 92) rotate(-135)"><circle class="halo" r="14"/><path class="body" d="M-7 -8 L7 0 L-7 8 Z"/><path class="bar" d="M7 -8 V8"/></g>
+            <g id="d3" class="diode" transform="translate(210 132) rotate(-45)"><circle class="halo" r="14"/><path class="body" d="M-7 -8 L7 0 L-7 8 Z"/><path class="bar" d="M7 -8 V8"/></g>
+            <g id="d4" class="diode" transform="translate(170 132) rotate(-135)"><circle class="halo" r="14"/><path class="body" d="M-7 -8 L7 0 L-7 8 Z"/><path class="bar" d="M7 -8 V8"/></g>
+            <path id="d1-broken" class="broken" d="M162 84 L178 100 M178 84 L162 100" hidden/>
+            <text class="diode-name" x="154" y="84" text-anchor="middle">D1</text><text class="diode-name" x="226" y="84" text-anchor="middle">D2</text>
+            <text class="diode-name" x="155" y="150" text-anchor="middle">D4</text><text class="diode-name" x="221" y="154" text-anchor="middle">D3</text>
+            <text class="terminal" x="178" y="66">+</text><text class="terminal" x="174" y="162">−</text>
+            <!-- elettrolitico con la sua ESR, dentro il barattolo -->
+            <path class="wire" d="M276 212 V232 M276 254 V266 M276 276 V340"/>
+            <path id="can" class="can" d="M260 300 V228 Q260 222 266 222 H286 Q292 222 292 228 V300 Q292 306 286 306 H266 Q260 306 260 300 Z"/>
+            <rect id="esr-body" class="esr-body" x="270" y="232" width="12" height="22" rx="2"/>
+            <path class="cap-plate" d="M265 266 H287 M265 277 Q276 270 287 277"/>
+            <text class="terminal" x="289" y="263" style="font-size:11px" text-anchor="middle">+</text>
+            <text id="cap-label" class="value" x="276" y="322" text-anchor="middle">1000 µF</text>
+            <text id="esr-label" class="tag" x="276" y="335" text-anchor="middle">ESR 0,1 Ω</text>
+            <!-- 7805 col dissipatore e il termometro -->
+            <path id="fins-cold" class="fins" d="M202 196 H238 M206 196 V182 M214 196 V182 M222 196 V182 M230 196 V182 M238 196 V182"/>
+            <path id="fins-hot" d="M206 196 V182 M214 196 V182 M222 196 V182 M230 196 V182 M238 196 V182"/>
+            <rect class="reg-body" x="196" y="197" width="48" height="36" rx="4"/>
+            <rect id="reg-heat" x="196" y="197" width="48" height="36" rx="4"/>
+            <text class="reg-name" x="220" y="215" text-anchor="middle">7805</text>
+            <text class="tiny" x="200" y="228">OUT</text><text class="tiny" x="240" y="228" text-anchor="end">IN</text>
+            <path class="wire" d="M220 233 V340 M196 212 H34"/>
+            <g id="thermo" aria-hidden="true">
+              <text id="thermo-text" x="246" y="248" text-anchor="middle">25 °C</text>
+              <rect class="thermo-glass" x="241" y="252" width="10" height="48" rx="5"/>
+              <circle class="thermo-glass" cx="246" cy="302" r="8"/>
+              <rect id="thermo-fill" x="243.5" y="290" width="5" height="10" rx="2.5"/>
+              <circle id="thermo-bulb" cx="246" cy="302" r="5.6"/>
+              <path class="thermo-limit" d="M236 260 H241"/>
+            </g>
+            <!-- uscita: condensatore, LED spia, carico -->
+            <path class="wire" d="M120 212 V262 M120 273 V340"/>
+            <path class="cap-plate" d="M108 262 H132 M108 273 Q120 266 132 273"/>
+            <text class="value" x="122" y="318" text-anchor="middle">100 µF</text>
+            <path class="wire" d="M74 212 V228 M74 256 V270 M74 286 V340"/>
+            <rect class="wire component" x="68" y="228" width="12" height="28"/>
+            <text class="tag" x="86" y="247">1 kΩ</text>
+            <circle id="led-glow" cx="74" cy="278" r="15"/>
+            <path id="led-body" class="led-body" d="M65 270 H83 L74 285 Z"/><path class="wire" d="M65 286 H83" style="stroke-width:2.4"/>
+            <path id="led-rays" class="led-rays" d="M86 274 L94 268 M88 282 L97 279"/>
+            <text class="tag" x="88" y="296">LED</text>
+            <path class="wire" d="M34 212 V236 M34 296 V340"/>
+            <rect class="wire component" x="26" y="236" width="16" height="60"/>
+            <path id="load-jumper" class="jumper" d="M34 228 C 52 246 52 286 34 304" hidden/>
+            <text class="tag" x="34" y="226" text-anchor="middle">carico</text>
+            <text id="load-label" class="value" x="34" y="318" text-anchor="middle">25 Ω</text>
+            <circle cx="276" cy="212" r="3.2" fill="var(--wire)"/><circle cx="120" cy="212" r="3.2" fill="var(--wire)"/><circle cx="74" cy="212" r="3.2" fill="var(--wire)"/>
+            <circle cx="276" cy="340" r="3.2" fill="var(--wire)"/><circle cx="220" cy="340" r="3.2" fill="var(--wire)"/><circle cx="120" cy="340" r="3.2" fill="var(--wire)"/><circle cx="74" cy="340" r="3.2" fill="var(--wire)"/><circle cx="34" cy="340" r="3.2" fill="var(--wire)"/>
+            <path class="ground-sym" d="M198 352 H214 M201 357 H211 M204 362 H208 M206 340 V352"/>
+            <text class="tag" x="216" y="364">massa</text>
+            <!-- percorsi invisibili delle frecce della corrente -->
+            <path id="p-sec" d="M230 112 H250 V172 H88 V74 H118 V112 H150" fill="none"/>
+            <path id="p-d1" d="M150 112 L190 72" fill="none"/><path id="p-d2" d="M230 112 L190 72" fill="none"/>
+            <path id="p-d3" d="M190 152 L230 112" fill="none"/><path id="p-d4" d="M190 152 L150 112" fill="none"/>
+            <path id="p-plus" d="M190 72 V40 H300 V212 H276" fill="none"/>
+            <path id="p-cap" d="M276 212 V340" fill="none"/>
+            <path id="p-in" d="M276 212 H244" fill="none"/>
+            <path id="p-gnd" d="M220 233 V340" fill="none"/>
+            <path id="p-out" d="M196 212 H120" fill="none"/>
+            <path id="p-out2" d="M120 212 H74" fill="none"/>
+            <path id="p-out3" d="M74 212 H34" fill="none"/>
+            <path id="p-cout" d="M120 212 V340" fill="none"/>
+            <path id="p-led" d="M74 212 V340" fill="none"/>
+            <path id="p-load" d="M34 212 V340" fill="none"/>
+            <path id="p-g1" d="M276 340 H220" fill="none"/>
+            <path id="p-g2" d="M220 340 H120" fill="none"/>
+            <path id="p-g3" d="M120 340 H74" fill="none"/>
+            <path id="p-g4" d="M74 340 H34" fill="none"/>
+            <path id="p-ret" d="M34 340 H6 V186 H190 V178 a6 6 0 0 0 0 -12 V152" fill="none"/>
+            <g id="arrows" aria-hidden="true"></g>
+            <g class="node" data-node="1" role="button" tabindex="0" aria-label="Punto 1: un capo del secondario"><circle cx="118" cy="92" r="16"/><text x="118" y="92">1</text></g>
+            <g class="node" data-node="2" role="button" tabindex="0" aria-label="Punto 2: l’altro capo del secondario"><circle cx="250" cy="142" r="16"/><text x="250" y="142">2</text></g>
+            <g class="node" data-node="3" role="button" tabindex="0" aria-label="Punto 3: più del ponte, elettrolitico e ingresso del 7805"><circle cx="300" cy="118" r="16"/><text x="300" y="118">3</text></g>
+            <g class="node" data-node="4" role="button" tabindex="0" aria-label="Punto 4: uscita del 7805, i 5 volt"><circle cx="156" cy="212" r="16"/><text x="156" y="212">4</text></g>
+            <g class="node" data-node="5" role="button" tabindex="0" aria-label="Punto 5: massa"><circle cx="156" cy="340" r="16"/><text x="156" y="340">5</text></g>
+          </svg>
+          <div class="controls">
+            <div class="control" id="fault-control">
+              <label for="fault">Il pezzo da rompere</label>
+              <select id="fault">
+                <option value="ok">Tutto sano</option>
+                <option value="esr">Elettrolitico vecchio: ESR alta</option>
+                <option value="d-open">Un diodo del ponte aperto (D1)</option>
+                <option value="heavy">Il 7805 scalda: carico troppo pesante</option>
+                <option value="short">Carico in corto</option>
+              </select>
+            </div>
+            <p class="help" style="margin-top:16px">Tocca un punto per il puntale rosso, poi uno per il nero.</p>
+            <div class="probe-label red-label" id="red-label">Puntale rosso · <span id="red-name"></span></div>
+            <div class="probe-row" id="red-buttons" role="group" aria-labelledby="red-label"></div>
+            <div class="probe-label black-label" id="black-label">Puntale nero · <span id="black-name"></span></div>
+            <div class="probe-row" id="black-buttons" role="group" aria-labelledby="black-label"></div>
+            <p id="next-probe" class="small" aria-live="polite">Prossimo tocco nel circuito: rosso.</p>
+          </div>
+        </section>
+        <section class="result meter" aria-label="Multimetro">
+          <div class="meter-top"><h2 class="section-label">Multimetro</h2><strong id="mode-symbol">V⎓</strong></div>
+          <output id="big" data-volts="0" data-mode="dc" aria-live="polite" aria-atomic="true">0,00 V</output>
+          <p id="probe-reading" class="small">Rosso 4 − nero 5</p>
+          <p id="meter-note" class="meter-note" hidden></p>
+          <div class="mode-row" role="group" aria-label="Modo del multimetro">
+            <button type="button" id="mode-dc" aria-pressed="true">V⎓ continua</button>
+            <button type="button" id="mode-ac" aria-pressed="false">V~ alternata</button>
+          </div>
+          <p class="small" id="mode-help" style="margin-top:8px">V⎓ legge la media. V~ legge solo la parte che va su e giù (valore efficace).</p>
+          <div class="ports"><span class="red-label"><i class="jack" id="red-jack"></i>V · rosso</span><span class="small">10 MΩ</span><span class="black-label">COM · nero<i class="jack" id="black-jack"></i></span></div>
+        </section>
+        <svg id="leads" viewBox="0 0 320 1000" aria-hidden="true">
+          <path id="red-lead" class="lead red-lead"/><path id="black-lead" class="lead black-lead"/>
+          <g id="red-probe" class="red-lead"><path d="M-23 34 L-8 12" class="probe-body"/><path d="M-8 12 L0 0" stroke-width="2"/></g>
+          <g id="black-probe" class="black-lead"><path d="M23 34 L8 12" class="probe-body"/><path d="M8 12 L0 0" stroke-width="2"/></g>
+        </svg>
+      </div>
+
+      <section class="scope" aria-labelledby="scope-title">
+        <h2 id="scope-title">L’oscilloscopio sugli stessi punti</h2>
+        <p class="small">Il rosso rispetto al nero, come i puntali. Due periodi della rete, 40 ms; la scala si adatta da sola. Sull’ingresso del 7805 (3 → 5) la riga gialla segna i 7 V: sotto, il 7805 non tiene.</p>
+        <svg viewBox="0 0 320 200" role="img" aria-labelledby="scope-svg-title scope-description">
+          <title id="scope-svg-title">Oscilloscopio: tensione fra i puntali nel tempo</title>
+          <desc id="scope-description">Traccia calcolata dal risolutore.</desc>
+          <rect class="scope-screen" x="2" y="2" width="316" height="196" rx="12"/>
+          <path class="grid" d="M50 20 V172 M115 20 V172 M180 20 V172 M245 20 V172 M310 20 V172 M50 20 H310 M50 58 H310 M50 96 H310 M50 134 H310 M50 172 H310"/>
+          <text id="scope-top" x="45" y="24" text-anchor="end">20</text>
+          <text id="scope-mid" x="45" y="100" text-anchor="end">0</text>
+          <text id="scope-bot" x="45" y="176" text-anchor="end">−20</text>
+          <path id="scope-ref" d="M50 96 H310" hidden/>
+          <text id="scope-ref-text" x="306" y="90" text-anchor="end" hidden>7 V</text>
+          <path id="scope-ghost"/>
+          <path id="scope-trace" fill="none"/>
+          <circle id="scope-pen" r="3.4" cx="50" cy="96"/>
+          <text x="50" y="190">0</text><text x="180" y="190" text-anchor="middle">20 ms</text><text x="310" y="190" text-anchor="end">40 ms</text>
+        </svg>
+        <div class="scope-readout three">
+          <div><small>Picco-picco</small><output id="pp" data-volts="0">—</output></div>
+          <div><small>Minimo</small><output id="vmin" data-volts="0">—</output></div>
+          <div><small>Frequenza</small><output id="freq" data-hz="0">—</output></div>
+        </div>
+        <p class="small" id="scope-state" aria-live="polite">Al rallentatore: 40 ms veri durano 4,8 s.</p>
+      </section>
+      <p class="heat-line" id="heat-line" aria-live="polite"></p>
+      <p class="small" id="current-reading"></p>
+      <p id="danger" role="status" hidden></p>
+
+      <section class="quiz-section" aria-labelledby="quiz-title">
+        <h2 id="quiz-title">Indovina il guasto</h2>
+        <p class="small">Un pezzo misterioso, oppure tutto sano. Misura dal secondario in giù, in V⎓ e in V~, guarda l’oscilloscopio e il termometro del 7805.</p>
+        <button type="button" id="quiz" class="primary">Indovina il guasto</button>
+        <div id="quiz-panel" hidden>
+          <p id="quiz-count" aria-live="polite">0 misure</p>
+          <p class="small">La lettura iniziale conta. Ogni volta che scegli il nero o cambi modo, la misura entra nel registro.</p>
+          <ol id="measurement-log" aria-label="Le tue misure"></ol>
+          <div id="guess-control"><label for="guess">Il colpevole è…</label><select id="guess"></select></div>
+          <button type="button" id="verify" class="primary">Verifica</button>
+          <p id="quiz-result" role="status" hidden></p>
+          <div id="quiz-evidence" hidden></div>
+          <div class="quiz-actions"><button type="button" id="again" hidden>Un altro</button><button type="button" id="exit-quiz">Torna al laboratorio</button></div>
+        </div>
+      </section>
+
+      <section class="measurements" id="key-table" aria-labelledby="key-title">
+        <h2 id="key-title">Le misure chiave</h2>
+        <p class="small">A regime, sotto carico. Dall’alto in basso, nell’ordine in cui si misura. Ogni numero viene dal risolutore.</p>
+        <table>
+          <thead><tr><th scope="col">Dove misuri</th><th scope="col">Ora</th><th scope="col">Da sano</th></tr></thead>
+          <tbody>
+            <tr data-key="vsec" data-volts="0"><th scope="row">Secondario<span>1 → 2 · V~</span></th><td></td><td></td></tr>
+            <tr data-key="vin" data-volts="0"><th scope="row">Ingresso del 7805<span>3 → 5 · V⎓</span></th><td></td><td></td></tr>
+            <tr data-key="rin" data-volts="0"><th scope="row">Ripple all’ingresso<span>3 → 5 · V~</span></th><td></td><td></td></tr>
+            <tr data-key="vmin" data-volts="0"><th scope="row">Valle all’ingresso<span>3 → 5 · oscilloscopio</span></th><td></td><td></td></tr>
+            <tr data-key="fin" data-volts="0"><th scope="row">Frequenza del ripple<span>3 → 5 · oscilloscopio</span></th><td></td><td></td></tr>
+            <tr data-key="vout" data-volts="0"><th scope="row">Uscita<span>4 → 5 · V⎓</span></th><td></td><td></td></tr>
+            <tr data-key="ppout" data-volts="0"><th scope="row">Uscita, picco-picco<span>4 → 5 · oscilloscopio</span></th><td></td><td></td></tr>
+            <tr data-key="temp" data-volts="0"><th scope="row">Temperatura del 7805<span>stimata, a regime</span></th><td></td><td></td></tr>
+          </tbody>
+        </table>
+        <p class="legend">Fondo arancio: cambia di almeno 0,05 V. Barra sul bordo: scarto di almeno 0,30 V, frequenza diversa o 7805 oltre i 150 °C: un indizio forte. Due numeri con i puntini: la lettura salta fra i due.</p>
+        <p id="fault-explanation"></p>
+      </section>
+
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Come una diga</h2>
+        <p>Il ponte riempie il bacino a ondate, cento al secondo; il bacino è l’elettrolitico. Il 7805 è la paratoia: lascia uscire l’acqua sempre alla stessa altezza, 5 V, purché nel bacino ce ne siano almeno 2 di più. Se il bacino è piccolo, o ha la bocca strozzata (la ESR), fra un’ondata e l’altra il livello scende sotto la riga dei 7 V e a valle arriva un buco.</p>
+        <figure class="dam-figure">
+          <svg id="dam" viewBox="0 0 320 182" role="img" aria-labelledby="dam-title">
+            <title id="dam-title">Bacino che si riempie a ondate, paratoia e canale a valle: i livelli seguono le tensioni del circuito scelto</title>
+            <path class="dam-rock" d="M30 40 V150 H196 V36 H212 V150 H314 V160 H22 V40 Z"/>
+            <rect id="dam-basin" class="dam-water" x="30" y="100" width="166" height="50"/>
+            <path id="dam-basin-top" class="dam-surface" d="M30 100 H196"/>
+            <rect id="dam-river" class="dam-water" x="212" y="120" width="102" height="30"/>
+            <path id="dam-river-top" class="dam-surface" d="M212 120 H314"/>
+            <path class="dam-mark" d="M30 108 H196"/>
+            <text class="dam-mark-text" x="36" y="104">7 V</text>
+            <path id="dam-spout" class="dam-wave" d="M4 30 Q20 28 30 40"/>
+            <g id="dam-waves"></g>
+            <rect class="dam-gate" x="198" y="122" width="12" height="20" rx="2"/>
+            <text x="204" y="28" text-anchor="middle">7805</text>
+            <text x="112" y="28" text-anchor="middle">bacino · elettrolitico</text>
+            <text x="262" y="112" text-anchor="middle">5 V a valle</text>
+            <text id="dam-level" x="112" y="177" text-anchor="middle"></text>
+          </svg>
+        </figure>
+        <p class="dam-caption">I livelli seguono il circuito scelto qui sopra, al rallentatore come l’oscilloscopio.</p>
+        <p class="golden-rule">«Dove il circuito è interrotto si trova tutta la tensione; sui pezzi sani, zero.»</p>
+        <p class="small">Qui vale anche dentro il 7805: fra ingresso e uscita ci sono di solito 9 V, e sono calore. Se la diga trattiene di più (ingresso alto, corrente forte), il 7805 scalda.</p>
+      </section>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Si va dal secondario in giù, sempre sotto carico:</p>
+        <ol style="margin-top:8px">
+          <li><b>Secondario</b>, 1 → 2 in V~: circa 12 V. Se manca, il guasto è a monte: fusibile e trasformatore, a spina staccata.</li>
+          <li><b>Ponte ed elettrolitico</b>, 3 → 5: in V⎓ circa 14 V, in V~ mezzo volt. Ripple grande a 50 Hz: un diodo del ponte. A 100 Hz: l’elettrolitico.</li>
+          <li><b>La valle</b>, con l’oscilloscopio su 3 → 5: mai sotto i 7 V.</li>
+          <li><b>Il 7805</b>: ingresso e uscita, 3 e 4. Se l’uscita è giusta in V⎓, guardala lo stesso con l’oscilloscopio: i buchi la media non li vede.</li>
+          <li><b>Il carico</b>: 7805 caldo e uscita bassa? Stacca il carico. Se tornano i 5 V, il guasto è a valle.</li>
+        </ol>
+        <p style="margin-top:8px">L’elettrolitico sospetto si prova staccato e scarico, con l’ESR-metro o con un tester per componenti: la capacità da sola non basta.</p>
+      </aside>
+      <details>
+        <summary>Cosa c’è dentro questo laboratorio</summary>
+        <p>Lo stesso risolutore del ponte: nodale, Newton–Raphson nel tempo, eliminazione di Gauss, GMIN, smorzamento sulle giunzioni e una ricerca lungo la direzione quando il residuo non cala. I condensatori usano Eulero all’indietro, passo 20 µs. Si simula fino a regime (otto periodi) e si leggono i due periodi seguenti.</p>
+        <p style="margin-top:8px">Secondario: 12 V efficaci a 50 Hz con 0,5 Ω di avvolgimento. La rete e il primario sono solo disegnati. Diodi di Shockley: IS = 10⁻⁸ A, N = 1,8. Elettrolitico 1000 µF con ESR 0,1 Ω; vecchio: ESR 5 Ω e capacità scesa a 100 µF (seccandosi, le due cose vanno insieme: con la sola ESR a 5 Ω il ripple cresce ma la valle resta sopra i 7 V). Condensatore d’uscita 100 µF. LED rosso con 1 kΩ. Carico 25 Ω (200 mA); pesante 6,8 Ω; in corto 0,05 Ω.</p>
+        <p style="margin-top:8px">Il 7805 è un modello di comportamento: l’uscita segue la più piccola fra 5 V e Vin − 2 V, con 0,01 Ω di resistenza d’uscita; limita la corrente a 1,5 A; non assorbe corrente dall’uscita; ne prende 5 mA per sé. La potenza è (Vin − Vout) · I più Vin · 5 mA; la temperatura è 25 °C più 25 °C per watt (un piccolo dissipatore).</p>
+        <p style="margin-top:8px">Protezione termica: a 150 °C il 7805 si spegne, a 130 °C riparte. Il termometro segue una costante di tempo di 2 s, accelerata; il tempo acceso e quello spento vengono dalla stessa legge, e le misure medie li pesano così. Quando il 7805 va a singhiozzo il multimetro mostra la lettura del momento, e la tabella le due letture fra cui salta.</p>
+        <p style="margin-top:8px">Ganci: solve(fault) restituisce i campioni acceso (on) e, se scatta la protezione, spento (off); measure(red, black, fault, mode, phase) legge in 'dc' o 'ac', con phase 'avg' (la media nel tempo, predefinita), 'on' o 'off'; scopeStats(fault, red, black, phase) dà picco-picco, minimo e frequenza.</p>
+      </details>
+      <noscript><p>Attiva JavaScript per risolvere il circuito e usare gli strumenti. La pagina funziona anche senza connessione.</p></noscript>
+    </main>
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="ntc-varistor-faults.html" rel="prev"><span>Precedente</span>← Guasti con NTC e varistore</a>
+      <a href="index.html" rel="next"><span>Successiva</span>Indice →</a>
+    </nav>
+  </div>
+  <script>
+    (() => {
+      'use strict';
+      // ---------------- il circuito ----------------
+      const GMIN = 1e-12, VT = .025852, IS = 1e-8, NF = 1.8, F = 50, VEFF = 12, RW = .5;
+      const DT = 2e-5, STEPS = Math.round(1 / F / DT), WARM = 8, KEEP = 2;
+      const RO = .01, ILIM = 1.5, IQ = .005, KS = .08;            // 7805: resistenza d'uscita, limite, riposo, raccordo
+      const LED_IS = 3.3e-19, LED_N = 2, RLED = 1000;             // LED rosso: 1,9 V a 3 mA
+      const TA = 25, THETA = 25, TSD = 150, TRS = 130, TAU = 2;   // °C, °C/W, spegnimento, ripartenza, s
+      const COUT = 100e-6;
+      const LOADS = { ok: 25, esr: 25, 'd-open': 25, heavy: 6.8, short: .05 };
+      const faultNames = ['ok', 'esr', 'd-open', 'heavy', 'short'];
+      const nodeLabels = ['un capo del secondario', 'l’altro capo del secondario', 'più del ponte, ingresso del 7805', 'uscita del 7805', 'massa'];
+      const shortLabels = ['secondario', 'secondario', 'ingresso 7805', 'uscita 7805', 'massa'];
+      const checkFault = f => { if (!faultNames.includes(f)) throw new RangeError('Guasto sconosciuto.'); };
+      const checkProbe = n => { if (!Number.isInteger(n) || n < 1 || n > 5) throw new RangeError('Il punto deve essere fra 1 e 5.'); };
+
+      function gaussian(matrix, rhs) {
+        const size = rhs.length, a = matrix.map((row, i) => [...row, rhs[i]]);
+        for (let k = 0; k < size; k++) {
+          let pivot = k;
+          for (let i = k + 1; i < size; i++) if (Math.abs(a[i][k]) > Math.abs(a[pivot][k])) pivot = i;
+          [a[k], a[pivot]] = [a[pivot], a[k]];
+          if (Math.abs(a[k][k]) < 1e-25) throw new Error('Sistema singolare.');
+          for (let i = k + 1; i < size; i++) {
+            const factor = a[i][k] / a[k][k];
+            for (let j = k; j <= size; j++) a[i][j] -= factor * a[k][j];
+          }
+        }
+        const out = Array(size).fill(0);
+        for (let i = size - 1; i >= 0; i--) {
+          let value = a[i][size];
+          for (let j = i + 1; j < size; j++) value -= a[i][j] * out[j];
+          out[i] = value / a[i][i];
+        }
+        return out;
+      }
+      const softplus = (x, k) => x / k > 40 ? x : k * Math.log1p(Math.exp(x / k));
+      const sigmoid = (x, k) => 1 / (1 + Math.exp(-x / k));
+      // Il 7805 come comportamento: l'uscita vuole la più piccola fra 5 V e Vin − 2 V (raccordate), mai sotto zero.
+      function target(vin) {
+        const a = 5 - softplus(7 - vin, KS), da = sigmoid(7 - vin, KS);
+        return [softplus(a, KS), sigmoid(a, KS) * da];
+      }
+      // Corrente d'uscita: spinge verso il bersaglio con 0,01 Ω, non assorbe, si ferma a 1,5 A. Restituisce [I, dI/dVin, dI/dVout].
+      function regI(vin, vout, on) {
+        if (!on) return [0, 0, 0];
+        const [f, df] = target(vin), x = (f - vout) / RO;
+        const y = softplus(x, .01), dy = sigmoid(x, .01), th = Math.tanh(y / ILIM), gx = (1 - th * th) * dy;
+        return [ILIM * th, gx * df / RO, -gx / RO];
+      }
+      const quiescent = vin => { const th = Math.tanh(Math.max(vin, 0) / 1.5); return [IQ * th, vin > 0 ? IQ * (1 - th * th) / 1.5 : 0]; };
+      const diodeI = (vd, is = IS, n = NF) => { const z = vd / (n * VT), e = Math.exp(Math.min(40, z)); return [is * (e * (z > 40 ? 1 + z - 40 : 1) - 1), is * e / (n * VT)]; };
+
+      // Il circuito come elenco di pezzi. 'g' è la massa (punto 5); 's' è il capo interno del secondario; 'm' è dentro l'elettrolitico, dopo la ESR.
+      function parts(fault) {
+        const old = fault === 'esr';
+        return [
+          { t: 'V', a: 's', b: 'n3', name: 'src' },
+          { t: 'R', a: 's', b: 'n1', r: RW, name: 'wind' },
+          fault === 'd-open' ? null : { t: 'D', a: 'n1', b: 'n4', name: 'd1' },
+          { t: 'D', a: 'n3', b: 'n4', name: 'd2' },
+          { t: 'D', a: 'g', b: 'n3', name: 'd3' },
+          { t: 'D', a: 'g', b: 'n1', name: 'd4' },
+          { t: 'R', a: 'n4', b: 'm', r: old ? 5 : .1, name: 'esr' },
+          { t: 'C', a: 'm', b: 'g', c: old ? 100e-6 : 1000e-6, name: 'cap' },
+          { t: 'U', a: 'n4', b: 'n5', name: 'reg' },
+          { t: 'C', a: 'n5', b: 'g', c: COUT, name: 'cout' },
+          { t: 'R', a: 'n5', b: 'g', r: LOADS[fault], name: 'load' },
+          { t: 'R', a: 'n5', b: 'n6', r: RLED, name: 'rled' },
+          { t: 'D', a: 'n6', b: 'g', is: LED_IS, n: LED_N, name: 'led' },
+        ].filter(Boolean);
+      }
+      const UNK = ['s', 'n1', 'n3', 'n4', 'm', 'n5', 'n6', 'isrc'], NV = 7;
+      const IDX = Object.fromEntries(UNK.map((n, i) => [n, i]));
+
+      // Un passo di Eulero all'indietro risolto con Newton–Raphson.
+      function step(list, t, x0, prev, on) {
+        let x = x0.slice();
+        const e = VEFF * Math.SQRT2 * Math.sin(2 * Math.PI * F * t);
+        const system = (x, withJ) => {
+          const v = n => n === 'g' ? 0 : x[IDX[n]];
+          const f = x.map((val, i) => i < NV ? GMIN * val : 0);
+          const J = withJ ? x.map((_, i) => x.map((__, k) => i === k && i < NV ? GMIN : 0)) : null;
+          const add = (n, val) => { if (n !== 'g') f[IDX[n]] += val; };
+          const jac = (n, m, g) => { if (J && n !== 'g' && m !== 'g') J[IDX[n]][IDX[m]] += g; };
+          const branch = (a, b, amps, g) => { add(a, amps); add(b, -amps); jac(a, a, g); jac(a, b, -g); jac(b, b, g); jac(b, a, -g); };
+          for (const p of list) {
+            if (p.t === 'R') branch(p.a, p.b, (v(p.a) - v(p.b)) / p.r, 1 / p.r);
+            else if (p.t === 'D') { const [i, g] = diodeI(v(p.a) - v(p.b), p.is, p.n); branch(p.a, p.b, i, g); }
+            else if (p.t === 'C') { const g = p.c / DT; branch(p.a, p.b, g * (v(p.a) - v(p.b) - prev[p.name]), g); }
+            else if (p.t === 'U') {
+              const [i, di, dout] = regI(v(p.a), v(p.b), on), [q, dq] = quiescent(v(p.a));
+              add(p.a, i + q); jac(p.a, p.a, di + dq); jac(p.a, p.b, dout);
+              add(p.b, -i); jac(p.b, p.a, -di); jac(p.b, p.b, -dout);
+            } else if (p.t === 'V') {
+              const k = IDX.isrc, ia = IDX[p.a], ib = IDX[p.b];
+              f[ia] += x[k]; f[ib] -= x[k]; f[k] = v(p.a) - v(p.b) - e;
+              if (J) { J[ia][k] += 1; J[ib][k] -= 1; J[k][ia] += 1; J[k][ib] -= 1; }
+            }
+          }
+          return { f, J };
+        };
+        const norm = f => Math.hypot(...f);
+        for (let it = 0; it < 100; it++) {
+          const { f, J } = system(x, true);
+          const d = gaussian(J, f.map(y => -y));
+          const largest = Math.max(...d.map(Math.abs));
+          if (!Number.isFinite(largest)) throw new Error('Soluzione non finita.');
+          if (largest < 1e-7) return x.map((val, i) => val + d[i]);
+          // smorza le giunzioni: al massimo 0,1 V di passo su un diodo che si sta accendendo; 2 V al massimo per nodo
+          let damp = 1;
+          for (const p of list) if (p.t === 'D') {
+            const da = p.a === 'g' ? 0 : d[IDX[p.a]], db = p.b === 'g' ? 0 : d[IDX[p.b]];
+            const va = p.a === 'g' ? 0 : x[IDX[p.a]], vb = p.b === 'g' ? 0 : x[IDX[p.b]];
+            if (da - db > .1 && va - vb + da - db > .4) damp = Math.min(damp, .1 / (da - db));
+          }
+          const big = Math.max(...d.slice(0, NV).map(Math.abs));
+          if (big * damp > 2) damp = 2 / big;
+          // ricerca lungo la direzione: il passo si accorcia finché il residuo cala
+          const r0 = norm(f);
+          let trial = x.map((val, i) => val + damp * d[i]);
+          for (let k = 0; k < 12 && r0 > 1e-9 && norm(system(trial, false).f) > r0 * (1 - 1e-4 * damp); k++) {
+            damp /= 2; trial = x.map((val, i) => val + damp * d[i]);
+          }
+          x = trial;
+        }
+        throw new Error('Il risolutore non converge.');
+      }
+
+      function run(fault, on) {
+        const list = parts(fault), rload = LOADS[fault], esr = list.find(p => p.name === 'esr').r;
+        let x = [0, 0, 0, 14, 14, on ? 5 : 0, on ? 1.9 : 0, 0];
+        const prev = { cap: 14, cout: on ? 5 : 0 };
+        const out = [];
+        for (let k = 0; k < (WARM + KEEP) * STEPS; k++) {
+          const t = (k + 1) * DT;
+          x = step(list, t, x, prev, on);
+          const V = n => n === 'g' ? 0 : x[IDX[n]];
+          if (k >= WARM * STEPS) {
+            const i = {};
+            for (const p of list) {
+              if (p.t === 'R') i[p.name] = (V(p.a) - V(p.b)) / p.r;
+              if (p.t === 'D') i[p.name] = diodeI(V(p.a) - V(p.b), p.is, p.n)[0];
+            }
+            if (i.d1 === undefined) i.d1 = 0;
+            i.cap = (V('n4') - V('m')) / esr;
+            i.cout = COUT / DT * (V('n5') - prev.cout);
+            i.reg = regI(V('n4'), V('n5'), on)[0];
+            i.q = quiescent(V('n4'))[0];
+            out.push({ t: t - WARM * STEPS * DT, v: [V('n1'), V('n3'), V('n4'), V('n5'), 0], i });
+          }
+          prev.cap = V('m'); prev.cout = V('n5');
+        }
+        return out;
+      }
+      const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+      const power = samples => mean(samples.map(s => (s.v[2] - s.v[3]) * s.i.reg + s.v[2] * s.i.q));
+      const cache = new Map();
+      function solve(fault = 'ok') {
+        checkFault(fault);
+        if (cache.has(fault)) return cache.get(fault);
+        const on = run(fault, true), pOn = power(on), tempOn = TA + THETA * pOn;
+        const result = { on, pOn, tempOn, thermal: tempOn > TSD, duty: 1, off: null, pOff: 0, tempOff: TA };
+        if (result.thermal) {
+          // Protezione termica: si spegne a 150 °C, riparte a 130 °C. Tempi dalla stessa legge del termometro.
+          result.off = run(fault, false);
+          result.pOff = power(result.off); result.tempOff = TA + THETA * result.pOff;
+          const tOn = TAU * Math.log((tempOn - TRS) / (tempOn - TSD)), tOff = TAU * Math.log((TSD - result.tempOff) / (TRS - result.tempOff));
+          result.tOn = tOn; result.tOff = tOff; result.duty = tOn / (tOn + tOff);
+        }
+        result.samples = result.on;
+        cache.set(fault, result);
+        return result;
+      }
+      const diff = (s, red, black) => s.v[red - 1] - s.v[black - 1];
+      const phaseSamples = (sol, phase) => phase === 'off' && sol.off ? sol.off : sol.on;
+      const stats = (samples, red, black) => {
+        const xs = samples.map(s => diff(s, red, black)), m = mean(xs);
+        return { mean: m, rms: Math.sqrt(mean(xs.map(x => (x - m) ** 2))) };
+      };
+      function measure(red, black, fault = 'ok', mode = 'dc', phase = 'avg') {
+        checkProbe(red); checkProbe(black); checkFault(fault);
+        if (mode !== 'dc' && mode !== 'ac') throw new RangeError('Modo: dc o ac.');
+        const sol = solve(fault);
+        if (phase !== 'avg' || !sol.thermal) {
+          const s = stats(phaseSamples(sol, phase), red, black);
+          return mode === 'dc' ? s.mean : s.rms;
+        }
+        // media pesata sul ciclo lento acceso/spento
+        const a = stats(sol.on, red, black), b = stats(sol.off, red, black), d = sol.duty;
+        const m = d * a.mean + (1 - d) * b.mean;
+        if (mode === 'dc') return m;
+        return Math.sqrt(d * (a.rms ** 2 + (a.mean - m) ** 2) + (1 - d) * (b.rms ** 2 + (b.mean - m) ** 2));
+      }
+      // Quello che legge l'oscilloscopio in due periodi: picco-picco, minimo, frequenza (50 o 100 Hz, la componente più forte).
+      function scopeStats(fault = 'ok', red = 3, black = 5, phase = 'on') {
+        checkProbe(red); checkProbe(black); checkFault(fault);
+        const s = phaseSamples(solve(fault), phase), xs = s.map(x => diff(x, red, black));
+        const lo = Math.min(...xs), hi = Math.max(...xs), pp = hi - lo;
+        const mag = hz => {
+          let re = 0, im = 0;
+          s.forEach((x, k) => { const w = 2 * Math.PI * hz * x.t; re += xs[k] * Math.cos(w); im += xs[k] * Math.sin(w); });
+          return Math.hypot(re, im) / s.length;
+        };
+        const freq = stats(s, red, black).rms < 2e-3 ? 0 : (mag(50) > mag(100) ? 50 : 100);
+        return { pp, min: lo, max: hi, freq };
+      }
+      window.solve = solve; window.model = solve; window.measure = measure; window.scopeStats = scopeStats;
+      window.rippleFreq = (fault = 'ok', red = 3, black = 5) => scopeStats(fault, red, black).freq;
+
+      // ---------------- interfaccia ----------------
+      const $ = id => document.getElementById(id);
+      const two = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const one = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      const compact = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+      const whole = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 0 });
+      const volts = x => `${(Math.abs(x) < 10 ? two : one).format(Math.abs(x) < .005 ? 0 : x).replace('-', '−')} V`;
+      const amps = a => { a = Math.abs(a); return a < 1e-4 ? '0 mA' : a < 1 ? `${whole.format(a * 1000)} mA` : `${compact.format(a)} A`; };
+      const watts = w => `${compact.format(w)} W`;
+      const deg = t => `${whole.format(t)} °C`;
+      const hz = f => f ? `${f} Hz` : '—';
+      const faultLabels = Object.fromEntries([...$('fault').options].map(o => [o.value, o.textContent]));
+      const loadAmps = (fault, phase = 'on') => mean(phaseSamples(solve(fault), phase).map(s => s.i.load));
+      const explanations = {
+        ok: () => { const s = solve('ok'), sc = scopeStats('ok'); return `Il ponte ricarica l’elettrolitico cento volte al secondo: all’ingresso del 7805 ci sono ${volts(measure(3, 5, 'ok'))} con ${volts(sc.pp)} di ripple picco-picco, e la valle (${volts(sc.min)}) resta sopra i 7 V. Il 7805 butta via la differenza in calore, ${watts(s.pOn)}: col suo dissipatore sta a ${deg(s.tempOn)}. In uscita ${volts(measure(4, 5, 'ok'))} fermi.`; },
+        esr: () => { const sc = scopeStats('esr'), so = scopeStats('esr', 4, 5); return `L’elettrolitico è vecchio: ESR 5 Ω e capacità scesa a 100 µF. Il ripple all’ingresso diventa enorme (${volts(sc.pp)} picco-picco) e la valle scende a ${volts(sc.min)}: sotto i 7 V il 7805 non tiene, e l’uscita fa un buco cento volte al secondo, fino a ${volts(so.min)}. Il multimetro in V⎓ fa la media e legge ${volts(measure(4, 5, 'esr'))}: quasi giusto. I buchi li vede solo l’oscilloscopio.`; },
+        'd-open': () => { const sc = scopeStats('d-open'); return `D1 non conduce: l’elettrolitico si ricarica cinquanta volte al secondo invece di cento. Il ripple all’ingresso raddoppia (${volts(measure(3, 5, 'd-open', 'ac'))} V~ invece di ${volts(measure(3, 5, 'ok', 'ac'))}) e scende a 50 Hz. La valle resta a ${volts(sc.min)}, sopra i 7 V: l’uscita tiene. È lo stesso male dell’elettrolitico, più lieve; con un carico più pesante farebbe i buchi anche lui.`; },
+        heavy: () => { const s = solve('heavy'); return `A valle qualcosa assorbe troppo: ${amps(loadAmps('heavy'))} invece di 200 mA. Il 7805 tiene i 5 V ma deve buttare via ${watts(s.pOn)}: arriverebbe a ${deg(s.tempOn)}. A 150 °C la protezione termica lo spegne; si raffredda, riparte, si rispegne. L’uscita va a singhiozzo: il multimetro salta fra ${volts(measure(4, 5, 'heavy', 'dc', 'on'))} e ${volts(measure(4, 5, 'heavy', 'dc', 'off'))}. Il 7805 non è guasto: si difende.`; },
+        short: () => { const s = solve('short'); return `Il carico è in corto: il 7805 limita la corrente a ${compact.format(loadAmps('short'))} A e l’uscita resta a ${volts(measure(4, 5, 'short', 'dc', 'on'))}. L’ingresso cala a ${volts(measure(3, 5, 'short', 'dc', 'on'))}, con un ripple enorme. Dissiperebbe ${watts(s.pOn)}: in un attimo arriva a 150 °C, si spegne e riparte. Il guasto non è il 7805: stacca il carico e misura di nuovo.`; },
+      };
+      // chiave, rosso, nero, tipo
+      const keys = [['vsec', 1, 2, 'ac'], ['vin', 3, 5, 'dc'], ['rin', 3, 5, 'ac'], ['vmin', 3, 5, 'min'], ['fin', 3, 5, 'hz'], ['vout', 4, 5, 'dc'], ['ppout', 4, 5, 'pp'], ['temp', 0, 0, 'temp']];
+      function keyValue(key, f, phase = 'avg') {
+        const [, r, b, m] = keys.find(k => k[0] === key);
+        if (m === 'temp') return solve(f).tempOn;
+        if (m === 'dc' || m === 'ac') return measure(r, b, f, m, phase);
+        const sc = scopeStats(f, r, b, phase === 'avg' ? 'on' : phase);
+        return m === 'min' ? sc.min : m === 'pp' ? sc.pp : sc.freq;
+      }
+      const keyFormat = (key, v) => key === 'temp' ? deg(v) : key === 'fin' ? hz(v) : volts(v);
+
+      let fault = 'ok', red = 3, black = 5, mode = 'dc', nextProbe = 'red';
+      let quizActive = false, quizRevealed = false, records = [];
+      window.quizFault = null;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const SVGNS = 'http://www.w3.org/2000/svg';
+      const flowNames = ['sec', 'd1', 'd2', 'd3', 'd4', 'plus', 'cap', 'in', 'gnd', 'out', 'out2', 'out3', 'cout', 'led', 'load', 'g1', 'g2', 'g3', 'g4', 'ret'];
+      const flows = Object.fromEntries(flowNames.map(name => {
+        const path = $(`p-${name}`), length = path.getTotalLength(), count = Math.max(1, Math.round(length / 34));
+        const arrows = Array.from({ length: count }, () => {
+          const a = document.createElementNS(SVGNS, 'path'); a.setAttribute('d', 'M-5 -4 L0 0 L-5 4'); a.setAttribute('class', 'flow-arrow');
+          $('arrows').appendChild(a); return a;
+        });
+        return [name, { path, length, arrows, offset: 0 }];
+      }));
+      let simTime = 0.005, last = null, frame = null, scopePoints = [];
+      const SLOW = 120;
+      // stato termico del 7805: temperatura e fase (acceso o spento dalla protezione)
+      let tj = TA, phase = 'on';
+
+      function drawLeads() {
+        // Ogni filo sale dal lato più vicino al punto toccato: così non attraversa il disegno.
+        const bounds = $('bench').getBoundingClientRect();
+        $('leads').setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
+        for (const [color, point, base] of [['red', red, -1], ['black', black, 1]]) {
+          const node = document.querySelector(`[data-node="${point}"] circle`).getBoundingClientRect();
+          const jack = $(`${color}-jack`).getBoundingClientRect();
+          const x = node.x + node.width / 2 - bounds.x, y = node.y + node.height / 2 - bounds.y;
+          const direction = x < bounds.width / 2 ? -1 : 1;
+          const startX = jack.x + jack.width / 2 - bounds.x, startY = jack.y + jack.height / 2 - bounds.y;
+          const edge = direction < 0 ? 6 : bounds.width - 6;
+          // Dal jack verso il lato giusto: se è quello opposto, passa sotto la riga dei jack.
+          const start = direction === base
+            ? `M${startX} ${startY} Q${edge} ${startY + 10} ${edge} ${startY - 30}`
+            : `M${startX} ${startY} Q${startX} ${startY + 20} ${startX - direction * 14} ${startY + 20} H${edge - direction * 14} Q${edge} ${startY + 20} ${edge} ${startY}`;
+          $(`${color}-lead`).setAttribute('d', `${start} V${y + 60} Q${edge} ${y + 34} ${x + direction * 23} ${y + 34}`);
+          $(`${color}-probe`).setAttribute('transform', `translate(${x} ${y}) scale(${direction === base ? 1 : -1} 1)`);
+        }
+      }
+
+      function niceRange(lo, hi) {
+        let span = hi - lo;
+        if (span < .02) { const c = (hi + lo) / 2; lo = c - .5; hi = c + .5; span = 1; }
+        const raw = span / 4, mag = 10 ** Math.floor(Math.log10(raw));
+        const div = [1, 2, 2.5, 5, 10].map(m => m * mag).find(d => d >= raw);
+        const bottom = Math.floor(lo / div) * div, top = Math.max(bottom + 4 * div, Math.ceil(hi / div) * div);
+        return { bottom, top: bottom + Math.ceil((top - bottom) / div / 4) * 4 * div };
+      }
+      const curPhase = () => solve(fault).thermal ? phase : 'on';
+      function drawScopeStatic() {
+        const ph = curPhase(), s = phaseSamples(solve(fault), ph), xs = s.map(x => diff(x, red, black));
+        const showRef = red === 3 && black === 5;
+        let lo = Math.min(...xs), hi = Math.max(...xs);
+        if (showRef) { lo = Math.min(lo, 6); hi = Math.max(hi, 8); }
+        const { bottom, top } = niceRange(lo, hi);
+        const X = t => 50 + t / .04 * 260, Y = v => 172 - (v - bottom) / (top - bottom) * 152;
+        scopePoints = [];
+        for (let k = 0; k < s.length; k += 4) scopePoints.push([X(s[k].t), Y(xs[k])]);
+        $('scope-ghost').setAttribute('d', 'M' + scopePoints.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L'));
+        const fmt = v => compact.format(Math.abs(v) < 1e-9 ? 0 : v).replace('-', '−');
+        $('scope-top').textContent = fmt(top); $('scope-bot').textContent = fmt(bottom); $('scope-mid').textContent = fmt((top + bottom) / 2);
+        $('scope-ref').toggleAttribute('hidden', !showRef); $('scope-ref-text').toggleAttribute('hidden', !showRef);
+        if (showRef) { $('scope-ref').setAttribute('d', `M50 ${Y(7).toFixed(1)} H310`); $('scope-ref-text').setAttribute('y', (Y(7) - 5).toFixed(1)); }
+        const sc = scopeStats(fault, red, black, ph);
+        $('pp').textContent = volts(sc.pp); $('pp').dataset.volts = String(sc.pp);
+        $('vmin').textContent = volts(sc.min); $('vmin').dataset.volts = String(sc.min);
+        $('freq').textContent = hz(sc.freq); $('freq').dataset.hz = String(sc.freq);
+        $('scope-description').textContent = `Rosso ${red} rispetto a nero ${black}: picco-picco ${volts(sc.pp)}, minimo ${volts(sc.min)}, ${sc.freq ? `${sc.freq} Hz` : 'nessuna oscillazione'}.`;
+        $('scope-state').textContent = `Al rallentatore: 40 ms veri durano 4,8 s.${solve(fault).thermal ? (ph === 'on' ? ' Ora il 7805 è acceso.' : ' Ora il 7805 è spento dalla protezione termica.') : ''}`;
+      }
+
+      function drawThermo() {
+        const y = T => 298 - Math.max(0, Math.min(1, (T - 20) / 150)) * 44;
+        $('thermo-fill').setAttribute('y', y(tj).toFixed(1)); $('thermo-fill').setAttribute('height', (300 - y(tj)).toFixed(1));
+        const hot = tj >= 100;
+        $('thermo-fill').classList.toggle('hot', hot); $('thermo-bulb').classList.toggle('hot', hot);
+        $('thermo-text').textContent = deg(tj);
+        const glow = Math.max(0, Math.min(1, (tj - 60) / 90));
+        $('reg-heat').style.opacity = String(.55 * glow); $('fins-hot').style.opacity = String(glow);
+      }
+
+      // la diga: livelli dal campione del momento
+      const damY = v => 150 - Math.max(0, Math.min(17, v)) * 6;
+      const waves = Array.from({ length: 3 }, (_, k) => {
+        const w = document.createElementNS(SVGNS, 'path'); w.setAttribute('class', 'dam-wave'); $('dam-waves').appendChild(w); return w;
+      });
+      function drawDam(x, idx, n) {
+        const vin = Math.max(0, x.v[2]), vout = Math.max(0, x.v[3]), yin = damY(vin), yout = damY(vout);
+        $('dam-basin').setAttribute('y', yin.toFixed(1)); $('dam-basin').setAttribute('height', (150 - yin).toFixed(1));
+        $('dam-basin-top').setAttribute('d', `M30 ${yin.toFixed(1)} H196`);
+        $('dam-river').setAttribute('y', yout.toFixed(1)); $('dam-river').setAttribute('height', (150 - yout).toFixed(1));
+        $('dam-river-top').setAttribute('d', `M212 ${yout.toFixed(1)} H314`);
+        const inflow = x.i.d1 + x.i.d2;
+        $('dam-spout').style.opacity = inflow > .02 ? String(Math.min(1, .3 + inflow)) : '0';
+        waves.forEach((w, k) => {
+          const ph = ((idx / n) * 8 + k / 3) % 1, wx = 40 + ph * 140;
+          w.setAttribute('d', `M${wx.toFixed(1)} ${(yin - 1).toFixed(1)} q6 -5 12 0 q6 5 12 0`);
+          w.style.opacity = inflow > .02 ? '.9' : '0';
+        });
+        $('dam-level').textContent = `bacino ${volts(vin)} · a valle ${volts(vout)}`;
+      }
+
+      function renderMotion(delta = 0) {
+        const s = phaseSamples(solve(fault), curPhase()), n = s.length;
+        const idx = Math.floor(((simTime % .04) + .04) % .04 / .04 * n) % n, x = s[idx];
+        const c = x.i;
+        const branch = {
+          sec: c.wind, d1: c.d1, d2: c.d2, d3: c.d3, d4: c.d4, plus: c.d1 + c.d2, cap: c.cap, in: c.reg + c.q, gnd: c.q,
+          out: c.reg, out2: c.load + c.rled, out3: c.load, cout: c.cout, led: c.rled, load: c.load,
+          g1: c.cap, g2: c.cap + c.q, g3: c.cap + c.q + c.cout, g4: c.cap + c.q + c.cout + c.rled, ret: c.d3 + c.d4,
+        };
+        ['d1', 'd2', 'd3', 'd4'].forEach(name => {
+          const on = c[name] > 1e-3;
+          $(name).classList.toggle('on', on);
+          $(name).querySelector('.halo').style.opacity = on ? String(Math.min(.38, .12 + .08 * Math.log10(1 + c[name] * 1000))) : '0';
+        });
+        for (const name of flowNames) {
+          const fl = flows[name], a = branch[name];
+          const speed = Math.abs(a) < 5e-4 ? 0 : Math.min(190, 14 * Math.sqrt(Math.abs(a) * 1000));
+          if (!reduce.matches) fl.offset += Math.sign(a) * speed * delta;
+          fl.arrows.forEach((arrow, i) => {
+            arrow.style.display = speed ? '' : 'none';
+            if (!speed) return;
+            const d = ((fl.offset + i * fl.length / fl.arrows.length) % fl.length + fl.length) % fl.length;
+            const p = fl.path.getPointAtLength(d), b = fl.path.getPointAtLength(Math.max(0, d - .5)), af = fl.path.getPointAtLength(Math.min(fl.length, d + .5));
+            arrow.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(af.y - b.y, af.x - b.x) * 180 / Math.PI + (a < 0 ? 180 : 0)})`);
+          });
+        }
+        // LED spia: luce dalla sua corrente del momento
+        const lit = Math.max(0, Math.min(1, c.rled / .003));
+        $('led-body').classList.toggle('lit', lit > .15);
+        $('led-glow').style.opacity = String(.85 * lit); $('led-rays').style.opacity = String(lit);
+        const upto = Math.max(1, Math.floor(idx / n * scopePoints.length));
+        $('scope-trace').setAttribute('d', 'M' + scopePoints.slice(0, upto).map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L'));
+        const pen = scopePoints[Math.min(upto, scopePoints.length - 1)];
+        $('scope-pen').setAttribute('cx', pen[0]); $('scope-pen').setAttribute('cy', pen[1]);
+        drawDam(x, idx, n);
+      }
+      // il termometro corre in tempo vero (accelerato), le onde al rallentatore
+      function thermalTick(dt) {
+        const sol = solve(fault), goal = sol.thermal && phase === 'off' ? sol.tempOff : sol.tempOn;
+        tj += (goal - tj) * (1 - Math.exp(-dt / TAU));
+        let flipped = false;
+        if (sol.thermal && phase === 'on' && tj >= TSD) { phase = 'off'; flipped = true; }
+        else if (phase === 'off' && (!sol.thermal || tj <= TRS)) { phase = 'on'; flipped = true; }
+        if (flipped) { drawScopeStatic(); updateMeter(); }
+        drawThermo();
+      }
+      function tick(now) {
+        frame = null;
+        const delta = last === null ? 0 : Math.min(.1, (now - last) / 1000);
+        last = now; simTime += delta / SLOW; thermalTick(delta); renderMotion(delta); schedule();
+      }
+      function schedule() { if (frame === null && !document.hidden && !reduce.matches) frame = requestAnimationFrame(tick); }
+      function staticThermal() {
+        const sol = solve(fault);
+        if (sol.thermal) { phase = 'off'; tj = TSD; } else { phase = 'on'; tj = sol.tempOn; }
+      }
+      function sync() {
+        if (frame !== null) cancelAnimationFrame(frame);
+        frame = null; last = null;
+        if (reduce.matches) { staticThermal(); simTime = .0399; drawThermo(); drawScopeStatic(); updateMeter(); renderMotion(); } else schedule();
+      }
+
+      function updateTable() {
+        const sol = solve(fault);
+        for (const [key] of keys) {
+          const value = keyValue(key, fault), healthy = keyValue(key, 'ok');
+          const row = document.querySelector(`[data-key="${key}"]`);
+          row.dataset.volts = String(value); row.dataset.healthy = String(healthy);
+          let changed, evidence;
+          if (key === 'fin') changed = evidence = value !== healthy;
+          else if (key === 'temp') { changed = Math.abs(value - healthy) >= 5; evidence = value > TSD || Math.abs(value - healthy) >= 30; }
+          else {
+            const lo = sol.thermal ? Math.min(keyValue(key, fault, 'on'), keyValue(key, fault, 'off')) : value;
+            const hi = sol.thermal ? Math.max(keyValue(key, fault, 'on'), keyValue(key, fault, 'off')) : value;
+            changed = Math.abs(lo - healthy) >= .05 || Math.abs(hi - healthy) >= .05;
+            evidence = Math.abs(lo - healthy) >= .3 || Math.abs(hi - healthy) >= .3;
+          }
+          row.classList.toggle('changed', changed); row.classList.toggle('evidence', evidence);
+          const rangeShown = sol.thermal && key !== 'temp' && key !== 'fin' && Math.abs(keyValue(key, fault, 'on') - keyValue(key, fault, 'off')) >= .05;
+          row.cells[1].classList.toggle('range', rangeShown);
+          if (rangeShown) {
+            const a = keyValue(key, fault, 'off'), b = keyValue(key, fault, 'on');
+            row.cells[1].textContent = `${volts(Math.min(a, b)).replace(' V', '')}…${volts(Math.max(a, b))}`;
+          } else row.cells[1].textContent = key === 'temp' && sol.thermal ? `${deg(value)} ↯` : keyFormat(key, value);
+          row.cells[2].textContent = keyFormat(key, healthy);
+        }
+        $('fault-explanation').textContent = explanations[fault]();
+      }
+      function updateMeter() {
+        const ph = curPhase(), value = measure(red, black, fault, mode, ph), sol = solve(fault);
+        $('big').textContent = volts(value); $('big').dataset.volts = String(value); $('big').dataset.mode = mode;
+        $('big').dataset.avg = String(measure(red, black, fault, mode));
+        const jumpy = sol.thermal && Math.abs(measure(red, black, fault, mode, 'on') - measure(red, black, fault, mode, 'off')) >= .05;
+        $('meter-note').hidden = !jumpy;
+        $('meter-note').textContent = jumpy ? `La lettura salta: il 7805 ${ph === 'on' ? 'è acceso' : 'si è spento per il caldo'}, e fra poco cambia.` : '';
+        const hidden = quizActive && !quizRevealed;
+        $('heat-line').innerHTML = sol.thermal
+          ? `7805: da acceso scalda <strong>${watts(sol.pOn)}</strong>, troppi: va a singhiozzo, acceso il ${whole.format(sol.duty * 100)} % del tempo. Ora è ${ph === 'on' ? 'acceso' : 'spento'}.`
+          : `7805: <strong>${watts(sol.pOn)}</strong> di calore, circa <strong>${deg(sol.tempOn)}</strong> a regime. Il termometro è sul dissipatore.`;
+        $('danger').hidden = hidden || !sol.thermal;
+        $('danger').textContent = sol.thermal ? `Protezione termica: acceso, il 7805 arriverebbe a ${deg(sol.tempOn)}. A 150 °C si spegne, a 130 °C riparte.` : '';
+      }
+      function drawFaultMarks() {
+        const show = !(quizActive && !quizRevealed);
+        $('d1-broken').toggleAttribute('hidden', !(show && fault === 'd-open'));
+        $('load-jumper').toggleAttribute('hidden', !(show && fault === 'short'));
+        const old = show && fault === 'esr';
+        $('can').classList.toggle('swollen', old); $('esr-body').classList.toggle('bad', old);
+        $('cap-label').textContent = old ? '100 µF' : show ? '1000 µF' : '1000 µF?';
+        $('esr-label').textContent = old ? 'ESR 5 Ω' : show ? 'ESR 0,1 Ω' : 'ESR ?';
+        $('load-label').textContent = !show ? '?' : fault === 'short' ? 'corto' : `${compact.format(LOADS[fault])} Ω`;
+      }
+      function update() {
+        $('mode-symbol').textContent = mode === 'dc' ? 'V⎓' : 'V~';
+        $('mode-dc').setAttribute('aria-pressed', String(mode === 'dc')); $('mode-ac').setAttribute('aria-pressed', String(mode === 'ac'));
+        $('probe-reading').textContent = `Rosso ${red} − nero ${black} · ${mode === 'dc' ? 'continua (media)' : 'alternata (efficace)'}`;
+        $('red-name').textContent = `${red} · ${shortLabels[red - 1]}`;
+        $('black-name').textContent = `${black} · ${shortLabels[black - 1]}`;
+        $('next-probe').textContent = `Prossimo tocco nel circuito: ${nextProbe === 'red' ? 'rosso' : 'nero'}.`;
+        $('fault').value = fault;
+        document.querySelectorAll('[data-red]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.red) === red)));
+        document.querySelectorAll('[data-black]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.black) === black)));
+        document.querySelectorAll('[data-node]').forEach(node => {
+          node.classList.toggle('red', Number(node.dataset.node) === red);
+          node.classList.toggle('black', Number(node.dataset.node) === black);
+        });
+        const hidden = quizActive && !quizRevealed;
+        if (!solve(fault).thermal) phase = 'on';
+        if (reduce.matches) staticThermal();
+        $('current-reading').hidden = hidden;
+        $('current-reading').textContent = `Nel carico, in media: ${amps(loadAmps(fault, curPhase()))}. Nel LED spia: ${amps(mean(phaseSamples(solve(fault), curPhase()).map(s => s.i.rled)))}.`;
+        $('key-table').hidden = hidden; $('fault-control').hidden = hidden;
+        if (!hidden) updateTable();
+        drawFaultMarks(); updateMeter(); drawThermo(); drawScopeStatic(); renderMotion(); sync(); drawLeads();
+      }
+      const isEvidence = r => Math.abs(r.value - r.healthy) >= .3;
+      function renderLog() {
+        $('quiz-count').textContent = `${records.length} ${records.length === 1 ? 'misura' : 'misure'}`;
+        $('measurement-log').replaceChildren();
+        for (const r of records) {
+          const li = document.createElement('li');
+          li.textContent = `Rosso ${r.red}, nero ${r.black}: ${volts(r.value)} ${r.mode === 'dc' ? '⎓' : '~'}`;
+          if (quizRevealed && isEvidence(r)) { li.classList.add('evidence'); li.textContent += ` · da sano ${volts(r.healthy)}`; }
+          li.dataset.volts = String(r.value); $('measurement-log').appendChild(li);
+        }
+      }
+      function recordMeasurement() {
+        if (!quizActive || quizRevealed) return;
+        records.push({ red, black, mode, value: measure(red, black, fault, mode, curPhase()), healthy: measure(red, black, 'ok', mode) });
+        renderLog();
+      }
+      window.setProbes = (r, b) => { checkProbe(r); checkProbe(b); red = r; black = b; nextProbe = 'red'; update(); recordMeasurement(); };
+      window.setMode = m => { if (m !== 'dc' && m !== 'ac') throw new RangeError('Modo: dc o ac.'); if (m === mode) return; mode = m; update(); recordMeasurement(); };
+      function leaveQuiz() { quizActive = false; quizRevealed = false; window.quizFault = null; $('quiz-panel').hidden = true; $('quiz').hidden = false; }
+      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; update(); };
+      function selectProbe(color, point) {
+        if (color === 'red') { red = point; nextProbe = 'black'; update(); }
+        else { black = point; nextProbe = 'red'; update(); recordMeasurement(); }
+      }
+      function activate(el, action) {
+        el.addEventListener('click', action);
+        el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); action(); } });
+      }
+      for (let n = 1; n <= 5; n++) for (const color of ['red', 'black']) {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset[color] = n;
+        b.setAttribute('aria-label', `${color === 'red' ? 'Rosso' : 'Nero'} su ${n}: ${nodeLabels[n - 1]}`);
+        b.addEventListener('click', () => selectProbe(color, n)); $(`${color}-buttons`).appendChild(b);
+      }
+      document.querySelectorAll('[data-node]').forEach(node => activate(node, () => selectProbe(nextProbe, Number(node.dataset.node))));
+      $('mode-dc').addEventListener('click', () => window.setMode('dc'));
+      $('mode-ac').addEventListener('click', () => window.setMode('ac'));
+      $('fault').addEventListener('input', () => window.setFault($('fault').value));
+      $('guess').innerHTML = $('fault').innerHTML;
+      function startQuiz() {
+        quizActive = true; quizRevealed = false; records = [];
+        fault = faultNames[Math.floor(Math.random() * faultNames.length)]; window.quizFault = fault;
+        red = 1; black = 2; mode = 'ac'; nextProbe = 'red';
+        $('quiz').hidden = true; $('quiz-panel').hidden = false; $('quiz-result').hidden = true;
+        $('again').hidden = true; $('verify').hidden = false; $('guess-control').hidden = false; $('guess').value = 'ok';
+        $('quiz-evidence').hidden = true;
+        update(); recordMeasurement();
+        $('big').scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+      $('quiz').addEventListener('click', startQuiz); $('again').addEventListener('click', startQuiz);
+      $('verify').addEventListener('click', () => {
+        quizRevealed = true;
+        const correct = $('guess').value === fault;
+        $('quiz-result').textContent = `${correct ? 'Giusto!' : 'Non è questo.'} ${faultLabels[fault]}. ${explanations[fault]()}`;
+        $('quiz-result').hidden = false; $('again').hidden = false; $('verify').hidden = true; $('guess-control').hidden = true;
+        update(); renderLog();
+        const proofs = keys.filter(([, , , m]) => m === 'dc' || m === 'ac').map(([key, r, b, m]) => ({ key, r, b, m, value: keyValue(key, fault), healthy: keyValue(key, 'ok') }))
+          .filter(p => Math.abs(p.value - p.healthy) >= .3);
+        const scopeProofs = [['vmin', 3, 5, 'valle'], ['ppout', 4, 5, 'picco-picco'], ['fin', 3, 5, 'frequenza']]
+          .map(([key, r, b, what]) => ({ key, r, b, what, value: keyValue(key, fault), healthy: keyValue(key, 'ok') }))
+          .filter(p => p.key === 'fin' ? p.value !== p.healthy : Math.abs(p.value - p.healthy) >= .3);
+        const sol = solve(fault);
+        $('quiz-evidence').replaceChildren();
+        const title = document.createElement('p');
+        title.textContent = proofs.length || scopeProofs.length || sol.thermal ? 'Le prove più nette · tocca per ripeterle' : 'Nessuna misura chiave cambia: il circuito è sano.';
+        $('quiz-evidence').appendChild(title);
+        for (const p of proofs) {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'proof';
+          b.textContent = `${p.r} → ${p.b} in ${p.m === 'dc' ? 'V⎓' : 'V~'}: ${volts(p.value)} · da sano ${volts(p.healthy)}`;
+          b.addEventListener('click', () => { mode = p.m; window.setProbes(p.r, p.b); });
+          $('quiz-evidence').appendChild(b);
+        }
+        for (const p of scopeProofs) {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'proof';
+          b.textContent = `Oscilloscopio ${p.r} → ${p.b}, ${p.what}: ${keyFormat(p.key, p.value)} · da sano ${keyFormat(p.key, p.healthy)}`;
+          b.addEventListener('click', () => { window.setProbes(p.r, p.b); $('scope-title').scrollIntoView({ block: 'start', behavior: 'instant' }); });
+          $('quiz-evidence').appendChild(b);
+        }
+        if (sol.thermal) {
+          const pTemp = document.createElement('p'); pTemp.className = 'small';
+          pTemp.textContent = `Il termometro: acceso, il 7805 arriverebbe a ${deg(sol.tempOn)}; da sano ${deg(solve('ok').tempOn)}.`;
+          $('quiz-evidence').appendChild(pTemp);
+        }
+        $('quiz-evidence').hidden = false;
+      });
+      $('exit-quiz').addEventListener('click', () => { leaveQuiz(); update(); });
+      reduce.addEventListener('change', () => { staticThermal(); update(); });
+      document.addEventListener('visibilitychange', sync);
+      window.addEventListener('resize', drawLeads);
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(drawLeads).observe($('bench'));
+      if (reduce.matches) staticThermal();
+      update();
+    })();
+  </script>
+</body>
+</html>

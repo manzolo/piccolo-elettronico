@@ -2,11 +2,12 @@
 
 Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si aggiorna a ogni sezione chiusa.
 
-## Stato (2026-12-02)
+## Stato (2026-12-03)
 
-- **Sezione 1, I pezzi di base: fatta e pubblicata.** Sei schede e sei laboratori dei guasti, 81 casi noti nei
-  controlli.
-- **Sezione 2, L'alimentazione: in corso.**
+- **Sezione 1, I pezzi di base: fatta e pubblicata.** Sei schede e sei laboratori dei guasti.
+- **Sezione 2, L'alimentazione: fatta e pubblicata.** Sei schede, sei laboratori dei guasti e il laboratorio di
+  sezione (alimentatore completo con multimetro V⎓/V~ e oscilloscopio). Fatta tutta da Claude, grafica e
+  animazioni comprese, senza Codex. In tutto 244 casi noti nei controlli.
 - Sezioni 3, 4 e 5: da fare, in quest'ordine.
 
 ## L'idea
@@ -34,20 +35,20 @@ Legenda: ✅ fatta · 🔶 in corso · ⬜ da fare.
 | ✅ | LED: soglia 2 V, la resistenza in serie | aperto, girato, resistenza troppo piccola |
 | ✅ | Transistor NPN come interruttore: 0,7 V fra base ed emettitore | nove guasti, multimetro su ogni punto |
 
-### 2. L'alimentazione 🔶
+### 2. L'alimentazione ✅
 
 Da dove arriva l'energia e chi la protegge. È la parte che si rompe più spesso.
 
 | | Scheda | Cosa deve far vedere | Laboratorio dei guasti |
 |---|---|---|---|
-| ⬜ | Trasformatore | abbassa l'alternata; il rapporto delle spire; primario e secondario separati | primario aperto, secondario aperto, spire in corto (scalda, tensione bassa) |
-| ⬜ | Ponte raddrizzatore | l'alternata diventa onde tutte positive; con il condensatore diventa continua, il picco (12 V efficaci → circa 16 V a vuoto) e il ripple | un diodo aperto (ripple doppio, a 50 Hz), un diodo in corto (fusibile), condensatore secco |
-| ⬜ | Diodo zener | tiene ferma una tensione con la sua resistenza; al contrario del diodo normale | zener aperto (la tensione sale), in corto (0 V), resistenza sbagliata |
-| ⬜ | Regolatore 7805 | entra fra 7 e 30 V, esce 5 V; la caduta minima; il calore = (Vin − 5) × I | regolatore aperto, ingresso troppo basso, uscita in corto, condensatori mancanti (oscilla) |
-| ⬜ | Fusibile | si sacrifica; rapido e ritardato; la domanda vera è *perché* è saltato | fusibile aperto con la causa a valle da trovare |
-| ⬜ | NTC e varistore | l'NTC frena il colpo all'accensione e poi si scalda; il varistore taglia le sovratensioni | NTC aperta, varistore in corto o esploso |
+| ✅ | Trasformatore | abbassa l'alternata; il rapporto delle spire; primario e secondario separati | primario aperto, secondario aperto, spire in corto (scalda, tensione bassa) |
+| ✅ | Ponte raddrizzatore | l'alternata diventa onde tutte positive; con il condensatore diventa continua, il picco (12 V efficaci → circa 16 V a vuoto) e il ripple | un diodo aperto (ripple doppio, a 50 Hz), un diodo in corto (fusibile), condensatore secco |
+| ✅ | Diodo zener | tiene ferma una tensione con la sua resistenza; al contrario del diodo normale | zener aperto (la tensione sale), in corto (0 V), resistenza sbagliata |
+| ✅ | Regolatore 7805 | entra fra 7 e 30 V, esce 5 V; la caduta minima; il calore = (Vin − 5) × I | regolatore aperto, ingresso troppo basso, uscita in corto, condensatori mancanti (oscilla) |
+| ✅ | Fusibile | si sacrifica; rapido e ritardato; la domanda vera è *perché* è saltato | fusibile aperto con la causa a valle da trovare |
+| ✅ | NTC e varistore | l'NTC frena il colpo all'accensione e poi si scalda; il varistore taglia le sovratensioni | NTC aperta, varistore in corto o esploso |
 
-**Laboratorio di sezione**: un alimentatore lineare completo dalla presa ai 5 V (fusibile, trasformatore, ponte,
+✅ **Laboratorio di sezione** (`power-supply-lab.html`): un alimentatore lineare completo dalla presa ai 5 V (fusibile, trasformatore, ponte,
 elettrolitico, 7805), con il multimetro e l'oscilloscopio virtuali. Guasti: elettrolitico con la ESR alta, diodo
 del ponte aperto, regolatore che scalda, carico in corto. La rete resta disegnata ma non si misura: come al banco,
 le misure si fanno dal secondario in giù.

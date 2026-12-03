@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Il regolatore 7805: entra fra 7 e 30 V, esce 5 V fissi, e il di più diventa calore. Caduta minima, watt da smaltire e aletta in una scheda interattiva, anche offline.">
+  <title>Regolatore 7805 · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+    /* Regolatore 7805: il chip con la sua aletta, il rubinetto interno, il termometro. */
+    :root { --metal: #a9b3b6; --metal-edge: #6f7b80; --chip: #2b3438; --hot: #d23a2a; }
+    @media (prefers-color-scheme: dark) { :root { --metal: #8d999d; --metal-edge: #c3ccce; --chip: #0e1416; } }
+    [hidden] { display: none !important; }
+    .symbol-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+    .symbol .pin { fill: var(--ink); font-size: 13px; font-weight: 700; }
+    .symbol .chip-text { fill: #eef2ef; font-size: 12px; font-weight: 700; }
+    .symbol .box { fill: var(--surface); stroke: var(--wire); stroke-width: 2; }
+    .tab { fill: var(--metal); stroke: var(--metal-edge); stroke-width: 1.5; }
+    .chip-body { fill: var(--chip); }
+    .leg { stroke: var(--metal-edge); stroke-width: 4; stroke-linecap: round; }
+    .circuit .tag { fill: var(--muted); font-size: 12px; }
+    .circuit .pin-no { fill: var(--muted); font-size: 12px; font-weight: 700; }
+    .reg-box { fill: var(--surface); stroke: var(--wire); stroke-width: 2.5; }
+    .reg-name { fill: var(--ink); font-size: 13px; font-weight: 750; }
+    .channel { fill: var(--water); stroke: var(--accent); stroke-width: 1.5; }
+    .gate { fill: var(--wire); }
+    .gate-stem { stroke: var(--wire); stroke-width: 2.4; stroke-linecap: round; }
+    .cap-plate { stroke: var(--wire); stroke-width: 3; stroke-linecap: round; }
+    .load { fill: var(--current-soft); stroke: var(--wire); stroke-width: 2.5; }
+    .source { fill: var(--surface); stroke: var(--wire); stroke-width: 2.5; }
+    .fin { fill: var(--metal); stroke: var(--metal-edge); stroke-width: 1.2; }
+    .heat { fill: none; stroke: var(--hot); stroke-width: 2.4; stroke-linecap: round; }
+    #out-label.sag { fill: var(--hot); }
+    .status { padding: 2px 18px 0; min-height: 3.2em; font-size: 14px; font-weight: 650; }
+    .readings { padding: 4px 18px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .readings output { color: var(--current); font-weight: 700; }
+    .sink-button { display: block; width: 100%; min-height: 44px; margin-top: 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 650; cursor: pointer; touch-action: manipulation; }
+    .sink-button[aria-pressed="true"] { background: var(--repair-bg); border-color: var(--accent); }
+    .sink-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .controls { padding-top: 14px; }
+    #numbers { margin-top: 8px; font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+    #rule { margin-top: 8px; font-size: 15px; }
+    #rule.warn { padding: 10px 12px; border-left: 4px solid var(--hot); background: var(--surface); border-radius: 0 10px 10px 0; }
+    .thermo { margin: 12px 0 0; }
+    .thermo text { font-size: 11px; }
+    .thermo .tube { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+    .thermo .tick { stroke: var(--muted); stroke-width: 1; }
+    .thermo .limit { stroke: var(--hot); stroke-width: 2; stroke-dasharray: 3 3; }
+    .thermo .limit-text { fill: var(--hot); font-weight: 700; }
+    .flow-figure { margin: 14px 0 0; padding: 10px 6px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .flow-figure text { font-size: 12px; }
+    .pipe-outer { fill: none; stroke: var(--accent); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe-inner { fill: none; stroke: var(--water); stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; }
+    .tank-wall { fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linejoin: round; }
+    .tank-water { fill: var(--water); }
+    .tank-surface { stroke: var(--accent); stroke-width: 2; }
+    .valve-box { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+    .lever { fill: none; stroke: var(--wire); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .float { fill: var(--current); }
+    .mark { stroke: var(--current); stroke-width: 1.4; stroke-dasharray: 4 3; }
+    .mark-text { fill: var(--current); font-weight: 700; }
+    .wheel { fill: var(--surface); stroke: var(--wire); stroke-width: 2.4; }
+    .paddle { stroke: var(--wire); stroke-width: 3; stroke-linecap: round; }
+    .drop { fill: var(--accent); }
+    .lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}
+    .lab-link small{display:block;font-weight:400;opacity:.9}
+    .hint { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Regolatore 7805</h1>
+        <p>Entra fra 7 e 30 V, esce sempre 5 V. I volt di troppo non spariscono: il 7805 li trasforma in calore.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo nello schema</figcaption>
+        <div class="symbol-row">
+          <svg viewBox="0 0 200 132" role="img" aria-labelledby="symbol-title">
+            <title id="symbol-title">Un rettangolo con scritto 7805: l’ingresso a sinistra, l’uscita a destra, la massa sotto</title>
+            <path class="wire" d="M12 58 H60 M140 58 H188 M100 94 V124"/>
+            <rect class="box" x="60" y="32" width="80" height="62" rx="5"/>
+            <text class="pin" x="100" y="68" text-anchor="middle" style="font-size:16px">7805</text>
+            <text class="pin" x="14" y="48">1 IN</text>
+            <text class="pin" x="186" y="48" text-anchor="end">3 OUT</text>
+            <text class="pin" x="108" y="118">2 GND</text>
+          </svg>
+          <svg viewBox="0 0 140 132" role="img" aria-labelledby="pkg-title">
+            <title id="pkg-title">Il contenitore TO-220: aletta di metallo col foro in alto, corpo nero, tre piedini numerati 1, 2 e 3 da sinistra</title>
+            <rect class="tab" x="34" y="4" width="72" height="34" rx="3"/>
+            <circle cx="70" cy="20" r="7" fill="var(--paper)" stroke="var(--metal-edge)" stroke-width="1.5"/>
+            <rect class="chip-body" x="32" y="36" width="76" height="46" rx="3"/>
+            <text class="chip-text" x="70" y="64" text-anchor="middle">7805</text>
+            <path class="leg" d="M48 82 V112 M70 82 V112 M92 82 V112"/>
+            <text class="pin" x="48" y="128" text-anchor="middle">1</text>
+            <text class="pin" x="70" y="128" text-anchor="middle">2</text>
+            <text class="pin" x="92" y="128" text-anchor="middle">3</text>
+          </svg>
+        </div>
+        <p class="hint">Di fronte, scritte verso di te: 1 ingresso, 2 massa, 3 uscita. L’aletta di metallo è collegata al piedino 2, la massa.</p>
+      </figure>
+
+      <section class="experiment" aria-label="Prova il regolatore">
+        <h2 class="section-label">Prova: da 12 V a 5 V</h2>
+        <svg id="circuit" class="circuit" viewBox="0 -14 360 300" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Alimentazione, condensatore d’ingresso, 7805, condensatore d’uscita e carico</title>
+          <desc id="circuit-description">L’alimentazione entra nel piedino 1. Dentro il 7805 una saracinesca si abbassa o si alza da sola per tenere 5 volt sul piedino 3. Il piedino 2 va a massa. Il carico prende la sua corrente dall’uscita. Le onde sopra l’aletta crescono coi watt dissipati.</desc>
+          <!-- aletta di raffreddamento (si vede solo se la metti) -->
+          <g id="sink-fins" hidden>
+            <rect class="fin" x="146" y="40" width="78" height="8" rx="2"/>
+            <rect class="fin" x="150" y="14" width="7" height="28"/><rect class="fin" x="164" y="14" width="7" height="28"/>
+            <rect class="fin" x="178" y="14" width="7" height="28"/><rect class="fin" x="192" y="14" width="7" height="28"/>
+            <rect class="fin" x="206" y="14" width="7" height="28"/>
+          </g>
+          <!-- aletta del TO-220: si colora con la temperatura -->
+          <rect id="tab" class="tab" x="152" y="46" width="66" height="16" rx="2"/>
+          <circle cx="185" cy="54" r="4" fill="var(--surface)"/>
+          <g id="heat" aria-hidden="true">
+            <path class="heat" d="M0 0 q-5 -6 0 -12 q5 -6 0 -12"/>
+            <path class="heat" d="M0 0 q-5 -6 0 -12 q5 -6 0 -12"/>
+            <path class="heat" d="M0 0 q-5 -6 0 -12 q5 -6 0 -12"/>
+          </g>
+          <!-- fili -->
+          <path class="wire" d="M40 152 V100 H140 M230 100 H330 V142 M330 198 V256 H40 V188 M185 138 V256 M96 100 V168 M96 180 V256 M268 100 V168 M268 180 V256"/>
+          <circle cx="96" cy="100" r="3.5" fill="var(--wire)"/><circle cx="96" cy="256" r="3.5" fill="var(--wire)"/>
+          <circle cx="268" cy="100" r="3.5" fill="var(--wire)"/><circle cx="268" cy="256" r="3.5" fill="var(--wire)"/>
+          <circle cx="185" cy="256" r="3.5" fill="var(--wire)"/>
+          <!-- alimentazione -->
+          <circle class="source" cx="40" cy="170" r="18"/>
+          <text class="polarity" x="40" y="166" text-anchor="middle" style="font-size:16px">+</text>
+          <text class="polarity" x="40" y="182" text-anchor="middle" style="font-size:16px">−</text>
+          <text id="in-label" class="value" x="14" y="90">12,0 V</text>
+          <!-- condensatori -->
+          <path class="cap-plate" d="M84 168 H108 M84 180 H108"/>
+          <text class="tag" x="104" y="204">0,33 µF</text>
+          <path class="cap-plate" d="M256 168 H280 M256 180 H280"/>
+          <text class="tag" x="252" y="204" text-anchor="end">0,1 µF</text>
+          <!-- il 7805: un canale con la saracinesca -->
+          <rect id="reg" class="reg-box" x="140" y="62" width="90" height="76" rx="6"/>
+          <rect class="channel" x="146" y="90" width="78" height="20" rx="3"/>
+          <rect id="gate" class="gate" x="180" y="66" width="10" height="24" rx="1.5"/>
+          <text class="reg-name" x="185" y="130" text-anchor="middle">7805</text>
+          <text class="pin-no" x="132" y="92" text-anchor="end">1</text>
+          <text class="pin-no" x="238" y="92">3</text>
+          <text class="pin-no" x="192" y="154">2</text>
+          <text id="out-label" class="value" x="300" y="90" text-anchor="middle">5,00 V</text>
+          <!-- carico -->
+          <rect class="load" x="320" y="142" width="20" height="56" rx="2"/>
+          <text id="load-label" class="value" x="352" y="278" text-anchor="end">carico · 100 mA</text>
+          <!-- percorsi invisibili delle frecce -->
+          <path id="p-in" d="M40 152 V100 H146" fill="none"/>
+          <path id="p-pass" d="M150 100 H222" fill="none"/>
+          <path id="p-out" d="M224 100 H330 V256" fill="none"/>
+          <path id="p-gnd" d="M185 140 V256" fill="none"/>
+          <path id="p-ret" d="M330 256 H40 V188" fill="none"/>
+          <g id="arrows" aria-hidden="true"></g>
+          <text class="tag" x="185" y="276" text-anchor="middle">massa</text>
+        </svg>
+        <p id="status-line" class="status" aria-live="off">Il 7805 tiene 5 V.</p>
+        <div class="readings" aria-live="off">
+          <p>Sul 7805 cadono <output id="drop">7,0 V</output> · nel carico <output id="now-out">5,00 V</output></p>
+        </div>
+
+        <div class="controls">
+          <div class="control">
+            <label for="v">Tensione d’ingresso <output id="v-out" for="v">12,0 V</output></label>
+            <input id="v" type="range" min="5" max="30" step="0.5" value="12" aria-valuetext="12 volt">
+            <div class="range-limits"><span>5 V</span><span>serve almeno 7 V</span><span>30 V</span></div>
+          </div>
+          <div class="control">
+            <label for="i">Corrente del carico <output id="i-out" for="i">100 mA</output></label>
+            <input id="i" type="range" min="0" max="1" step="0.05" value="0.1" aria-valuetext="100 milliampere">
+            <div class="range-limits"><span>a vuoto</span><span>a passi di 50 mA</span><span>1 A</span></div>
+          </div>
+          <button type="button" id="sink" class="sink-button" aria-pressed="false">Senza aletta · mettila</button>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Calore nel regolatore" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">Il numero che conta · il calore nel 7805</h2>
+        <output id="big" for="v i" data-watts="0" data-vout="0" data-tj="0" data-state="ok">0 W</output>
+        <p id="calculation">(12,0 V − 5,00 V) × 0,10 A = 0,70 W</p>
+        <p id="numbers">Uscita 5,00 V · chip a circa 70 °C</p>
+        <svg class="thermo" id="thermo" viewBox="0 0 320 64" role="img" aria-labelledby="thermo-title">
+          <title id="thermo-title">Termometro del chip, da 25 a 150 gradi: a 125 si spegne</title>
+          <defs>
+            <linearGradient id="heat-scale" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stop-color="#3f8fa3"/><stop offset=".4" stop-color="#e0a030"/><stop offset=".8" stop-color="#d23a2a"/><stop offset="1" stop-color="#8f1d14"/>
+            </linearGradient>
+            <clipPath id="tube-clip"><rect id="tube-fill" x="30" y="20" width="0" height="12"/></clipPath>
+          </defs>
+          <rect class="tube" x="30" y="19" width="272" height="14" rx="7"/>
+          <rect x="30" y="20" width="272" height="12" rx="6" fill="url(#heat-scale)" clip-path="url(#tube-clip)"/>
+          <circle id="bulb" cx="22" cy="26" r="12" fill="#3f8fa3"/>
+          <path id="ticks" class="tick"/>
+          <g id="tick-labels"></g>
+          <path id="limit-line" class="limit"/>
+          <text id="limit-text" class="limit-text" x="0" y="12" text-anchor="middle">si spegne</text>
+        </svg>
+        <p id="rule"></p>
+      </section>
+
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Come l’acqua: un galleggiante sul rubinetto</h2>
+        <p>Il serbatoio è l’ingresso, il bacino è l’uscita. Il galleggiante tiene il bacino al segno dei 5 V: se l’acqua sale, chiude il rubinetto; se scende, lo apre. Tutto il salto fra serbatoio e bacino si perde nel rubinetto, e lo scalda. Se il serbatoio è troppo basso, il rubinetto è già tutto aperto e il bacino resta sotto il segno.</p>
+        <figure class="flow-figure">
+          <svg id="water" viewBox="0 0 360 262" role="img" aria-labelledby="water-svg-title">
+            <title id="water-svg-title">Un serbatoio alto collegato da un tubo, attraverso un rubinetto, a un bacino basso con un galleggiante; dal bacino l’acqua esce verso una ruota</title>
+            <path class="pipe-outer" d="M84 226 H240 M310 226 H352"/>
+            <path class="pipe-inner" d="M84 226 H240 M310 226 H352"/>
+            <!-- serbatoio = ingresso -->
+            <rect id="tank-water" class="tank-water" x="21" y="164" width="62" height="72"/>
+            <path id="tank-surface" class="tank-surface" d="M21 164 H83"/>
+            <path class="tank-wall" d="M20 40 V237 H84 V40"/>
+            <text id="tank-label" class="mark-text" x="52" y="156" text-anchor="middle">12 V</text>
+            <!-- rubinetto con la saracinesca -->
+            <g id="valve-heat" aria-hidden="true">
+              <path class="heat" d="M0 0 q-4 -5 0 -10 q4 -5 0 -10"/>
+              <path class="heat" d="M0 0 q-4 -5 0 -10 q4 -5 0 -10"/>
+            </g>
+            <rect id="valve" class="valve-box" x="134" y="210" width="32" height="32" rx="8"/>
+            <rect id="w-gate" class="gate" x="146" y="196" width="8" height="30" rx="1.5"/>
+            <path id="lever" class="lever" d="M150 180 L208 176 L272 172"/>
+            <path class="lever" d="M208 176 V220" style="stroke-width:2"/>
+            <circle cx="208" cy="176" r="4" fill="var(--wire)"/>
+            <!-- bacino = uscita -->
+            <rect id="basin-water" class="tank-water" x="241" y="206" width="68" height="30"/>
+            <path id="basin-surface" class="tank-surface" d="M241 206 H309"/>
+            <path class="tank-wall" d="M240 182 V237 H310 V182"/>
+            <path class="mark" d="M236 206 H316"/>
+            <text class="mark-text" x="318" y="200">5 V</text>
+            <path id="float-rod" class="lever" d="M272 172 V200" style="stroke-width:2"/>
+            <rect id="float" class="float" x="262" y="200" width="20" height="10" rx="4"/>
+            <!-- ruota = carico -->
+            <circle class="wheel" cx="338" cy="226" r="14"/>
+            <g id="paddles" transform="translate(338 226)"><path class="paddle" d="M0 -14 V14 M-14 0 H14 M-10 -10 L10 10 M-10 10 L10 -10"/></g>
+            <circle cx="338" cy="226" r="3" fill="var(--wire)"/>
+            <text x="52" y="256" text-anchor="middle">serbatoio</text>
+            <text x="150" y="256" text-anchor="middle">rubinetto</text>
+            <text x="275" y="256" text-anchor="middle">bacino</text>
+            <text x="272" y="164" text-anchor="middle">galleggiante</text>
+            <g id="drops" aria-hidden="true"></g>
+          </svg>
+        </figure>
+      </section>
+
+      <a class="lab-link" href="regulator-7805-faults.html"><span>Guasti col 7805<small>Regolatore aperto, ingresso basso, uscita in corto, condensatori mancanti.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Nero a massa, poi il rosso su ogni piedino: <strong>1 (IN)</strong> almeno 7 V, <strong>2 (GND)</strong> zero, <strong>3 (OUT)</strong> 5 V. Se l’ingresso è giusto e l’uscita no, il colpevole è il regolatore, oppure il carico in corto: staccalo e rimisura.<br>Se scotta, guarda i watt: (ingresso − 5) × corrente. I due condensatori vicini ai piedini servono: senza, il 7805 può oscillare. Il multimetro legge quasi 5 V; l’oscilloscopio no.</p>
+      </aside>
+    </main>
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="zener.html" rel="prev"><span>Precedente</span>← Diodo zener</a>
+      <a href="fuse.html" rel="next"><span>Successiva</span>Fusibile →</a>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      // Modello della scheda: 5 V fissi, caduta minima 2 V, carico a corrente costante.
+      // Calore = (Vin − Vout) × I. Chip a 25 °C d'ambiente, 65 °C/W senza aletta, 16 °C/W con un'aletta media.
+      const VREG = 5, DROP = 2, TA = 25, TSHUT = 125, RTH_AIR = 65, RTH_SINK = 16, HOT_W = 1;
+      function model(vin, amps, sink = false) {
+        const dropout = vin - DROP < VREG;
+        const vout = Math.max(0, Math.min(VREG, vin - DROP));
+        const watts = (vin - vout) * amps;
+        const rth = sink ? RTH_SINK : RTH_AIR;
+        const tj = TA + watts * rth;
+        const pmax = (TSHUT - TA) / rth;
+        const thermal = tj > TSHUT;
+        const state = thermal ? 'thermal' : dropout ? 'dropout' : (!sink && watts > HOT_W) ? 'hot' : 'ok';
+        // quanto è aperta la saracinesca: conduttanza I ÷ (Vin − Vout), tutta aperta nel dropout
+        const open = amps === 0 ? 0 : dropout ? 1 : Math.sqrt(Math.min(1, 2 * amps / (vin - vout)));
+        return { vout, watts, tj, rth, pmax, state, dropout, thermal, duty: thermal ? pmax / watts : 1, open };
+      }
+      window.model = model;
+
+      const $ = id => document.getElementById(id);
+      const nf = d => new Intl.NumberFormat('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
+      const one = nf(1), two = nf(2), zero = nf(0);
+      const V = (x, d = 2) => `${nf(d).format(Math.abs(x) < 0.005 ? 0 : x)} V`;
+      const W = w => `${(w < 10 ? two : one).format(w)} W`;
+      const mA = a => a === 0 ? 'a vuoto' : a < 1 ? `${zero.format(a * 1000)} mA` : '1 A';
+      const C = t => `${zero.format(t)} °C`;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const SVGNS = 'http://www.w3.org/2000/svg';
+
+      let vin = 12, amps = 0.1, sink = false, info = model(vin, amps, sink);
+      let clock = 0, last = null, frame = null, wheelAngle = 0;
+
+      // ---- frecce sui fili ----
+      const flowNames = ['in', 'pass', 'out', 'gnd', 'ret'];
+      const flows = Object.fromEntries(flowNames.map(name => {
+        const path = $(`p-${name}`), length = path.getTotalLength();
+        const count = Math.max(2, Math.round(length / 34));
+        const arrows = Array.from({ length: count }, () => {
+          const a = document.createElementNS(SVGNS, 'path');
+          a.setAttribute('d', 'M-5 -4 L0 0 L-5 4'); a.setAttribute('class', 'flow-arrow');
+          $('arrows').appendChild(a); return a;
+        });
+        return [name, { path, length, arrows, offset: 0 }];
+      }));
+      // ---- gocce nei tubi dell'acqua ----
+      const dropPaths = { pipe: 'M84 226 H240', outlet: 'M310 226 H352' };
+      const drops = Object.fromEntries(Object.entries(dropPaths).map(([name, d]) => {
+        const path = document.createElementNS(SVGNS, 'path'); path.setAttribute('d', d); path.setAttribute('fill', 'none');
+        $('drops').appendChild(path);
+        const length = path.getTotalLength(), count = Math.max(2, Math.round(length / 26));
+        const dots = Array.from({ length: count }, () => {
+          const c = document.createElementNS(SVGNS, 'circle'); c.setAttribute('r', '2.4'); c.setAttribute('class', 'drop');
+          $('drops').appendChild(c); return c;
+        });
+        return [name, { path, length, dots, offset: 0 }];
+      }));
+      function placeAlong(path, length, nodes, offset) {
+        nodes.forEach((node, i) => {
+          const d = ((offset + i * length / nodes.length) % length + length) % length;
+          const p = path.getPointAtLength(d);
+          if (node.tagName === 'circle') { node.setAttribute('cx', p.x); node.setAttribute('cy', p.y); return; }
+          const b = path.getPointAtLength(Math.max(0, d - .5)), a = path.getPointAtLength(Math.min(length, d + .5));
+          node.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(a.y - b.y, a.x - b.x) * 180 / Math.PI})`);
+        });
+      }
+
+      // ---- colore della temperatura: azzurro freddo, ambra, rosso ----
+      const STOPS = [[25, [63, 143, 163]], [75, [224, 160, 48]], [125, [210, 58, 42]], [150, [143, 29, 20]]];
+      function heatColor(t) {
+        t = Math.max(25, Math.min(150, t));
+        for (let k = 1; k < STOPS.length; k++) if (t <= STOPS[k][0]) {
+          const [t0, c0] = STOPS[k - 1], [t1, c1] = STOPS[k], f = (t - t0) / (t1 - t0);
+          return `rgb(${c0.map((c, j) => Math.round(c + f * (c1[j] - c)).toString()).join(' ')})`;
+        }
+        return 'rgb(143 29 20)';
+      }
+
+      // ---- termometro ----
+      const TX0 = 30, TX1 = 302, tx = t => TX0 + (Math.max(25, Math.min(150, t)) - 25) / 125 * (TX1 - TX0);
+      (function drawThermoStatic() {
+        let d = '';
+        for (const t of [25, 50, 75, 100, 125, 150]) {
+          d += `M${tx(t)} 35 V41 `;
+          const label = document.createElementNS(SVGNS, 'text');
+          label.setAttribute('x', tx(t)); label.setAttribute('y', 54); label.setAttribute('text-anchor', t === 150 ? 'end' : 'middle');
+          label.textContent = t === 150 ? '150 °C' : String(t);
+          $('tick-labels').appendChild(label);
+        }
+        $('ticks').setAttribute('d', d);
+        $('limit-line').setAttribute('d', `M${tx(125)} 15 V37`);
+        $('limit-text').setAttribute('x', tx(125));
+      })();
+      function drawThermo(t) {
+        $('tube-fill').setAttribute('width', (tx(t) - TX0).toFixed(1));
+        $('bulb').setAttribute('fill', heatColor(t));
+      }
+
+      // Nel limite termico il chip lavora a scatti: acceso finché tocca 125 °C, spento finché scende a 112 °C.
+      const CYCLE = 4; // secondi sullo schermo per un giro acceso + spento
+      function thermalPhase() {
+        if (!info.thermal) return { on: true, temp: info.tj };
+        const f = (clock % CYCLE) / CYCLE, on = f < info.duty;
+        const temp = on ? 112 + 13 * (f / info.duty) : 125 - 13 * ((f - info.duty) / (1 - info.duty));
+        return { on, temp };
+      }
+
+      function recompute() {
+        info = model(vin, amps, sink);
+        $('v-out').textContent = V(vin, 1); $('v').setAttribute('aria-valuetext', `${one.format(vin)} volt`);
+        $('i-out').textContent = mA(amps); $('i').setAttribute('aria-valuetext', amps === 0 ? 'a vuoto' : `${zero.format(amps * 1000)} milliampere`);
+        $('sink').setAttribute('aria-pressed', String(sink));
+        $('sink').textContent = sink ? 'Con l’aletta (16 °C/W) · toglila' : 'Senza aletta (65 °C/W) · mettila';
+        $('sink-fins').toggleAttribute('hidden', !sink);
+        $('in-label').textContent = V(vin, 1);
+        $('load-label').textContent = `carico · ${mA(amps)}`;
+        const big = $('big');
+        big.textContent = W(info.watts);
+        big.dataset.watts = String(info.watts); big.dataset.vout = String(info.vout);
+        big.dataset.tj = String(info.tj); big.dataset.state = info.state;
+        $('calculation').textContent = `(${V(vin, 1)} − ${V(info.vout)}) × ${two.format(amps)} A = ${W(info.watts)}`;
+        $('numbers').textContent = info.thermal
+          ? `Uscita ${V(info.vout)} a scatti · chip a 125 °C, poi si spegne`
+          : `Uscita ${V(info.vout)} · chip a circa ${C(info.tj)}`;
+        const rule = $('rule');
+        const pmax = `${one.format(info.pmax)}\u00a0W`;
+        rule.className = info.state === 'ok' ? '' : 'warn';
+        rule.textContent = {
+          ok: amps === 0 ? 'A vuoto non scalda: la saracinesca è chiusa e non passa niente.' : `Va bene così. ${sink ? `Con l’aletta regge fino a ${pmax}.` : 'Fino a circa 1 W non serve l’aletta.'}`,
+          hot: `Serve un’aletta: oltre 1 W il chip scotta (oltre 60 °C non ci tieni il dito). Senza aletta regge al massimo ${pmax}.`,
+          thermal: `Limite termico: arriverebbe a ${C(info.tj)}. A 125 °C si spegne da solo, si raffredda e riparte: l’uscita va e viene. ${sink ? 'Anche con l’aletta' : 'Senza aletta'} regge al massimo ${pmax}.`,
+          dropout: `Sotto 7 V non ce la fa: la saracinesca è tutta aperta e l’uscita cede. Segue l’ingresso meno 2 V: ${V(info.vout)}.`,
+        }[info.state];
+        $('drop').textContent = V(vin - info.vout, 1);
+        render();
+      }
+
+      function render(delta = 0) {
+        const phase = thermalPhase(), on = phase.on;
+        const flowing = on && amps > 0;
+        const iMain = flowing ? amps : 0;
+        // la saracinesca: in alto quando è aperta, giù a chiudere il canale quando è chiusa
+        const open = on ? info.open : 0;
+        const gateBottom = 110 - 20 * open; // 110 = canale chiuso, 90 = tutto aperto
+        $('gate').setAttribute('height', (gateBottom - 66).toFixed(1));
+        // aletta e onde di calore: colore e ampiezza coi watt
+        const temp = phase.temp;
+        $('tab').style.fill = heatColor(temp);
+        drawThermo(temp);
+        const level = Math.min(1, (on ? info.watts : info.watts * 0.3) / 2.5);
+        const rise = reduce.matches ? 0.5 : (clock * 0.7) % 1;
+        const top = sink ? 12 : 44;
+        [...$('heat').children].forEach((w, k) => {
+          const f = (rise + k / 3) % 1;
+          w.setAttribute('transform', `translate(${160 + k * 25} ${top - f * 10}) scale(${(0.5 + 0.5 * level).toFixed(2)})`);
+          w.style.opacity = info.watts < 0.02 ? '0' : String((0.25 + 0.75 * level) * Math.sin(Math.PI * f) ** 0.6);
+        });
+        // tensioni scritte sul circuito
+        const vNow = on ? info.vout : 0;
+        $('out-label').textContent = V(vNow);
+        $('out-label').classList.toggle('sag', !on || info.dropout);
+        $('now-out').textContent = V(vNow);
+        $('status-line').textContent = !on
+          ? 'Troppo caldo: il 7805 si è spento da solo. Uscita a zero finché non si raffredda.'
+          : info.dropout
+            ? `Saracinesca tutta aperta: non basta. L’uscita cede a ${V(info.vout)}.`
+            : amps === 0
+              ? 'A vuoto: la saracinesca resta chiusa, l’uscita sta a 5 V.'
+              : `La saracinesca si abbassa da sola quanto basta: ${V(vin - info.vout, 1)} restano nel 7805.`;
+        // frecce
+        const branch = { in: iMain, pass: iMain, out: iMain, gnd: 0, ret: iMain };
+        for (const name of flowNames) {
+          const f = flows[name], a = branch[name];
+          const speed = a < 1e-5 ? 0 : Math.min(150, 14 * Math.sqrt(a * 1000));
+          if (!reduce.matches) f.offset += speed * delta;
+          f.arrows.forEach(x => { x.style.display = speed ? '' : 'none'; });
+          if (speed) placeAlong(f.path, f.length, f.arrows, f.offset);
+        }
+        renderWater(iMain, open, on, temp, delta);
+      }
+
+      // ---- l'acqua: serbatoio all'altezza dell'ingresso, bacino all'altezza dell'uscita ----
+      const GROUND = 236, PX = 6; // 6 px per volt
+      function renderWater(iMain, open, on, temp, delta) {
+        const tankTop = GROUND - vin * PX;
+        $('tank-water').setAttribute('y', tankTop.toFixed(1)); $('tank-water').setAttribute('height', (GROUND - tankTop).toFixed(1));
+        $('tank-surface').setAttribute('d', `M21 ${tankTop.toFixed(1)} H83`);
+        $('tank-label').setAttribute('y', (tankTop - 8).toFixed(1)); $('tank-label').textContent = V(vin, 1).replace(',0 V', ' V');
+        const vb = on ? info.vout : Math.max(0, info.vout - 1.2);
+        const basinTop = GROUND - vb * PX;
+        $('basin-water').setAttribute('y', basinTop.toFixed(1)); $('basin-water').setAttribute('height', (GROUND - basinTop).toFixed(1));
+        $('basin-surface').setAttribute('d', `M241 ${basinTop.toFixed(1)} H309`);
+        const floatY = basinTop - 6;
+        $('float').setAttribute('y', floatY.toFixed(1));
+        $('float-rod').setAttribute('d', `M272 ${(floatY - 26).toFixed(1)} V${floatY.toFixed(1)}`);
+        // saracinesca del rubinetto: giù quando è chiusa
+        const gateBottom = 230 - 9 * open;
+        $('w-gate').setAttribute('y', (gateBottom - 30).toFixed(1));
+        $('lever').setAttribute('d', `M150 ${(gateBottom - 30).toFixed(1)} L208 176 L272 ${(floatY - 26).toFixed(1)}`);
+        $('valve').style.fill = heatColor(temp);
+        $('valve').style.fillOpacity = '.55';
+        const level = Math.min(1, (on ? info.watts : 0) / 2.5);
+        const rise = reduce.matches ? 0.5 : (clock * 0.7) % 1;
+        [...$('valve-heat').children].forEach((w, k) => {
+          const f = (rise + k / 2) % 1;
+          w.setAttribute('transform', `translate(${174 + k * 10} ${206 - f * 10}) scale(${(0.5 + 0.5 * level).toFixed(2)})`);
+          w.style.opacity = level < 0.01 ? '0' : String((0.25 + 0.75 * level) * Math.sin(Math.PI * f) ** 0.6);
+        });
+        const speed = iMain < 1e-5 ? 0 : Math.min(150, 14 * Math.sqrt(iMain * 1000));
+        for (const d of Object.values(drops)) {
+          if (!reduce.matches) d.offset += speed * delta;
+          d.dots.forEach(x => { x.style.display = speed ? '' : 'none'; });
+          if (speed) placeAlong(d.path, d.length, d.dots, d.offset);
+        }
+        if (!reduce.matches) wheelAngle += (iMain > 0 ? 40 + 220 * Math.sqrt(iMain) : 0) * delta;
+        $('paddles').setAttribute('transform', `translate(338 226) rotate(${wheelAngle.toFixed(1)})`);
+      }
+
+      function tick(now) {
+        frame = null;
+        const delta = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
+        last = now; clock += delta;
+        render(delta);
+        schedule();
+      }
+      function schedule() {
+        if (frame !== null || document.hidden || reduce.matches) return;
+        frame = requestAnimationFrame(tick);
+      }
+      function sync() {
+        if (frame !== null) cancelAnimationFrame(frame);
+        frame = null; last = null;
+        if (reduce.matches) { clock = 0; render(); } else schedule();
+      }
+
+      $('v').addEventListener('input', () => { vin = Number($('v').value); recompute(); });
+      $('i').addEventListener('input', () => { amps = Math.round(Number($('i').value) * 100) / 100; recompute(); });
+      $('sink').addEventListener('click', () => { sink = !sink; recompute(); });
+      window.setSink = on => { sink = Boolean(on); recompute(); };
+      reduce.addEventListener('change', sync);
+      document.addEventListener('visibilitychange', sync);
+      recompute();
+      sync();
+    })();
+  </script>
+</body>
+</html>

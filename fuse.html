@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Il fusibile si sacrifica per salvare il resto: rapido e ritardato, il colpo all'accensione, il tempo di intervento dalla curva I²t. Scheda interattiva, anche offline.">
+  <title>Fusibile · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+    /* Fusibile: il filo che si scalda, lo schermo scuro dei tempi, la paratia nell'acqua. */
+    :root { --screen: #0f1a1d; --screen-grid: rgba(150, 205, 200, .13); --screen-axis: rgba(150, 205, 200, .32); --trace: #ffa65f; --heat: #ff6a4d; --glow: rgba(255, 166, 95, .55);
+      --metal-cold: #8c979b; --glass: rgba(196, 223, 232, .34); --glass-edge: #94afb8; --cap-hi: #e4e8e9; --cap-mid: #a9b3b6; --cap-lo: #78858a; --soot: #2b2724; }
+    @media (prefers-color-scheme: dark) {
+      :root { --metal-cold: #b7c2c5; --glass: rgba(150, 196, 210, .16); --glass-edge: #6f8f99; --cap-hi: #dfe5e6; --cap-mid: #9aa6a9; --cap-lo: #5f6c70; --soot: #0b0b0a; }
+    }
+    [hidden] { display: none !important; }
+    button { font: inherit; color: var(--ink); min-height: 44px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); padding: 8px 12px; cursor: pointer; touch-action: manipulation; }
+    button:hover { border-color: var(--accent); }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .symbol-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 10px; align-items: center; }
+    .symbol .mark { fill: var(--ink); font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+    .hint { color: var(--muted); font-size: 13px; }
+    .circuit .tag { fill: var(--muted); font-size: 12px; }
+    .circuit .terminal { fill: var(--ink); font-size: 15px; font-weight: 700; }
+    .glass { fill: var(--glass); stroke: var(--glass-edge); stroke-width: 1.6; }
+    .glass-shine { stroke: #fff; stroke-width: 3; stroke-linecap: round; opacity: .55; fill: none; }
+    @media (prefers-color-scheme: dark) { .glass-shine { opacity: .18; } }
+    .core { fill: var(--line); opacity: .7; }
+    #wire { fill: none; stroke: var(--metal-cold); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    #wire-glow { fill: none; stroke-width: 10; stroke-linecap: round; opacity: 0; filter: url(#blur); }
+    .bead { fill: var(--metal-cold); }
+    #soot { opacity: 0; }
+    .spark { stroke-linecap: round; fill: none; }
+    #flash { opacity: 0; filter: url(#blur); }
+    .load { fill: var(--current-soft); stroke: var(--wire); stroke-width: 2.5; }
+    .src { fill: var(--surface); stroke: var(--wire); stroke-width: 2.5; }
+    .heat-track { fill: var(--track); }
+    #heat-fill { fill: var(--current); }
+    .heat-mark { stroke: var(--ink); stroke-width: 1.6; }
+    #status-line { fill: var(--ink); font-size: 13px; font-weight: 650; }
+    .readings { padding: 4px 18px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .readings output { color: var(--current); font-weight: 700; }
+    .scope-figure { margin: 14px 10px 0; }
+    .scope-figure figcaption { padding: 0 6px 6px; }
+    .scope-screen { fill: var(--screen); }
+    .scope-grid { stroke: var(--screen-grid); stroke-width: 1; fill: none; }
+    .scope-axis { stroke: var(--screen-axis); stroke-width: 1; fill: none; }
+    .scope-figure text { fill: #a9c4c6; font-size: 10.5px; }
+    .scope-figure .panel-name { fill: #d6e6e6; font-size: 11px; font-weight: 700; }
+    #i-ghost, #h-ghost { fill: none; stroke-width: 2.2; opacity: .22; stroke-linejoin: round; }
+    #i-ghost, #i-live { stroke: var(--trace); }
+    #h-ghost, #h-live { stroke: var(--heat); }
+    #i-live, #h-live { fill: none; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--glow)); }
+    .pen { fill: #fff3e6; filter: drop-shadow(0 0 5px var(--trace)); }
+    .ref-line { stroke: #ffe1c4; stroke-width: 1; stroke-dasharray: 3 4; opacity: .6; }
+    #melt-line { stroke: #ff6a4d; stroke-width: 1.4; stroke-dasharray: 4 3; }
+    .scope-figure .scope-value { fill: #ffe1c4; font-size: 11px; font-weight: 700; }
+    .scope-figure .melt-value { fill: #ff9d85; font-size: 11px; font-weight: 700; }
+    .time-note { padding: 8px 18px 0; }
+    .controls { padding-top: 14px; }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+    .seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 700; }
+    .toggles { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 6px; margin-top: 14px; }
+    #inrush[aria-pressed="true"] { background: var(--current-soft); border: 2px solid var(--current); font-weight: 650; }
+    .control-name { display: block; margin-bottom: 2px; }
+    #numbers { margin-top: 8px; font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+    #rule { margin-top: 6px; font-size: 15px; }
+    .water-figure { margin: 14px 0 0; padding: 10px 6px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .water-figure text { font-size: 12px; }
+    .pipe-wall { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; fill: none; }
+    .water { fill: var(--water); }
+    .tank-wall { fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linejoin: round; }
+    .gate { fill: var(--wire); }
+    .spring { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; }
+    #thread { fill: none; stroke-width: 2.2; stroke-linecap: round; }
+    .drop { fill: var(--accent); }
+    .wheel { fill: var(--surface); stroke: var(--wire); stroke-width: 2.4; }
+    .paddle { stroke: var(--wire); stroke-width: 3; stroke-linecap: round; }
+    .lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}
+    .lab-link small{display:block;font-weight:400;opacity:.9}
+    .repair ul { margin: 8px 0 0; padding-left: 20px; font-size: 15px; }
+    .repair li + li { margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Fusibile</h1>
+        <p>Un filo sottile messo apposta dove passa tutta la corrente. Se la corrente è troppa, si scalda, fonde e apre il circuito: si sacrifica per salvare il resto.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo nello schema</figcaption>
+        <div class="symbol-row">
+          <svg viewBox="0 0 150 90" role="img" aria-labelledby="symbol-title">
+            <title id="symbol-title">Un rettangolo attraversato da una linea: il simbolo del fusibile</title>
+            <path class="wire" d="M8 45 H142"/>
+            <rect class="wire primary-symbol" x="44" y="33" width="62" height="24" rx="2"/>
+            <path class="wire" d="M44 45 H106"/>
+            <text x="75" y="80" text-anchor="middle">F1 · 1 A T</text>
+          </svg>
+          <svg viewBox="0 0 200 90" role="img" aria-labelledby="part-title">
+            <title id="part-title">Il fusibile di vetro da 5 per 20 millimetri: due cappucci di metallo e il filo dentro il tubetto</title>
+            <defs>
+              <linearGradient id="cap-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--cap-hi)"/><stop offset=".55" stop-color="var(--cap-mid)"/><stop offset="1" stop-color="var(--cap-lo)"/></linearGradient>
+            </defs>
+            <rect class="glass" x="44" y="30" width="112" height="30" rx="4"/>
+            <path d="M56 45 H144" fill="none" stroke="var(--metal-cold)" stroke-width="1.6"/>
+            <path class="glass-shine" d="M54 35 H146"/>
+            <rect x="18" y="27" width="32" height="36" rx="5" fill="url(#cap-s)" stroke="var(--cap-lo)"/>
+            <rect x="150" y="27" width="32" height="36" rx="5" fill="url(#cap-s)" stroke="var(--cap-lo)"/>
+            <text class="mark" x="100" y="20" text-anchor="middle">T1AL250V</text>
+            <text x="100" y="82" text-anchor="middle">5 × 20 mm</text>
+          </svg>
+        </div>
+        <p class="hint">Sul cappuccio c’è scritto tutto: T (ritardato) o F (rapido), la portata (1 A), L (vetro, poco potere di interruzione), la tensione massima (250 V).</p>
+      </figure>
+
+      <section class="experiment" aria-label="Prova il fusibile">
+        <h2 class="section-label">Prova: accendi e guarda il filo</h2>
+        <svg id="circuit" class="circuit" viewBox="0 0 360 214" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Alimentazione, fusibile di vetro e carico in un giro solo</title>
+          <desc id="circuit-description">Tutta la corrente del carico passa nel filo dentro il tubetto. Il filo si scalda con il quadrato della corrente: diventa rosso, poi arancio. Quando il calore accumulato arriva alla soglia, il filo fonde con una scintilla e il giro si apre.</desc>
+          <defs>
+            <filter id="blur" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3.2"/></filter>
+            <linearGradient id="cap-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--cap-hi)"/><stop offset=".55" stop-color="var(--cap-mid)"/><stop offset="1" stop-color="var(--cap-lo)"/></linearGradient>
+            <radialGradient id="soot-g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="var(--soot)" stop-opacity=".85"/><stop offset=".6" stop-color="#6f6a64" stop-opacity=".55"/><stop offset="1" stop-color="#b9bcbd" stop-opacity="0"/></radialGradient>
+          </defs>
+          <path class="wire" d="M34 103 V56 H84 M276 56 H326 V100 M326 156 V186 H34 V139"/>
+          <circle class="src" cx="34" cy="121" r="18"/>
+          <text class="terminal" x="34" y="116" text-anchor="middle" style="font-size:13px">+</text>
+          <text class="terminal" x="34" y="133" text-anchor="middle" style="font-size:13px">−</text>
+          <text class="tag" x="18" y="206">alimentazione</text>
+          <rect class="load" x="316" y="100" width="20" height="56" rx="2"/>
+          <text class="tag" x="342" y="206" text-anchor="end"><tspan>carico · </tspan><tspan id="load-label" class="value" style="font-size:14px">3 A</tspan><tspan id="inrush-tag"> · con spunto</tspan></text>
+          <!-- il fusibile, grande -->
+          <rect class="glass" x="104" y="34" width="152" height="44" rx="6"/>
+          <rect class="core" id="core" x="110" y="53" width="140" height="6" rx="3"/>
+          <ellipse id="soot" cx="180" cy="56" rx="64" ry="20" fill="url(#soot-g)"/>
+          <path id="wire-glow"/>
+          <path id="wire"/>
+          <g id="beads"></g>
+          <circle id="flash" cx="180" cy="56" r="26" fill="#ffe7a3"/>
+          <g id="sparks" aria-hidden="true"></g>
+          <path class="glass-shine" d="M114 40 H246"/>
+          <rect x="78" y="30" width="30" height="52" rx="6" fill="url(#cap-g)" stroke="var(--cap-lo)"/>
+          <rect x="252" y="30" width="30" height="52" rx="6" fill="url(#cap-g)" stroke="var(--cap-lo)"/>
+          <text id="fuse-label" class="value" x="180" y="22" text-anchor="middle">1 A F</text>
+          <!-- calore accumulato -->
+          <text class="tag" x="104" y="102">calore nel filo</text>
+          <text id="heat-pct" class="tag" x="256" y="102" text-anchor="end">0 %</text>
+          <rect class="heat-track" x="104" y="108" width="152" height="8" rx="4"/>
+          <rect id="heat-fill" x="104" y="108" width="0" height="8" rx="4"/>
+          <path class="heat-mark" d="M256 104 V120"/>
+          <text class="tag" x="262" y="117">fonde</text>
+          <text id="status-line" x="180" y="152" text-anchor="middle">Il filo regge</text>
+          <path id="p-loop" d="M34 103 V56 H326 V186 H34 V139" fill="none"/>
+          <g id="arrows" aria-hidden="true"></g>
+        </svg>
+        <div class="readings" aria-live="off">
+          <p>Dall’accensione: <output id="now-t">0 ms</output> · corrente: <output id="now-i">0 A</output></p>
+        </div>
+
+        <figure class="scope-figure">
+          <figcaption class="section-label">La corrente e il calore nel tempo</figcaption>
+          <svg id="scope" viewBox="0 0 360 236" role="img" aria-labelledby="scope-title scope-desc">
+            <title id="scope-title">Corrente nel fusibile e calore accumulato nel filo, dall’accensione in poi</title>
+            <desc id="scope-desc">Sopra la corrente in multipli della portata, sotto il calore accumulato. Quando il calore tocca la soglia, il filo fonde e la corrente cade a zero.</desc>
+            <rect class="scope-screen" x="4" y="4" width="352" height="228" rx="12"/>
+            <path id="grid" class="scope-grid"/>
+            <text class="panel-name" x="48" y="20">corrente · × portata</text>
+            <text class="panel-name" x="48" y="140">calore nel filo</text>
+            <g id="ylabels"></g>
+            <line id="ref-1" class="ref-line" x1="44" x2="346"/>
+            <line id="ref-melt" class="ref-line" x1="44" x2="346"/>
+            <path id="i-ghost"/><path id="h-ghost"/>
+            <path id="i-live"/><path id="h-live"/>
+            <line id="melt-line" y1="26" y2="202"/>
+            <text id="melt-text" class="melt-value" y="34"></text>
+            <circle id="pen-i" class="pen" r="3.4"/>
+            <circle id="pen-h" class="pen" r="3.4" style="filter: drop-shadow(0 0 5px var(--heat))"/>
+            <g id="xlabels"></g>
+          </svg>
+        </figure>
+        <p class="time-note hint">Il tempo va a scatti di dieci: ogni quadretto vale dieci volte il precedente, da 0,1 ms a 100 s. Così il colpo d’accensione e i secondi stanno sullo stesso schermo.</p>
+
+        <div class="controls">
+          <div class="control">
+            <label for="rating">Portata del fusibile <output id="rating-out" for="rating">1 A</output></label>
+            <input id="rating" type="range" min="0" max="10" step="1" value="3" aria-valuetext="1 ampere">
+            <div class="range-limits"><span>0,5 A</span><span>valori di serie</span><span>5 A</span></div>
+          </div>
+          <div class="control">
+            <label for="mult">Corrente del carico <output id="mult-out" for="mult">3 A · 3×</output></label>
+            <input id="mult" type="range" min="0" max="8" step="1" value="5" aria-valuetext="3 volte la portata">
+            <div class="range-limits"><span>0,5×</span><span>volte la portata</span><span>30× · corto</span></div>
+          </div>
+          <div class="control">
+            <span class="control-name">Tipo di fusibile</span>
+            <div class="seg" role="group" aria-label="Tipo di fusibile">
+              <button type="button" id="type-f" aria-pressed="true">F · rapido</button>
+              <button type="button" id="type-t" aria-pressed="false">T · ritardato</button>
+            </div>
+          </div>
+          <div class="toggles">
+            <button type="button" id="inrush" aria-pressed="false">Spunto: no</button>
+            <button type="button" id="restart">⟲ Riaccendi</button>
+          </div>
+          <p class="hint" style="margin-top:8px">Lo spunto è il colpo all’accensione: trasformatori, motori e condensatori grandi chiedono per pochi millisecondi dieci volte la corrente normale.</p>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Tempo di intervento" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">Il numero che conta · dopo quanto salta</h2>
+        <output id="big" for="rating mult" data-seconds="0" data-blown="0">—</output>
+        <p id="numbers"></p>
+        <p id="calculation"></p>
+        <p id="rule"></p>
+      </section>
+
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Come l’acqua: la paratia tenuta giù da un filo</h2>
+        <p>Nel tubo c’è un filo sottile, teso di traverso, che tiene giù una paratia caricata da una molla. L’acqua che passa lo spinge, e la spinta cresce col quadrato della velocità, come il calore con I². Se tira troppo, o troppo a lungo, il filo si rompe e la paratia scatta su: il tubo si chiude e la ruota è salva. Da lì in poi è una diga.</p>
+        <figure class="water-figure">
+          <svg id="water" viewBox="0 0 360 200" role="img" aria-labelledby="water-svg-title">
+            <title id="water-svg-title">Serbatoio, tubo con un filo teso di traverso che tiene giù una paratia a molla, e una ruota ad acqua</title>
+            <rect class="water" x="17" y="56" width="54" height="92"/>
+            <path class="tank-wall" d="M16 30 V150 H72 V30"/>
+            <rect class="water" id="pipe-water" x="72" y="84" width="222" height="32"/>
+            <rect class="water" x="168" y="116" width="22" height="48" opacity=".6"/>
+            <path class="pipe-wall" d="M72 84 H294 M72 116 H168 M190 116 H294 M168 116 V166 H190 V116"/>
+            <path id="spring" class="spring"/>
+            <rect id="gate" class="gate" x="171" y="120" width="16" height="30" rx="2"/>
+            <path id="thread"/>
+            <g id="thread-ends"></g>
+            <g id="drops" aria-hidden="true"></g>
+            <circle class="wheel" cx="318" cy="100" r="24"/>
+            <g id="paddles" transform="translate(318 100)"><path class="paddle" d="M0 -24 V24 M-24 0 H24 M-17 -17 L17 17 M-17 17 L17 -17"/></g>
+            <circle cx="318" cy="100" r="4" fill="var(--wire)"/>
+            <text x="44" y="168" text-anchor="middle">serbatoio</text>
+            <text x="179" y="74" text-anchor="middle">filo</text>
+            <text x="198" y="158">paratia</text>
+            <text x="198" y="172">e molla</text>
+            <text x="318" y="144" text-anchor="middle">ruota</text>
+            <text x="318" y="158" text-anchor="middle">= carico</text>
+            <text id="water-status" x="180" y="194" text-anchor="middle" style="fill:var(--ink);font-weight:650">L’acqua passa</text>
+          </svg>
+        </figure>
+      </section>
+
+      <a class="lab-link" href="fuse-faults.html"><span>Guasti col fusibile<small>È saltato: misura e trova la causa a valle prima di cambiarlo.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Un fusibile saltato si cambia solo <strong>dopo aver trovato la causa</strong>. Prima guardalo:</p>
+        <ul>
+          <li>vetro annerito o argentato, filo sparito: un corto netto a valle;</li>
+          <li>filo appena interrotto, vetro pulito: un sovraccarico lungo, o il fusibile è invecchiato.</li>
+        </ul>
+        <p style="margin-top:8px">Poi misura a valle, a circuito spento, con l’ohmmetro. Mai un fusibile più grosso, mai un ponticello: il prossimo a fondere sarebbe il trasformatore o una pista. Stessa portata, stesso tipo (T o F), stessa tensione.</p>
+      </aside>
+    </main>
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="regulator-7805.html" rel="prev"><span>Precedente</span>← Regolatore 7805</a>
+      <a href="ntc-varistor.html" rel="next"><span>Successiva</span>NTC e varistore →</a>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      // Modello della scheda: il filo è un piccolo serbatoio di calore con una costante di tempo.
+      // Il calore va verso (I / 1,6 In)² e fonde a 1: sotto 1,6 volte la portata trova un equilibrio e regge.
+      // Molto sopra, fonde quasi senza disperdere: t ≈ τ (1,6 In)² / I², cioè I²t costante.
+      const IMIN = 1.6, TAU = { F: 0.2, T: 2.3 }, PEAK = 10, TAU_ON = 0.01;
+      const RATINGS = [0.5, 0.63, 0.8, 1, 1.25, 1.6, 2, 2.5, 3.15, 4, 5];
+      const MULTS = [0.5, 0.8, 1, 1.5, 2, 3, 5, 10, 30];
+      const LOG0 = -4, LOG1 = 2, FINE = 6000, TSTART = 1e-7;
+
+      const loadCurrent = (mult, inrush, t) => mult * (inrush ? 1 + (PEAK - 1) * Math.exp(-t / TAU_ON) : 1);
+      // Integrazione esatta a passi su una griglia logaritmica (corrente presa a metà passo).
+      function simulate(type, mult, inrush) {
+        const tau = TAU[type], a = Math.log10(TSTART);
+        let th = 0, prev = 0, trip = Infinity, iTrip = 0;
+        const pts = [];
+        for (let k = 0; k <= FINE; k++) {
+          const t = 10 ** (a + (LOG1 - a) * k / FINE), dt = t - prev;
+          if (trip === Infinity) {
+            const ss = (loadCurrent(mult, inrush, (t + prev) / 2) / IMIN) ** 2;
+            const next = ss + (th - ss) * Math.exp(-dt / tau);
+            if (next >= 1) { trip = prev + dt * (1 - th) / (next - th); iTrip = loadCurrent(mult, inrush, trip); th = 1; }
+            else th = next;
+          }
+          if (t >= 10 ** LOG0 && k % 4 === 0) pts.push({ t, i: t >= trip ? 0 : loadCurrent(mult, inrush, t), th, blown: t >= trip });
+          prev = t;
+        }
+        return { trip, iTrip, pts, violent: iTrip >= 6, i2t: TAU[type] * IMIN * IMIN };
+      }
+      window.model = simulate;
+      window.tripTime = (type, mult, inrush = false) => simulate(type, mult, inrush).trip;
+
+      const $ = id => document.getElementById(id);
+      const nf = d => new Intl.NumberFormat('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
+      const zero = nf(0), one = nf(1), two = nf(2), fl = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 });
+      const A = a => a === 0 ? '0 A' : a < 1 ? `${zero.format(a * 1000)} mA` : a < 10 ? `${fl.format(Math.round(a * 100) / 100)} A` : `${zero.format(a)} A`;
+      const T = s => !Number.isFinite(s) ? 'non salta' : s < 0.01 ? `${one.format(s * 1000)} ms` : s < 1 ? `${zero.format(s * 1000)} ms` : s < 10 ? `${one.format(s)} s` : `${zero.format(s)} s`;
+      const X = m => `${fl.format(m)}×`;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const dark = window.matchMedia('(prefers-color-scheme: dark)');
+      const SVGNS = 'http://www.w3.org/2000/svg';
+      const el = (tag, attrs, parent) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+
+      // ---- colore del filo: dal metallo freddo al rosso scuro, all'arancio, al giallo chiaro ----
+      const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+      function heatColor(th) {
+        const cold = getComputedStyle(document.documentElement).getPropertyValue('--metal-cold').trim() || '#8c979b';
+        const stops = [[0, cold], [0.4, cold], [0.62, '#9d2412'], [0.8, '#e0461a'], [0.93, '#ff9433'], [1, '#ffe7a3']];
+        th = Math.max(0, Math.min(1, th));
+        for (let k = 1; k < stops.length; k++) if (th <= stops[k][0]) {
+          const [t0, c0] = stops[k - 1], [t1, c1] = stops[k], u = (th - t0) / (t1 - t0 || 1);
+          const a = hex(c0), b = hex(c1);
+          return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * u)).join(',')})`;
+        }
+        return stops[stops.length - 1][1];
+      }
+
+      // ---- il filo: dritto (F) o avvolto a spirale (T) ----
+      const WX0 = 110, WX1 = 250, WY = 56;
+      function wirePath(type, s0, s1) {
+        const pts = [];
+        const n = 160;
+        for (let k = 0; k <= n; k++) {
+          const s = s0 + (s1 - s0) * k / n;
+          if (type === 'F') { pts.push([WX0 + s * (WX1 - WX0), WY + 1.2 * Math.sin(s * Math.PI)]); continue; }
+          const phi = s * 13 * 2 * Math.PI;
+          pts.push([WX0 + s * (WX1 - WX0) - 3.6 * Math.sin(phi), WY - 8 * Math.cos(phi) * Math.min(1, s * 14, (1 - s) * 14) - 0.0]);
+        }
+        return 'M' + pts.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L');
+      }
+      const endPoint = (type, s) => {
+        if (type === 'F') return [WX0 + s * (WX1 - WX0), WY + 1.2 * Math.sin(s * Math.PI)];
+        const phi = s * 13 * 2 * Math.PI;
+        return [WX0 + s * (WX1 - WX0) - 3.6 * Math.sin(phi), WY - 8 * Math.cos(phi) * Math.min(1, s * 14, (1 - s) * 14)];
+      };
+
+      // ---- frecce sul giro ----
+      const loop = $('p-loop'), loopLen = loop.getTotalLength();
+      const arrows = Array.from({ length: Math.round(loopLen / 34) }, () => el('path', { d: 'M-5 -4 L0 0 L-5 4', class: 'flow-arrow' }, $('arrows')));
+      let arrowOffset = 0;
+      // ---- scintille ----
+      const sparks = Array.from({ length: 14 }, (_, k) => ({ node: el('path', { class: 'spark' }, $('sparks')), ang: 0, sp: 0, len: 0 }));
+      // ---- gocce nel tubo ----
+      const dropPath = el('path', { d: 'M76 100 H292', fill: 'none' }, $('drops'));
+      const drops = Array.from({ length: 9 }, () => el('circle', { r: '3', class: 'drop' }, $('drops')));
+      let dropOffset = 0, wheelAngle = 0;
+
+      // ---- stato ----
+      let type = 'F', ratingIdx = 3, multIdx = 5, inrush = false, sim = null;
+      let logPos = LOG0, phase = 'run', hold = 0, melted = false, meltAge = 0, last = null, frame = null;
+      const RATE = 1.15, HOLD = 2.6; // decadi al secondo; pausa a fine corsa
+
+      // ---- schermo: tempo in scala logaritmica ----
+      const SX0 = 44, SX1 = 346, IY0 = 30, IY1 = 120, HY0 = 150, HY1 = 202;
+      const sx = t => SX0 + (Math.log10(t) - LOG0) / (LOG1 - LOG0) * (SX1 - SX0);
+      const IL0 = Math.log10(0.25), IL1 = Math.log10(300);
+      const iy = m => m <= 0 ? IY1 : IY1 - (Math.max(IL0, Math.min(IL1, Math.log10(m))) - IL0) / (IL1 - IL0) * (IY1 - IY0);
+      const hy = th => HY1 - Math.min(1.12, th) / 1.12 * (HY1 - HY0);
+      function drawScopeFrame() {
+        let g = '';
+        for (let d = LOG0; d <= LOG1; d++) g += `M${sx(10 ** d).toFixed(1)} ${IY0} V${IY1} M${sx(10 ** d).toFixed(1)} ${HY0} V${HY1} `;
+        for (const m of [1, 10, 100]) g += `M${SX0} ${iy(m).toFixed(1)} H${SX1} `;
+        g += `M${SX0} ${IY1} H${SX1} M${SX0} ${HY1} H${SX1} M${SX0} ${hy(0.5).toFixed(1)} H${SX1}`;
+        $('grid').setAttribute('d', g);
+        const yl = $('ylabels'); yl.replaceChildren();
+        for (const [m, txt] of [[1, '1×'], [10, '10×'], [100, '100×']]) el('text', { x: SX0 - 4, y: iy(m) + 4, 'text-anchor': 'end' }, yl).textContent = txt;
+        el('text', { x: SX0 - 4, y: hy(0) + 4, 'text-anchor': 'end' }, yl).textContent = '0';
+        el('text', { x: SX0 - 4, y: IY1 + 4, 'text-anchor': 'end' }, yl).textContent = '0';
+        el('text', { x: SX0 - 4, y: hy(1) + 4, 'text-anchor': 'end' }, yl).textContent = '100 %';
+        const xl = $('xlabels'); xl.replaceChildren();
+        const names = ['0,1 ms', '1 ms', '10 ms', '0,1 s', '1 s', '10 s', '100 s'];
+        names.forEach((n, k) => el('text', { x: sx(10 ** (LOG0 + k)), y: 220, 'text-anchor': k === 0 ? 'start' : k === names.length - 1 ? 'end' : 'middle' }, xl).textContent = n);
+        $('ref-1').setAttribute('y1', iy(1)); $('ref-1').setAttribute('y2', iy(1));
+        $('ref-melt').setAttribute('y1', hy(1)); $('ref-melt').setAttribute('y2', hy(1));
+      }
+      let livePts = [];
+      function drawScopeStatic() {
+        livePts = sim.pts.map(p => ({ x: sx(p.t), yi: iy(p.i), yh: hy(p.th), t: p.t, blown: p.blown }));
+        const toD = key => 'M' + livePts.map(p => `${p.x.toFixed(1)} ${p[key].toFixed(1)}`).join(' L');
+        $('i-ghost').setAttribute('d', toD('yi'));
+        $('h-ghost').setAttribute('d', 'M' + livePts.filter(p => !p.blown).map(p => `${p.x.toFixed(1)} ${p.yh.toFixed(1)}`).join(' L'));
+        const tripOk = Number.isFinite(sim.trip);
+        $('melt-line').style.display = tripOk ? '' : 'none';
+        $('melt-text').style.display = tripOk ? '' : 'none';
+        if (tripOk) {
+          const x = sx(Math.max(sim.trip, 10 ** LOG0));
+          $('melt-line').setAttribute('x1', x); $('melt-line').setAttribute('x2', x);
+          const right = x < 250;
+          $('melt-text').setAttribute('x', right ? x + 5 : x - 5);
+          $('melt-text').setAttribute('text-anchor', right ? 'start' : 'end');
+          $('melt-text').setAttribute('y', iy(100) + 2);
+          $('melt-text').textContent = `fonde: ${T(sim.trip)}`;
+        }
+      }
+
+      function recompute() {
+        sim = simulate(type, MULTS[multIdx], inrush);
+        const In = RATINGS[ratingIdx], m = MULTS[multIdx], I = In * m;
+        $('rating-out').textContent = A(In); $('rating').setAttribute('aria-valuetext', `${A(In)}`);
+        $('mult-out').textContent = `${A(I)} · ${X(m)}`; $('mult').setAttribute('aria-valuetext', `${A(I)}, ${fl.format(m)} volte la portata`);
+        $('type-f').setAttribute('aria-pressed', String(type === 'F')); $('type-t').setAttribute('aria-pressed', String(type === 'T'));
+        $('inrush').setAttribute('aria-pressed', String(inrush)); $('inrush').textContent = `Spunto: ${inrush ? 'sì' : 'no'}`;
+        $('fuse-label').textContent = `${A(In)} ${type} · ${type === 'F' ? 'rapido' : 'ritardato'}`;
+        $('load-label').textContent = m >= 30 ? `${A(I)} · corto` : A(I);
+        $('inrush-tag').textContent = inrush ? ' · con spunto' : '';
+        $('core').style.display = type === 'T' ? '' : 'none';
+        const big = $('big');
+        big.textContent = T(sim.trip);
+        big.dataset.seconds = String(sim.trip); big.dataset.blown = Number.isFinite(sim.trip) ? '1' : '0';
+        const other = type === 'F' ? 'T' : 'F', otherTrip = simulate(other, m, inrush).trip;
+        $('numbers').textContent = `Con un ${other === 'T' ? 'ritardato T' : 'rapido F'} al suo posto: ${T(otherTrip)}.`;
+        const i2t = sim.i2t * In * In;
+        $('calculation').textContent = `${A(I)} = ${X(m)} la portata: il filo scalda ${fl.format(Math.round(m * m * 100) / 100)} volte più che alla portata (I²). Per fonderlo servono circa ${i2t < 1 ? two.format(i2t) : one.format(i2t)} A²s di I²t.`;
+        const noInrushTrip = simulate(type, m, false).trip;
+        let rule;
+        if (!Number.isFinite(sim.trip)) rule = inrush && type === 'T' && !Number.isFinite(noInrushTrip) && simulate('F', m, true).trip < Infinity
+          ? 'Il ritardato si lascia attraversare dal colpo d’accensione: ha più metallo da scaldare. Il rapido, qui, salterebbe a ogni accensione.'
+          : `Sotto 1,6 volte la portata il filo trova un equilibrio: scalda quanto disperde, e regge per sempre. Il fusibile non protegge dai piccoli sovraccarichi.`;
+        else if (inrush && !Number.isFinite(noInrushTrip)) rule = 'Lo fa saltare il colpo d’accensione, non il carico: per trasformatori, motori e condensatori grandi ci vuole un T.';
+        else if (sim.violent) rule = 'Corto netto: il filo evapora in un lampo e il metallo si deposita sul vetro, che resta annerito.';
+        else rule = 'Sovraccarico: il filo si scalda per un po’, poi si interrompe in un punto. Il vetro resta pulito.';
+        $('rule').textContent = rule;
+        drawScopeStatic();
+        restart();
+      }
+
+      function sampleAt(logT) {
+        const n = sim.pts.length, k = Math.max(0, Math.min(n - 1, Math.round((logT - LOG0) / (LOG1 - LOG0) * (n - 1))));
+        return { p: sim.pts[k], k };
+      }
+      function setWire(blown) {
+        const beads = $('beads'); beads.replaceChildren();
+        if (!blown) { const d = wirePath(type, 0, 1); $('wire').setAttribute('d', d); $('wire-glow').setAttribute('d', d); $('soot').style.opacity = '0'; return; }
+        const gap = sim.violent ? 0.26 : 0.025, mid = 0.5 + (type === 'T' ? 0.012 : 0);
+        const d = wirePath(type, 0, mid - gap) + ' ' + wirePath(type, mid + gap, 1);
+        $('wire').setAttribute('d', d); $('wire-glow').setAttribute('d', d);
+        for (const s of [mid - gap, mid + gap]) { const [x, y] = endPoint(type, s); el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: sim.violent ? 2.6 : 2.2, class: 'bead' }, beads); }
+        $('soot').style.opacity = sim.violent ? '1' : '0';
+      }
+      function placeArrows(speed, delta) {
+        if (!reduce.matches) arrowOffset += speed * delta;
+        arrows.forEach((a, i) => {
+          a.style.display = speed ? '' : 'none';
+          if (!speed) return;
+          const d = ((arrowOffset + i * loopLen / arrows.length) % loopLen + loopLen) % loopLen;
+          const p = loop.getPointAtLength(d), b = loop.getPointAtLength(Math.max(0, d - .5)), f = loop.getPointAtLength(Math.min(loopLen, d + .5));
+          a.style.display = p.y < 70 && p.x > 72 && p.x < 290 ? 'none' : ''; // dentro i cappucci e il vetro, niente frecce
+          a.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(f.y - b.y, f.x - b.x) * 180 / Math.PI})`);
+        });
+      }
+      function drawSparks(age) {
+        const on = melted && age < 0.7 && !reduce.matches;
+        sparks.forEach(s => {
+          if (!on) { s.node.setAttribute('d', ''); return; }
+          const r0 = s.sp * age * 60, r1 = r0 + s.len * (1 - age / 0.7);
+          const [cx, cy] = [180, WY];
+          s.node.setAttribute('d', `M${(cx + Math.cos(s.ang) * r0).toFixed(1)} ${(cy + Math.sin(s.ang) * r0).toFixed(1)} L${(cx + Math.cos(s.ang) * r1).toFixed(1)} ${(cy + Math.sin(s.ang) * r1).toFixed(1)}`);
+          s.node.setAttribute('stroke', age < 0.2 ? '#fff6d6' : '#ffb347');
+          s.node.setAttribute('stroke-width', (2.2 * (1 - age / 0.7) + 0.4).toFixed(2));
+          s.node.style.opacity = String(Math.max(0, 1 - age / 0.7));
+        });
+        $('flash').style.opacity = on ? String(Math.max(0, 0.9 - age * 3)) : '0';
+      }
+      function ignite() {
+        melted = true; meltAge = 0;
+        const n = sim.violent ? 14 : 8;
+        sparks.forEach((s, k) => { s.ang = -Math.PI / 2 + (k / sparks.length - 0.5) * 2 * Math.PI * 0.95 + (Math.random() - 0.5) * 0.4; s.sp = k < n ? 0.8 + Math.random() * (sim.violent ? 1.4 : 0.6) : 0; s.len = k < n ? 5 + Math.random() * 8 : 0; });
+        setWire(true);
+      }
+
+      // ---- acqua ----
+      function drawWater(p, blown, delta) {
+        const pull = blown ? 0 : Math.min(1, (p.i / IMIN) ** 2 / 3);
+        const color = heatColor(p.th);
+        if (!blown) {
+          $('thread').setAttribute('d', `M179 84 Q${(179 + 22 * pull).toFixed(1)} 102 179 120`);
+          $('thread').setAttribute('stroke', color);
+          $('thread-ends').replaceChildren();
+          $('gate').setAttribute('y', '120'); $('spring').setAttribute('d', 'M179 150 l-6 3 l12 3 l-12 3 l12 3 l-6 2');
+        } else {
+          $('thread').setAttribute('d', '');
+          const te = $('thread-ends'); te.replaceChildren();
+          el('path', { d: 'M179 84 q4 5 1 9 q-3 3 2 6', fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linecap': 'round' }, te);
+          $('gate').setAttribute('y', '84');
+          $('spring').setAttribute('d', 'M179 114 l-6 6 l12 7 l-12 7 l12 7 l-6 5 V166');
+        }
+        $('water-status').textContent = blown ? 'Il filo è rotto: la paratia chiude, è una diga' : p.th > 0.62 ? 'Il filo tira forte' : 'L’acqua passa';
+        const speed = blown ? 0 : 24 * Math.sqrt(Math.min(p.i, 40));
+        if (!reduce.matches) { dropOffset += speed * delta; wheelAngle += speed * 2.2 * delta; }
+        const L = dropPath.getTotalLength();
+        drops.forEach((c, i) => {
+          let d = ((dropOffset + i * L / drops.length) % L + L) % L;
+          const pt = dropPath.getPointAtLength(d);
+          const hiddenDrop = blown && pt.x > 168;
+          c.style.display = hiddenDrop ? 'none' : '';
+          c.setAttribute('cx', pt.x.toFixed(1)); c.setAttribute('cy', (pt.y + ((i % 3) - 1) * 6).toFixed(1));
+        });
+        $('paddles').setAttribute('transform', `translate(318 100) rotate(${wheelAngle.toFixed(1)})`);
+        $('pipe-water').setAttribute('width', blown ? '96' : '222');
+      }
+
+      function render(delta = 0) {
+        const { p, k } = sampleAt(logPos);
+        const blown = melted;
+        const color = heatColor(blown ? 1 : p.th);
+        $('wire').style.stroke = blown ? '' : color;
+        $('wire-glow').setAttribute('stroke', color);
+        $('wire-glow').style.opacity = blown ? '0' : String(Math.max(0, Math.min(1, (p.th - 0.45) / 0.55)) * 0.9);
+        const pct = Math.min(1, p.th);
+        $('heat-fill').setAttribute('width', (152 * pct).toFixed(1));
+        $('heat-fill').style.fill = color === heatColor(0) ? '' : color;
+        $('heat-pct').textContent = `${zero.format(pct * 100)} %`;
+        const iNow = blown ? 0 : p.i * RATINGS[ratingIdx];
+        $('now-t').textContent = T(p.t).replace('non salta', '—'); $('now-i').textContent = A(iNow);
+        $('status-line').textContent = blown ? (sim.violent ? 'Fuso: vetro annerito, corto netto' : 'Fuso: filo appena interrotto') : p.th > 0.9 ? 'Il filo è quasi al punto di fusione' : p.th > 0.6 ? 'Il filo è rovente' : p.th > 0.4 ? 'Il filo si scalda' : 'Il filo regge';
+        placeArrows(blown ? 0 : Math.min(190, 30 * Math.sqrt(p.i * 4)), delta);
+        // schermo
+        const upto = Math.max(1, k + 1);
+        const seg = livePts.slice(0, upto);
+        $('i-live').setAttribute('d', 'M' + seg.map(q => `${q.x.toFixed(1)} ${q.yi.toFixed(1)}`).join(' L'));
+        $('h-live').setAttribute('d', 'M' + seg.filter(q => !q.blown).map(q => `${q.x.toFixed(1)} ${q.yh.toFixed(1)}`).join(' L'));
+        const q = livePts[Math.min(k, livePts.length - 1)];
+        $('pen-i').setAttribute('cx', q.x); $('pen-i').setAttribute('cy', q.yi);
+        $('pen-h').setAttribute('cx', q.x); $('pen-h').setAttribute('cy', blown ? hy(1) : q.yh);
+        drawSparks(meltAge);
+        drawWater(p, blown, delta);
+      }
+
+      function restart() {
+        melted = false; meltAge = 0; phase = 'run'; hold = 0;
+        logPos = reduce.matches ? LOG1 : LOG0;
+        setWire(false);
+        if (reduce.matches && Number.isFinite(sim.trip)) { melted = true; meltAge = 1; setWire(true); }
+        render();
+        sync();
+      }
+      function tick(now) {
+        frame = null;
+        const delta = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
+        last = now;
+        if (phase === 'run') {
+          logPos += RATE * delta;
+          if (!melted && Number.isFinite(sim.trip) && 10 ** logPos >= sim.trip) ignite();
+          if (logPos >= LOG1) { logPos = LOG1; phase = 'hold'; hold = 0; }
+        } else if ((hold += delta) > HOLD) { restart(); return; }
+        if (melted) meltAge += delta;
+        render(delta);
+        schedule();
+      }
+      function schedule() { if (frame === null && !document.hidden && !reduce.matches) frame = requestAnimationFrame(tick); }
+      function sync() {
+        if (frame !== null) cancelAnimationFrame(frame);
+        frame = null; last = null;
+        if (reduce.matches) render(); else schedule();
+      }
+
+      $('rating').addEventListener('input', () => { ratingIdx = Number($('rating').value); recompute(); });
+      $('mult').addEventListener('input', () => { multIdx = Number($('mult').value); recompute(); });
+      $('type-f').addEventListener('click', () => { type = 'F'; recompute(); });
+      $('type-t').addEventListener('click', () => { type = 'T'; recompute(); });
+      $('inrush').addEventListener('click', () => { inrush = !inrush; recompute(); });
+      $('restart').addEventListener('click', restart);
+      reduce.addEventListener('change', restart);
+      dark.addEventListener('change', () => render());
+      document.addEventListener('visibilitychange', sync);
+      drawScopeFrame();
+      recompute();
+    })();
+  </script>
+</body>
+</html>

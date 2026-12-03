@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Come il trasformatore abbassa l'alternata: due bobine sullo stesso nucleo, il rapporto delle spire, primario e secondario separati. Scheda interattiva, anche offline.">
+  <title>Trasformatore · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+    /* Trasformatore: rame, ferro e campo; lo schermo dell'oscilloscopio resta scuro in entrambi i temi. */
+    :root { --copper: #b0612a; --copper-edge: #6e3a17; --core: #a3abaa; --core-edge: #7b8584; --screen: #0f1a1d; --screen-grid: rgba(150, 205, 200, .13); --screen-axis: rgba(150, 205, 200, .32); --trace: #ffa65f; --trace-in: #8fc9d3; --glow: rgba(255, 166, 95, .55); }
+    @media (prefers-color-scheme: dark) {
+      :root { --copper: #e09a5c; --copper-edge: #6b3a18; --core: #56646a; --core-edge: #758489; }
+    }
+    .symbol-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+    .symbol .dot { fill: var(--ink); }
+    .symbol .core-line { stroke: var(--wire); stroke-width: 2.4; }
+    .symbol .lam { fill: var(--core); stroke: var(--core-edge); stroke-width: 1.5; }
+    .symbol .lam-line { stroke: var(--core-edge); stroke-width: .8; opacity: .7; }
+    .symbol .bobbin { fill: var(--copper); stroke: var(--copper-edge); stroke-width: 1.5; }
+    .symbol .tape { fill: var(--surface); stroke: var(--line); }
+    .symbol .tape-text { fill: var(--ink); font-size: 10px; font-weight: 700; }
+    .symbol .pin-wire { stroke: var(--wire); stroke-width: 2.4; stroke-linecap: round; }
+    .symbol .small-tag { font-size: 11px; }
+    .circuit .tag { fill: var(--muted); font-size: 12px; }
+    .faded { opacity: .38; }
+    .core-body { fill: var(--core); stroke: var(--core-edge); stroke-width: 1.5; }
+    .core-window { fill: var(--surface); stroke: var(--core-edge); stroke-width: 1.5; }
+    #core-glow { fill: none; stroke: var(--accent); stroke-width: 22; opacity: 0; }
+    .field { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-dasharray: 7 9; stroke-linecap: round; }
+    .flux-arrow { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .turn-edge { stroke: var(--copper-edge); stroke-linecap: round; }
+    .turn { stroke: var(--copper); stroke-linecap: round; }
+    .lead { fill: none; stroke: var(--copper); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .primary-coil { opacity: .55; }
+    .flow-arrow.grey { stroke: var(--muted); }
+    #spin { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    #spin-head { fill: var(--accent); }
+    .load { fill: var(--current-soft); stroke: var(--wire); stroke-width: 2.5; }
+    #load-hot { fill: var(--current); opacity: 0; }
+    .plug { fill: var(--surface); stroke: var(--wire); stroke-width: 2.2; }
+    #status-line { fill: var(--ink); font-size: 13px; font-weight: 650; }
+    .readings { padding: 4px 18px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .readings output { color: var(--current); font-weight: 700; }
+    .readings .muted-out { color: var(--muted); }
+    .scope-figure { margin: 14px 10px 0; }
+    .scope-figure figcaption { padding: 0 6px 6px; }
+    .scope-screen { fill: var(--screen); }
+    .scope-grid { stroke: var(--screen-grid); stroke-width: 1; fill: none; }
+    .scope-axis { stroke: var(--screen-axis); stroke-width: 1; fill: none; }
+    .scope-figure text { fill: #a9c4c6; font-size: 11px; }
+    #trace-in { fill: none; stroke: var(--trace-in); stroke-width: 1.6; stroke-dasharray: 5 4; opacity: .8; }
+    #trace-ghost { fill: none; stroke: var(--trace); stroke-width: 2.4; opacity: .22; stroke-linejoin: round; }
+    #trace-live { fill: none; stroke: var(--trace); stroke-width: 2.8; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--glow)); }
+    #pen { fill: #fff3e6; filter: drop-shadow(0 0 5px var(--trace)); }
+    #pen-in { fill: var(--trace-in); }
+    .scope-figure .legend-in { fill: var(--trace-in); }
+    .scope-figure .legend-out { fill: var(--trace); font-weight: 700; }
+    .time-note { padding: 8px 18px 0; }
+    .controls { padding-top: 14px; }
+    #numbers { margin-top: 8px; font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+    #rule { margin-top: 4px; color: var(--muted); font-size: 14px; }
+    #overload { margin-top: 8px; font-size: 14px; font-weight: 650; color: var(--current); }
+    .wheels-figure { margin: 14px 0 0; padding: 10px 6px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .pipe-outer { fill: none; stroke: var(--accent); stroke-linecap: round; stroke-linejoin: round; }
+    .pipe-inner { fill: none; stroke: var(--water); stroke-linecap: round; stroke-linejoin: round; }
+    .pipe-grey .pipe-outer { stroke: var(--muted); }
+    .drop { fill: var(--accent); }
+    .wheel-rim { fill: var(--surface); stroke: var(--wire); stroke-width: 2.4; }
+    .paddle { stroke: var(--wire); stroke-width: 2.6; stroke-linecap: round; }
+    .shaft { fill: var(--wire); }
+    .bearing { fill: var(--muted); }
+    .restrict { fill: var(--current-soft); stroke: var(--wire); stroke-width: 2.2; }
+    .wheels-figure text { font-size: 12px; }
+    .wheels-figure .strong { fill: var(--ink); font-weight: 650; }
+    .lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}
+    .lab-link small{display:block;font-weight:400;opacity:.9}
+    .hint { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Trasformatore</h1>
+        <p>Due bobine sullo stesso nucleo di ferro, senza un filo fra loro. L’alternata del primario fa nascere un campo che va e viene; il secondario lo raccoglie e ne fa un’altra alternata, più bassa.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo nello schema</figcaption>
+        <div class="symbol-row">
+          <svg viewBox="0 0 200 132" role="img" aria-labelledby="symbol-title">
+            <title id="symbol-title">Due bobine affiancate con due linee in mezzo, il nucleo: il primario a sinistra con più spire, il secondario a destra con meno</title>
+            <path class="wire" d="M18 22 H72 a10 9.5 0 0 1 0 19 a10 9.5 0 0 1 0 19 a10 9.5 0 0 1 0 19 a10 9.5 0 0 1 0 19 H18"/>
+            <path class="wire" d="M182 41 H128 a10 9.5 0 0 0 0 19 a10 9.5 0 0 0 0 19 H182"/>
+            <path class="core-line" d="M95 16 V104 M105 16 V104"/>
+            <circle class="dot" cx="64" cy="30" r="3"/><circle class="dot" cx="136" cy="49" r="3"/>
+            <text class="small-tag" x="58" y="124" text-anchor="middle">primario</text>
+            <text class="small-tag" x="146" y="124" text-anchor="middle">secondario</text>
+          </svg>
+          <svg viewBox="0 0 140 132" role="img" aria-labelledby="real-title">
+            <title id="real-title">Il trasformatore vero: un pacco di lamierini con la bobina avvolta in mezzo e quattro piedini, due per il primario e due per il secondario</title>
+            <rect class="lam" x="14" y="26" width="112" height="72" rx="3"/>
+            <path class="lam-line" d="M14 34 H126 M14 42 H126 M14 82 H126 M14 90 H126"/>
+            <rect class="bobbin" x="44" y="18" width="52" height="88" rx="5"/>
+            <rect class="tape" x="48" y="44" width="44" height="36" rx="3"/>
+            <text class="tape-text" x="70" y="59" text-anchor="middle">230 V</text>
+            <text class="tape-text" x="70" y="74" text-anchor="middle">12 V</text>
+            <path class="pin-wire" d="M52 106 V124 M62 106 V124 M78 106 V124 M88 106 V124"/>
+          </svg>
+        </div>
+        <p class="hint">Il pallino segna il capo da cui si comincia ad avvolgere: dove il primario sale, anche il secondario sale.</p>
+      </figure>
+
+      <section class="experiment" aria-label="Prova il trasformatore">
+        <h2 class="section-label">Prova: cambia le spire del secondario</h2>
+        <svg id="circuit" class="circuit" viewBox="0 0 360 300" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Trasformatore: primario alla rete, nucleo di ferro, secondario con un carico</title>
+          <desc id="circuit-description">Il primario, a sinistra, è avvolto con tante spire di filo sottile ed è collegato alla rete: è disegnato in grigio perché non si misura. Il campo magnetico gira nel nucleo, una volta in un verso e una volta nell’altro, cinquanta volte al secondo. Il secondario, a destra, ha meno spire di filo grosso e porta la corrente al carico. Fra i due avvolgimenti non c’è nessun filo.</desc>
+          <!-- rete e spina: disegnate, ma non si misurano -->
+          <g class="faded">
+            <rect class="plug" x="12" y="116" width="20" height="44" rx="3"/>
+            <path class="wire" d="M32 130 H46 M32 146 H46"/>
+            <rect class="plug" x="46" y="118" width="28" height="40" rx="6"/>
+            <path class="wire" d="M60 118 V78 H100 M60 158 V198 H100"/>
+            <text class="tag" x="22" y="104" text-anchor="middle">rete</text>
+            <text class="tag" x="22" y="180" text-anchor="middle">230 V~</text>
+            <text class="tag" x="4" y="230">non si</text>
+            <text class="tag" x="4" y="245">misura</text>
+          </g>
+          <!-- nucleo di ferro -->
+          <rect class="core-body" x="104" y="48" width="152" height="180" rx="6"/>
+          <rect class="core-window" x="126" y="70" width="108" height="136" rx="3"/>
+          <rect id="core-glow" x="115" y="59" width="130" height="158" rx="8"/>
+          <g id="field-lines" aria-hidden="true">
+            <rect class="field" x="109" y="53" width="142" height="170" rx="9"/>
+            <rect class="field" x="115" y="59" width="130" height="158" rx="7"/>
+            <rect class="field" x="121" y="65" width="118" height="146" rx="5"/>
+          </g>
+          <g id="flux-arrows" aria-hidden="true"></g>
+          <!-- avvolgimenti -->
+          <g id="pri-coil" class="primary-coil"></g>
+          <g id="sec-coil"></g>
+          <path id="sec-wires" class="wire"/>
+          <!-- dentro la finestra del nucleo -->
+          <g id="spin-group" transform="translate(180 116)" aria-hidden="true">
+            <path id="spin" d="M0 -20 A20 20 0 1 1 -17.3 10"/>
+            <path id="spin-head" d="M-24 4 L-17.3 10 L-10 4 Z" transform="rotate(10 -17.3 10)"/>
+          </g>
+          <text class="tag" x="180" y="160" text-anchor="middle">il campo</text>
+          <text class="tag" x="180" y="182" text-anchor="middle">nessun filo</text>
+          <text class="tag" x="180" y="197" text-anchor="middle">li unisce</text>
+          <!-- carico -->
+          <rect class="load" x="317" y="112" width="18" height="56" rx="2"/>
+          <rect id="load-hot" x="317" y="112" width="18" height="56" rx="2"/>
+          <text id="sec-label" class="value" x="308" y="50" text-anchor="middle">11,5 V~</text>
+          <text id="load-label" class="value" x="326" y="238" text-anchor="middle">24 Ω</text>
+          <text class="tag" x="326" y="254" text-anchor="middle">carico</text>
+          <!-- etichette degli avvolgimenti -->
+          <text class="tag" x="115" y="250" text-anchor="middle">primario</text>
+          <text id="np-label" class="value" x="115" y="268" text-anchor="middle">1150 spire</text>
+          <text class="tag" x="245" y="250" text-anchor="middle">secondario</text>
+          <text id="ns-label" class="value" x="245" y="268" text-anchor="middle">60 spire</text>
+          <text class="tag" x="180" y="292" text-anchor="middle">un tratto di rame ≈ 19 spire</text>
+          <!-- percorsi invisibili delle frecce -->
+          <path id="p-pri" d="M60 118 V78 H100" fill="none"/>
+          <path id="p-pri-ret" d="M100 198 H60 V158" fill="none"/>
+          <path id="p-sec" fill="none"/>
+          <path id="p-load" d="M326 112 V168" fill="none"/>
+          <path id="p-ret" fill="none"/>
+          <path id="p-flux" d="M115 138 V66 Q115 59 122 59 H238 Q245 59 245 66 V210 Q245 217 238 217 H122 Q115 217 115 210 Z" fill="none"/>
+          <g id="arrows" aria-hidden="true"></g>
+          <text id="status-line" x="180" y="22" text-anchor="middle">Il campo gira in senso orario</text>
+        </svg>
+        <div class="readings" aria-live="off">
+          <p>Ora: rete <output id="now-in" class="muted-out">0 V</output> · secondario <output id="now-out">0 V</output></p>
+          <p>Corrente nel primario <output id="ip-out" class="muted-out">0 mA</output></p>
+          <p>Corrente nel secondario <output id="is-out">0 mA</output></p>
+        </div>
+
+        <figure class="scope-figure">
+          <figcaption class="section-label">Oscilloscopio · due periodi, 40 ms</figcaption>
+          <svg id="scope" viewBox="0 0 360 206" role="img" aria-labelledby="scope-title scope-desc">
+            <title id="scope-title">La tensione della rete e quella del secondario nel tempo</title>
+            <desc id="scope-desc">Due sinusoidi che salgono e scendono insieme. La tratteggiata è la rete, con la sua scala; quella arancio è il secondario.</desc>
+            <rect class="scope-screen" x="4" y="4" width="352" height="198" rx="12"/>
+            <path id="grid" class="scope-grid"/>
+            <path id="zero-axis" class="scope-axis"/>
+            <text id="lab-in" class="legend-in" x="22" y="20">rete ±400 V</text>
+            <text id="lab-out" class="legend-out" x="338" y="20" text-anchor="end">secondario ±20 V</text>
+            <path id="trace-in"/>
+            <path id="trace-ghost"/>
+            <path id="trace-live"/>
+            <circle id="pen-in" r="2.6" cx="20" cy="100"/>
+            <circle id="pen" r="3.6" cx="20" cy="100"/>
+            <text class="legend-in" x="22" y="194">- - rete (non si misura)</text>
+            <text x="338" y="194" text-anchor="end">10 ms / quadretto</text>
+          </svg>
+        </figure>
+        <p class="time-note hint">Due scale diverse: la rete è venti volte più alta. Le due onde salgono e scendono insieme. Al rallentatore: 20 ms veri durano 2,4 s.</p>
+
+        <div class="controls">
+          <div class="control">
+            <label for="ns">Spire del secondario <output id="ns-out" for="ns">60 spire</output></label>
+            <input id="ns" type="range" min="0" max="8" step="1" value="3" aria-valuetext="60 spire, 12 volt">
+            <div class="range-limits"><span>15 (3 V)</span><span>primario fisso: 1150 spire</span><span>1150 (230 V)</span></div>
+          </div>
+          <div class="control">
+            <label for="rl">Carico <output id="rl-out" for="rl">24 Ω</output></label>
+            <input id="rl" type="range" min="0" max="5" step="1" value="4" aria-valuetext="24 ohm">
+            <div class="range-limits"><span>a vuoto</span><span>240 · 120 · 48 · 24</span><span>12 Ω</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Tensione del secondario" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">Il numero che conta · il secondario, efficaci</h2>
+        <output id="big" for="ns rl" data-volts="0" data-open="0" data-ratio="0" data-amps="0" data-turns="60">0 V</output>
+        <p id="numbers">A vuoto 12,0 V · sotto carico 11,5 V con 0,48 A</p>
+        <p id="calculation">230 V × 60 ÷ 1150 = 12,0 V a vuoto.</p>
+        <p id="rule"></p>
+        <p id="overload" hidden></p>
+        <p style="margin-top:8px">Si misura qui, dal secondario: <strong>multimetro in V~</strong>. Il primario è attaccato alla rete e non si tocca.</p>
+      </section>
+
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Come l’acqua: due ruote sullo stesso albero</h2>
+        <p>Nel tubo della rete l’acqua spinge forte, ma ne passa poca: gira una ruota piccola. Sullo stesso albero c’è una ruota grande che smuove tanta acqua, con poca spinta. Le due acque non si toccano mai: passa solo il movimento dell’albero. Nel trasformatore passa solo il campo nel ferro.</p>
+        <figure class="wheels-figure">
+          <svg id="wheels" viewBox="0 0 360 250" role="img" aria-labelledby="wheels-title">
+            <title id="wheels-title">Due circuiti d’acqua separati: a sinistra un tubo sottile con una ruota piccola, a destra un tubo grosso con una ruota grande e una strozzatura, il carico. Le due ruote stanno sullo stesso albero e oscillano insieme.</title>
+            <g class="pipe-grey">
+              <path class="pipe-outer" stroke-width="8" d="M110 98 V50 H30 V190 H110 V142"/>
+              <path class="pipe-inner" stroke-width="4" d="M110 98 V50 H30 V190 H110 V142"/>
+            </g>
+            <g id="right-pipe">
+              <path id="rp-outer" class="pipe-outer" stroke-width="16"/>
+              <path id="rp-inner" class="pipe-inner" stroke-width="11"/>
+            </g>
+            <rect class="restrict" x="326" y="100" width="20" height="40" rx="4"/>
+            <path class="wire" d="M330 108 L342 116 M330 120 L342 128 M330 132 L342 140" style="stroke-width:1.4" transform="translate(0 -4)"/>
+            <text x="318" y="124" text-anchor="end">carico</text>
+            <!-- albero e supporti -->
+            <rect class="shaft" x="110" y="116" width="140" height="8" rx="3"/>
+            <path class="bearing" d="M150 140 L160 124 L170 140 Z M190 140 L200 124 L210 140 Z"/>
+            <path class="wire" d="M140 140 H220" style="stroke-width:2"/>
+            <text x="180" y="108" text-anchor="middle">albero</text>
+            <g id="wheel-l"></g>
+            <g id="wheel-r"></g>
+            <g id="drops" aria-hidden="true"></g>
+            <text class="strong" x="70" y="30" text-anchor="middle">rete</text>
+            <text x="70" y="214" text-anchor="middle">tanta spinta,</text>
+            <text x="70" y="230" text-anchor="middle">poca acqua</text>
+            <text class="strong" x="293" y="26" text-anchor="middle">secondario</text>
+            <text x="293" y="226" text-anchor="middle">poca spinta,</text>
+            <text x="293" y="242" text-anchor="middle">tanta acqua</text>
+          </svg>
+        </figure>
+        <p class="hint" style="margin-top:8px">La spinta è la tensione, l’acqua che passa è la corrente. Spinta per acqua, cioè la potenza, è la stessa dalle due parti, meno un po’ di attrito.</p>
+      </section>
+
+      <a class="lab-link" href="transformer-faults.html"><span>Guasti col trasformatore<small>Primario aperto, secondario aperto, spire in corto: misura e trova.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Prima, acceso, in V~ sul secondario: c’è la tensione della targa? A vuoto è normale un 10 % in più.<br>Poi <strong>a spina staccata</strong>, in Ω: il primario fa qualche decina o centinaio di ohm, il secondario pochi ohm. Primario aperto (OL): al secondario 0 V; spesso è saltato il fusibile termico nascosto sotto il nastro. Spire in corto: l’ohmmetro quasi non le vede, ma il trasformatore ronza, scalda anche a vuoto e la tensione è bassa.</p>
+      </aside>
+    </main>
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="transistor.html" rel="prev"><span>Precedente</span>← Transistor NPN</a>
+      <a href="bridge-rectifier.html" rel="next"><span>Successiva</span>Ponte raddrizzatore →</a>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      // Modello della scheda: trasformatore da 12 VA quasi ideale, rete 230 V a 50 Hz.
+      // Primario 1150 spire e 180 Ω; il secondario ha la stessa finestra di rame: R ∝ spire² (0,5 Ω a 60 spire).
+      const F = 50, PERIOD = 1 / F, VP = 230, NP = 1150, RP = 180, RS60 = 0.5, VA = 12;
+      const TURNS = [15, 30, 45, 60, 90, 120, 240, 575, 1150];
+      const LOADS = [Infinity, 240, 120, 48, 24, 12];
+      function model(ns, rl) {
+        const ratio = ns / NP, open = VP * ratio;
+        const rs = RS60 * (ns / 60) ** 2, rtot = rs + RP * ratio ** 2;   // resistenze riportate al secondario
+        const amps = Number.isFinite(rl) ? open / (rtot + rl) : 0;
+        const volts = Number.isFinite(rl) ? amps * rl : open;
+        const ip = amps * ratio;
+        return { ratio, open, volts, amps, ip, rtot, pin: VP * ip, pout: volts * amps, loss: amps * amps * rtot };
+      }
+      window.model = model;
+
+      const $ = id => document.getElementById(id);
+      const nf = d => new Intl.NumberFormat('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
+      const one = nf(1), two = nf(2), zero = nf(0);
+      const V = (x, d) => `${(d === undefined ? (Math.abs(x) < 10 ? two : one) : nf(d)).format(Math.abs(x) < 0.005 ? 0 : x).replace('-', '−')} V`;
+      const V1 = x => `${(Math.abs(x) >= 100 ? zero : one).format(x)} V`;
+      const A = a => { a = Math.abs(a); return a < 1e-5 ? '0 mA' : a < .1 ? `${zero.format(a * 1000)} mA` : `${two.format(a)} A`; };
+      const W = w => `${(w < 10 ? one : zero).format(w)} W`;
+      const loadText = r => Number.isFinite(r) ? `${r} Ω` : 'a vuoto';
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const SVGNS = 'http://www.w3.org/2000/svg';
+      const el = (tag, attrs, parent) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+
+      let ns = 60, rl = 24, m = model(ns, rl), scaleOut = 20;
+      let simTime = PERIOD / 4, last = null, frame = null, fieldOffset = 0;
+      const SLOW = 120; // 20 ms veri → 2,4 s sullo schermo
+
+      // ---- avvolgimenti: un tratto ogni ~19 spire; il secondario con poche spire ha il filo più grosso ----
+      const PER_STROKE = NP / 60, COIL_TOP = 78, COIL_H = 120;
+      function drawCoil(group, x0, x1, n, yCenter) {
+        group.replaceChildren();
+        const spacing = n > 1 ? Math.min(6.5, COIL_H / (n - 1)) : 0;
+        const width = Math.max(1.3, Math.min(4.2, spacing ? spacing * .62 : 4.2));
+        const yTop = yCenter - spacing * (n - 1) / 2;
+        let edge = '', body = '';
+        for (let k = 0; k < n; k++) {
+          const y = yTop + k * spacing;
+          const seg = `M${x0} ${(y - 1.6).toFixed(2)} L${x1} ${(y + 1.6).toFixed(2)} `;
+          edge += seg; body += seg;
+        }
+        el('path', { d: edge, class: 'turn-edge', 'stroke-width': (width + 1.4).toFixed(2) }, group);
+        el('path', { d: body, class: 'turn', 'stroke-width': width.toFixed(2) }, group);
+        group.dataset.turns = String(n);
+        return { yTop: yTop + 1.6, yBottom: yTop + spacing * (n - 1) + 1.6 };
+      }
+      drawCoil($('pri-coil'), 100, 130, 60, 138);
+
+      // ---- frecce: corrente (arancio, grigia nel primario) e campo nel ferro (verde-azzurro) ----
+      const flowNames = ['pri', 'pri-ret', 'sec', 'load', 'ret'];
+      const flows = {};
+      function buildFlows() {
+        $('arrows').replaceChildren();
+        for (const name of flowNames) {
+          const path = $(`p-${name}`), length = path.getTotalLength();
+          const count = Math.max(2, Math.round(length / 30));
+          const arrows = Array.from({ length: count }, () => el('path', { d: 'M-5 -4 L0 0 L-5 4', class: name.startsWith('pri') ? 'flow-arrow grey' : 'flow-arrow' }, $('arrows')));
+          flows[name] = { path, length, arrows, offset: flows[name] ? flows[name].offset : 0 };
+        }
+      }
+      const fluxPath = $('p-flux'), fluxLen = fluxPath.getTotalLength();
+      const fluxArrows = Array.from({ length: 8 }, () => el('path', { d: 'M-6 -6 L0 0 L-6 6', class: 'flux-arrow' }, $('flux-arrows')));
+      let fluxOffset = 0;
+
+      function placeAlong(path, length, nodes, offset, flip) {
+        nodes.forEach((node, i) => {
+          const d = ((offset + i * length / nodes.length) % length + length) % length;
+          const p = path.getPointAtLength(d);
+          if (node.tagName === 'circle') { node.setAttribute('cx', p.x.toFixed(1)); node.setAttribute('cy', p.y.toFixed(1)); return; }
+          const b = path.getPointAtLength(Math.max(0, d - .5)), a = path.getPointAtLength(Math.min(length, d + .5));
+          const angle = Math.atan2(a.y - b.y, a.x - b.x) * 180 / Math.PI + (flip ? 180 : 0);
+          node.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${angle.toFixed(1)})`);
+        });
+      }
+
+      // ---- oscilloscopio ----
+      const X0 = 20, X1 = 340, YZ = 104, YH = 72, SCALE_IN = 400;
+      const xs = t => X0 + t / (2 * PERIOD) * (X1 - X0);
+      let liveOut = [], liveIn = [];
+      function drawScopeStatic() {
+        let grid = '';
+        for (let k = 0; k <= 4; k++) grid += `M${X0 + k * (X1 - X0) / 4} ${YZ - YH} V${YZ + YH} `;
+        for (const k of [-2, -1, 1, 2]) grid += `M${X0} ${YZ + k * YH / 2} H${X1} `;
+        $('grid').setAttribute('d', grid);
+        $('zero-axis').setAttribute('d', `M${X0} ${YZ} H${X1}`);
+        const pk = m.volts * Math.SQRT2;
+        scaleOut = [5, 10, 20, 50, 100, 200, 400].find(s => s >= pk * 1.08) || 400;
+        $('lab-out').textContent = `secondario ±${scaleOut} V`;
+        liveOut = []; liveIn = [];
+        for (let k = 0; k <= 320; k++) {
+          const t = k / 320 * 2 * PERIOD, s = Math.sin(2 * Math.PI * F * t);
+          liveIn.push([xs(t), YZ - VP * Math.SQRT2 * s / SCALE_IN * YH]);
+          liveOut.push([xs(t), YZ - pk * s / scaleOut * YH]);
+        }
+        const d = pts => 'M' + pts.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L');
+        $('trace-in').setAttribute('d', d(liveIn));
+        $('trace-ghost').setAttribute('d', d(liveOut));
+      }
+
+      // ---- ruote ad acqua ----
+      const WL = { cx: 110, cy: 120, r: 20 };
+      let WR = { cx: 250, cy: 120, r: 40 }, rightDrops = [], leftDrops = [], rightPath = null, leftPath = null;
+      function wheel(group, w, angle) {
+        group.replaceChildren();
+        el('ellipse', { class: 'wheel-rim', cx: w.cx, cy: w.cy, rx: (w.r * .42).toFixed(1), ry: w.r }, group);
+        let d = '';
+        for (let k = 0; k < 8; k++) {
+          const a = angle + k * Math.PI / 4;
+          d += `M${w.cx} ${w.cy} L${(w.cx + .42 * w.r * Math.cos(a)).toFixed(1)} ${(w.cy + w.r * Math.sin(a)).toFixed(1)} `;
+        }
+        el('path', { class: 'paddle', d }, group);
+        el('circle', { cx: w.cx, cy: w.cy, r: 3.5, fill: 'var(--wire)' }, group);
+      }
+      function buildWheels() {
+        // ruota grande quando il secondario ha poche spire: tanta acqua, poca spinta
+        WR.r = Math.max(20, Math.min(46, 20 * (NP / ns) ** .3));
+        const dR = `M250 ${120 - WR.r} V40 H336 V200 H250 V${120 + WR.r}`;
+        $('rp-outer').setAttribute('d', dR); $('rp-inner').setAttribute('d', dR);
+        $('drops').replaceChildren();
+        leftPath = el('path', { d: 'M110 98 V50 H30 V190 H110 V142', fill: 'none' }, $('drops'));
+        rightPath = el('path', { d: dR, fill: 'none' }, $('drops'));
+        const mk = (path, gap, r) => { const L = path.getTotalLength(); return { path, L, dots: Array.from({ length: Math.round(L / gap) }, () => el('circle', { r, class: 'drop' }, $('drops'))) }; };
+        leftDrops = mk(leftPath, 16, 1.5); rightDrops = mk(rightPath, 15, 3.2);
+      }
+
+      function recompute() {
+        m = model(ns, rl);
+        $('ns-out').textContent = `${ns} spire`; $('ns').setAttribute('aria-valuetext', `${ns} spire, ${zero.format(m.open)} volt`);
+        $('rl-out').textContent = loadText(rl); $('rl').setAttribute('aria-valuetext', Number.isFinite(rl) ? `${rl} ohm` : 'a vuoto');
+        $('ns-label').textContent = `${ns} spire`;
+        $('load-label').textContent = loadText(rl);
+        $('sec-label').textContent = `${V1(m.volts)}~`;
+        // secondario: tratti e fili ricalcolati
+        const n = Math.max(1, Math.round(ns / PER_STROKE));
+        const coil = drawCoil($('sec-coil'), 230, 260, n, 138);
+        const yT = coil.yTop, yB = coil.yBottom;
+        $('sec-wires').setAttribute('d', `M260 ${yT.toFixed(1)} H276 V60 H326 V112 M326 168 V214 H276 V${yB.toFixed(1)} H260`);
+        $('p-sec').setAttribute('d', `M260 ${yT.toFixed(1)} H276 V60 H326 V112`);
+        $('p-ret').setAttribute('d', `M326 168 V214 H276 V${yB.toFixed(1)} H260`);
+        buildFlows();
+        $('load-hot').style.opacity = String(Math.min(.55, m.pout / VA * .35));
+        // risultato
+        const big = $('big');
+        big.textContent = V(m.volts, 1);
+        Object.assign(big.dataset, { volts: String(m.volts), open: String(m.open), ratio: String(m.ratio), amps: String(m.amps), turns: String(ns) });
+        $('numbers').textContent = Number.isFinite(rl)
+          ? `A vuoto ${V(m.open, 1)} · sotto carico ${V(m.volts, 1)} con ${A(m.amps)}`
+          : `A vuoto ${V(m.open, 1)}: nessuna corrente, nessuna caduta`;
+        $('calculation').textContent = `230 V × ${ns} ÷ 1150 = ${V(m.open, 1)} a vuoto. Rapporto ${one.format(NP / ns).replace(',0', '')} : 1.`;
+        $('rule').textContent = ns === NP
+          ? 'Uno a uno: non abbassa niente, ma separa dalla rete. È il trasformatore d’isolamento del banco.'
+          : Number.isFinite(rl)
+            ? `Entrano 230 V × ${A(m.ip)} = ${W(m.pin)}; escono ${V(m.volts, 1)} × ${A(m.amps)} = ${W(m.pout)}. La differenza, ${W(m.loss)}, scalda il rame.`
+            : 'A vuoto nel primario passa solo un filo di corrente, quella che tiene vivo il campo.';
+        const over = m.pout > VA * 1.05;
+        $('overload').hidden = !over;
+        $('overload').textContent = over ? `${W(m.pout)}: oltre i ${VA} VA della targa. Il rame scalda e la tensione cala.` : '';
+        $('ip-out').textContent = A(m.ip); $('is-out').textContent = A(m.amps);
+        drawScopeStatic();
+        buildWheels();
+        render();
+      }
+
+      function render(delta = 0) {
+        const phase = 2 * Math.PI * F * simTime, s = Math.sin(phase);
+        const flux = -Math.cos(phase);  // il flusso è in ritardo di un quarto di periodo sulla tensione
+        // correnti: in fase con la tensione (carico resistivo)
+        const iPri = m.ip * Math.SQRT2 * s, iSec = m.amps * Math.SQRT2 * s;
+        const branch = { pri: iPri, 'pri-ret': iPri, sec: iSec, load: iSec, ret: iSec };
+        for (const name of flowNames) {
+          const f = flows[name], a = branch[name];
+          const speed = Math.abs(a) < 1e-4 ? 0 : Math.min(170, 12 * Math.sqrt(Math.abs(a) * 1000));
+          if (!reduce.matches) f.offset += Math.sign(a) * speed * delta;
+          f.arrows.forEach(x => { x.style.display = speed ? '' : 'none'; });
+          if (speed) placeAlong(f.path, f.length, f.arrows, f.offset, a < 0);
+        }
+        // campo nel ferro: cresce, cala, si gira
+        const mag = Math.abs(flux), dir = flux >= 0 ? 1 : -1;
+        if (!reduce.matches) { fieldOffset -= dir * mag * 60 * delta; fluxOffset += dir * mag * 40 * delta; }
+        document.querySelectorAll('#field-lines .field').forEach((f, k) => {
+          f.style.strokeDashoffset = (fieldOffset * (1 + k * .15)).toFixed(1);
+          f.style.opacity = (.12 + .88 * mag).toFixed(2);
+        });
+        $('core-glow').style.opacity = (.18 * mag).toFixed(3);
+        fluxArrows.forEach(x => { x.style.opacity = (mag * .95).toFixed(2); });
+        placeAlong(fluxPath, fluxLen, fluxArrows, fluxOffset, dir < 0);
+        const sc = (.35 + .65 * mag).toFixed(3);
+        $('spin-group').setAttribute('transform', `translate(180 116) scale(${dir * sc} ${sc})`);
+        $('spin-group').style.opacity = (.25 + .75 * mag).toFixed(2);
+        $('status-line').textContent = mag < .2 ? 'Il campo si gira' : `Il campo gira in senso ${dir > 0 ? 'orario' : 'antiorario'}`;
+        $('now-in').textContent = V1(VP * Math.SQRT2 * s).replace('-', '−');
+        $('now-out').textContent = V(m.volts * Math.SQRT2 * s, 1);
+        // oscilloscopio: il pennello scrive da sinistra a destra
+        const w2 = ((simTime % (2 * PERIOD)) + 2 * PERIOD) % (2 * PERIOD);
+        const upto = Math.max(1, Math.round(w2 / (2 * PERIOD) * (liveOut.length - 1)));
+        $('trace-live').setAttribute('d', 'M' + liveOut.slice(0, upto + 1).map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L'));
+        const po = liveOut[upto], pi = liveIn[upto];
+        $('pen').setAttribute('cx', po[0].toFixed(1)); $('pen').setAttribute('cy', po[1].toFixed(1));
+        $('pen-in').setAttribute('cx', pi[0].toFixed(1)); $('pen-in').setAttribute('cy', pi[1].toFixed(1));
+        // ruote: oscillano insieme sullo stesso albero; l'acqua va avanti e indietro
+        const ang = 0.9 * s;
+        wheel($('wheel-l'), WL, ang); wheel($('wheel-r'), WR, ang);
+        const ampL = 8, ampR = 8 * Math.min(4.5, Math.sqrt(NP / ns));
+        placeAlong(leftDrops.path, leftDrops.L, leftDrops.dots, -ampL * s, false);
+        placeAlong(rightDrops.path, rightDrops.L, rightDrops.dots, (Number.isFinite(rl) ? ampR : 0) * s, false);
+      }
+
+      function tick(now) {
+        frame = null;
+        const delta = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
+        last = now;
+        simTime += delta / SLOW;
+        render(delta);
+        schedule();
+      }
+      function schedule() {
+        if (frame !== null || document.hidden || reduce.matches) return;
+        frame = requestAnimationFrame(tick);
+      }
+      function sync() {
+        if (frame !== null) cancelAnimationFrame(frame);
+        frame = null; last = null;
+        if (reduce.matches) { simTime = PERIOD / 4 + 0.6 * PERIOD; render(); } else schedule();
+      }
+
+      $('ns').addEventListener('input', () => { ns = TURNS[Number($('ns').value)]; recompute(); });
+      $('rl').addEventListener('input', () => { rl = LOADS[Number($('rl').value)]; recompute(); });
+      reduce.addEventListener('change', sync);
+      document.addEventListener('visibilitychange', sync);
+      recompute();
+      sync();
+    })();
+  </script>
+</body>
+</html>

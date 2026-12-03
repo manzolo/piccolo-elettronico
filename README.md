@@ -1,7 +1,8 @@
 # Il piccolo elettronico
 
-Schede animate dei componenti elettronici, da aprire anche sul telefono: **resistenza, diodo, LED, transistor,
-condensatore e bobina**. Ogni scheda ha cursori da spostare col dito, il numero che conta e una riga «Per
+Schede animate dei componenti elettronici, da aprire anche sul telefono. **I pezzi di base**: resistenza, diodo,
+LED, transistor, condensatore e bobina. **L'alimentazione**: trasformatore, ponte raddrizzatore, diodo zener,
+regolatore 7805, fusibile, NTC e varistore, più il laboratorio dell'alimentatore completo. Ogni scheda ha cursori da spostare col dito, il numero che conta e una riga «Per
 ripararlo». Accanto a ogni scheda c'è un **laboratorio dei guasti**: un piccolo circuito, un multimetro virtuale
 da appoggiare dove vuoi, guasti da scegliere e la modalità «indovina il guasto».
 
