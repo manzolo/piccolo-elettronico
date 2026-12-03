@@ -8,7 +8,43 @@ Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si a
 - **Sezione 2, L'alimentazione: fatta e pubblicata.** Sei schede, sei laboratori dei guasti e il laboratorio di
   sezione (alimentatore completo con multimetro V⎓/V~ e oscilloscopio). Fatta tutta da Claude, grafica e
   animazioni comprese, senza Codex. In tutto 244 casi noti nei controlli.
-- Sezioni 3, 4 e 5: da fare, in quest'ordine.
+- **Revisione critica del 2026-12-03 (Codex, sola lettura): 21 punti, in correzione.** Lista qui sotto; dopo le
+  correzioni, revisione finale.
+- Sezioni 3, 4 e 5: da fare, in quest'ordine, dopo la revisione.
+
+## Revisione del 2026-12-03
+
+Fatta da Codex in sola lettura sulle sezioni 1 e 2, verificata a campione da Claude. ⬜ da correggere · ✅ corretto.
+
+**Sicurezza**
+- ⬜ 1. Oscilloscopio usato come un multimetro flottante (rosso e nero su due punti qualsiasi): la massa della sonda
+  vera è a terra. Dichiarare la sonda differenziale virtuale e insegnare il collegamento della sonda normale.
+- ⬜ 2. Trasformatore: il secondario arriva a 230 V ma la pagina dice sempre «si misura qui».
+- ⬜ 3. Zener: «senti col dito»; e l'indicatore di calore confonde potenza e temperatura.
+- ⬜ 4. Fusibile: il ricambio va scelto anche per potere d'interruzione, AC/DC, dimensioni e serie.
+- ⬜ 5. Varistore: il ricambio non è solo la tensione (VAC, energia, corrente impulsiva, tensione residua).
+- ⬜ 21. Condensatore: come si scarica davvero (resistenza, potenza, tempo, misura finale), con E = ½CV².
+
+**Fisica**
+- ⬜ 6. Varistore oltre i 100 J: il calcolo non simula il guasto e il testo promette «l'apparecchio è salvo».
+- ⬜ 7. 7805 senza condensatori: l'oscillazione è un caso, non una regola; dirlo.
+- ⬜ 8. 7805 col ciclo termico: oscilloscopio e multimetro mostrano stati diversi.
+- ⬜ 9. Bobina col diodo: corrente e tensione non rispettano V = L·di/dt durante la scarica.
+- ⬜ 10. Ponte: il voltmetro da 10 MΩ trascurato cambia una lettura con D3 in corto.
+- ⬜ 15. Soglie termiche del 7805 diverse fra scheda (125/112 °C) e alimentatore (150/130 °C).
+- ⬜ 20. «ESR alta» nell'alimentatore riduce anche la capacità: separare i due guasti.
+
+**Didattica**
+- ⬜ 11. Ponte integrato: la prova diodi in circuito non basta con un piedino staccato.
+- ⬜ 12. Diagnosi date per certe quando ci sono altre cause (LED a 0 V, 7805 che torna a 5 V senza carico).
+- ⬜ 13. La regola della diga applicata al 7805 che funziona.
+- ⬜ 14. «Ripple» a volte picco-picco, a volte efficace; V~ presuppone un true-RMS.
+- ⬜ 19. Resistenza: manca la potenza (stessi ohm non vuol dire stesso ricambio).
+
+**Uso**
+- ⬜ 16. Navigazione rimasta al vecchio giro di sei schede.
+- ⬜ 17. «Riduci movimento» rende indistinguibili due guasti termici dell'alimentatore.
+- ⬜ 18. Schema dell'alimentatore: scritte e punti troppo piccoli sul telefono.
 
 ## L'idea
 
