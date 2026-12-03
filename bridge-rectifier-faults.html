@@ -250,6 +250,11 @@
     .scope-readout div { padding: 8px 10px; border-radius: 10px; background: var(--current-soft); }
     .scope-readout small { display: block; color: var(--muted); font-size: 12px; }
     .scope-readout output { font-size: 21px; font-weight: 750; color: var(--current); font-variant-numeric: tabular-nums; }
+    .scope-real { margin: 14px 0 0; padding: 14px 16px; border: 2px solid var(--probe-black); border-radius: var(--radius); background: var(--surface); }
+    .scope-real h3 { margin: 0 0 6px; font-size: 16px; }
+    .scope-real ul { margin: 0; padding-left: 20px; font-size: 15px; }
+    .scope-real li + li { margin-top: 4px; }
+    #scope-ground-warn { margin-top: 10px; padding: 8px 10px; border-left: 4px solid var(--probe-black); background: var(--current-soft); font-size: 14px; }
   </style>
 </head>
 <body>
@@ -331,7 +336,7 @@
             <button type="button" id="mode-dc" aria-pressed="true">V⎓ continua</button>
             <button type="button" id="mode-ac" aria-pressed="false">V~ alternata</button>
           </div>
-          <p class="small" id="mode-help" style="margin-top:8px">V⎓ legge la media. V~ legge solo la parte che va su e giù (valore efficace).</p>
+          <p class="small" id="mode-help" style="margin-top:8px">V⎓ legge la media. V~ legge solo la parte che va su e giù, in volt efficaci. Questo multimetro virtuale è true-RMS: dà l’efficace vero anche su forme che non sono sinusoidi. Un tester a risposta media, sul ripple, leggerebbe diverso.</p>
           <div class="ports"><span class="red-label"><i class="jack" id="red-jack"></i>V · rosso</span><span class="small">10 MΩ</span><span class="black-label">COM · nero<i class="jack" id="black-jack"></i></span></div>
         </section>
         <svg id="leads" viewBox="0 0 320 1000" aria-hidden="true">
@@ -343,7 +348,7 @@
 
       <section class="scope" aria-labelledby="scope-title">
         <h2 id="scope-title">L’oscilloscopio sugli stessi punti</h2>
-        <p class="small">Guarda il rosso rispetto al nero, come i puntali. Due periodi della rete, 40 ms. La scala si adatta da sola: in alto e in basso leggi i volt.</p>
+        <p class="small">Questo oscilloscopio virtuale ha una <strong>sonda differenziale</strong> (isolata): per questo guarda il rosso rispetto al nero su due punti qualsiasi, come il multimetro. La massa del circuito è il punto 5, il − della continua. Due periodi della rete, 40 ms. La scala si adatta da sola: in alto e in basso leggi i volt.</p>
         <svg viewBox="0 0 320 200" role="img" aria-labelledby="scope-svg-title scope-description">
           <title id="scope-svg-title">Oscilloscopio: tensione fra i puntali nel tempo</title>
           <desc id="scope-description">Traccia calcolata dal risolutore.</desc>
@@ -362,6 +367,16 @@
           <div><small>Frequenza</small><output id="freq" data-hz="0">—</output></div>
         </div>
         <p class="small" style="margin-top:8px">Al rallentatore: 40 ms veri durano 4,8 s.</p>
+        <p id="scope-ground-warn" role="status" hidden></p>
+        <aside class="scope-real" aria-labelledby="scope-real-title">
+          <h3 id="scope-real-title">Con un oscilloscopio vero</h3>
+          <ul>
+            <li>Il coccodrillo della sonda è collegato alla terra della presa, attraverso lo strumento.</li>
+            <li>Va solo su un punto di massa. Se usi due canali, i due coccodrilli vanno sullo stesso punto.</li>
+            <li>Per guardare fra due punti qualsiasi servono due canali e la funzione A−B, oppure una sonda differenziale.</li>
+            <li>Un coccodrillo su un punto che non è massa può fare un corto verso terra: scintille, piste bruciate, strumento rotto.</li>
+          </ul>
+        </aside>
       </section>
       <p class="small" id="current-reading" aria-live="polite"></p>
       <p id="danger" role="status" hidden></p>
@@ -384,14 +399,14 @@
 
       <section class="measurements" id="key-table" aria-labelledby="key-title">
         <h2 id="key-title">Le misure chiave</h2>
-        <p class="small">A regime, con il carico da 150 Ω. Ogni numero viene dal risolutore.</p>
+        <p class="small">A regime, con il carico da 150 Ω. Ogni numero viene dal risolutore, col multimetro attaccato a quei due punti.</p>
         <table>
           <thead><tr><th scope="col">Dove misuri</th><th scope="col">Ora</th><th scope="col">Da sano</th></tr></thead>
           <tbody>
             <tr data-key="vsec" data-volts="0"><th scope="row">Secondario<span>1 → 3 · V~</span></th><td></td><td></td></tr>
             <tr data-key="vfuse" data-volts="0"><th scope="row">Fusibile<span>1 → 2 · V~</span></th><td></td><td></td></tr>
             <tr data-key="vout" data-volts="0"><th scope="row">Uscita<span>4 → 5 · V⎓</span></th><td></td><td></td></tr>
-            <tr data-key="vripple" data-volts="0"><th scope="row">Ripple<span>4 → 5 · V~</span></th><td></td><td></td></tr>
+            <tr data-key="vripple" data-volts="0"><th scope="row">Ripple<span>4 → 5 · V~ efficaci</span></th><td></td><td></td></tr>
             <tr data-key="fripple" data-volts="0"><th scope="row">Frequenza del ripple<span>4 → 5 · oscilloscopio</span></th><td></td><td></td></tr>
           </tbody>
         </table>
@@ -403,25 +418,26 @@
         <h2 id="water-title">Come una diga</h2>
         <p>Il ponte è una pompa con quattro valvole: se una valvola resta chiusa, il serbatoio si riempie a una spinta sì e una no. Un fusibile saltato è una diga sul tubo.</p>
         <p class="golden-rule">«Dove il circuito è interrotto si trova tutta la tensione; sui pezzi sani, zero.»</p>
-        <p class="small">Con l’alternata vale in V~. Il fusibile saltato ha ai capi tutti i 12 V~, ma in V⎓ legge zero: la media di un’alternata è zero. Sul lato dell’alternata, misura in V~.</p>
+        <p class="small">Con l’alternata vale in V~. Il fusibile saltato ha ai capi quasi tutti i 12 V~, ma in V⎓ legge zero: la media di un’alternata è zero. Sul lato dell’alternata, misura in V~.</p>
       </section>
       <aside class="repair" aria-labelledby="repair-title">
         <h2 id="repair-title">Per ripararlo</h2>
-        <p>Fusibile saltato: prima di cambiarlo cerca il perché. A circuito spento, prova diodi sul ponte con un piedino staccato: un diodo in corto legge quasi zero nei due versi.</p>
-        <p style="margin-top:8px">Il ripple si misura sotto carico, in V~ sull’elettrolitico o con l’oscilloscopio. Se è a 50 Hz invece che a 100, una metà del ponte non lavora.</p>
+        <p>Fusibile saltato: prima di cambiarlo cerca il perché. A circuito spento, condensatori scarichi, prova il ponte <strong>tolto dal circuito</strong>: attaccato, il secondario (mezzo ohm fra i due ~) e il carico fanno strade parallele. Se non puoi toglierlo, stacca almeno i fili dei due ~ e del +.</p>
+        <p style="margin-top:8px">Prova diodi sulle quattro coppie, rosso sull’anodo e nero sul catodo: <strong>− → ~</strong>, <strong>− → l’altro ~</strong>, <strong>~ → +</strong>, <strong>l’altro ~ → +</strong>. Sano: 0,5–0,6 V così, OL coi puntali scambiati. Un diodo in corto legge quasi zero nei due versi.</p>
+        <p style="margin-top:8px">Il ripple si misura sotto carico: in V~ efficaci sull’elettrolitico (con un true-RMS), o in Vpp con l’oscilloscopio. Se è a 50 Hz invece che a 100, una metà del ponte non lavora.</p>
       </aside>
       <details>
         <summary>Cosa c’è dentro questo laboratorio</summary>
         <p>Un risolutore nodale Newton–Raphson nel tempo, con eliminazione di Gauss, GMIN e smorzamento sulle giunzioni. Il condensatore usa Eulero all’indietro, passo 20 µs. Si simula fino a regime (cinque periodi) e si leggono i due periodi seguenti.</p>
         <p style="margin-top:8px">Secondario: 12 V efficaci a 50 Hz con 0,5 Ω di avvolgimento; fusibile 0,1 Ω, ritardato da 1 A. Diodi di Shockley: IS = 10⁻⁸ A, N = 1,8. Elettrolitico 1000 µF con ESR 0,1 Ω; secco: 47 µF e 2 Ω. Carico 150 Ω.</p>
-        <p style="margin-top:8px">Il fusibile si apre se la corrente efficace supera 2 A (il doppio della portata); allora si risimula col fusibile aperto. V⎓ è la media della differenza fra i puntali; V~ è il valore efficace della sola parte alternata. Il voltmetro da 10 MΩ qui non cambia niente che si veda: è trascurato.</p>
-        <p style="margin-top:8px">Ganci: solve(fault) restituisce i campioni; measure(red, black, fault, mode) legge in 'dc' o 'ac'; rippleFreq(fault, red, black) dà 50 o 100 Hz.</p>
+        <p style="margin-top:8px">Il fusibile si apre se la corrente efficace supera 2 A (il doppio della portata); allora si risimula col fusibile aperto. V⎓ è la media della differenza fra i puntali; V~ è il valore efficace vero (true-RMS) della sola parte alternata. Il voltmetro è nel circuito: 10 MΩ fra il rosso e il nero, e il circuito si risolve di nuovo per ogni coppia di puntali. Conta col fusibile saltato: il punto 2 resta appeso ai diodi, e i 10 MΩ lo tirano. L’oscilloscopio guarda la stessa soluzione: la sua sonda differenziale virtuale non carica altro.</p>
+        <p style="margin-top:8px">Ganci: solve(fault, red, black) restituisce i campioni (senza puntali, senza voltmetro); measure(red, black, fault, mode) legge in 'dc' o 'ac'; rippleFreq(fault, red, black) dà 50 o 100 Hz; scopeGroundOk() dice se il nero è sulla massa.</p>
       </details>
       <noscript><p>Attiva JavaScript per risolvere il circuito e usare gli strumenti. La pagina funziona anche senza connessione.</p></noscript>
     </main>
-    <nav class="page-nav" aria-label="Le altre schede">
-      <a href="bridge-rectifier.html" rel="prev"><span>Precedente</span>← Ponte raddrizzatore</a>
-      <a href="zener.html" rel="next"><span>Successiva</span>Diodo zener →</a>
+    <nav class="page-nav" aria-label="La scheda e l’indice">
+      <a href="bridge-rectifier.html" rel="prev"><span>La sua scheda</span>← Ponte raddrizzatore</a>
+      <a href="index.html"><span>Tutte le schede</span>Indice →</a>
     </nav>
   </div>
   <script>
@@ -457,7 +473,9 @@
       }
 
       // Il circuito come elenco di pezzi. 'g' è la massa (punto 5); 's' è il capo interno del secondario.
-      function parts(fault, fuseOpen) {
+      // Il voltmetro (10 MΩ) fra i due puntali è un pezzo del circuito.
+      const NODE = ['n1', 'n2', 'n3', 'n4', 'g'], RMETER = 10e6;
+      function parts(fault, fuseOpen, meter) {
         const dry = fault === 'c-dry';
         return [
           { t: 'V', a: 's', b: 'n3', name: 'src' },
@@ -470,6 +488,7 @@
           { t: 'R', a: 'n4', b: 'm', r: dry ? 2 : .1, name: 'esr' },
           { t: 'C', a: 'm', b: 'g', c: dry ? 47e-6 : 1000e-6, name: 'cap' },
           { t: 'R', a: 'n4', b: 'g', r: RLOAD, name: 'load' },
+          meter ? { t: 'R', a: NODE[meter[0] - 1], b: NODE[meter[1] - 1], r: RMETER, name: 'meter' } : null,
         ].filter(Boolean);
       }
       const UNK = ['s', 'n1', 'n2', 'n3', 'n4', 'm', 'isrc'];
@@ -515,8 +534,8 @@
         throw new Error('Il risolutore non converge.');
       }
 
-      function run(fault, fuseOpen, vcap0) {
-        const list = parts(fault, fuseOpen), cap = list.find(p => p.t === 'C');
+      function run(fault, fuseOpen, vcap0, meter) {
+        const list = parts(fault, fuseOpen, meter), cap = list.find(p => p.t === 'C');
         let x = [0, 0, 0, 0, vcap0, vcap0, 0], vc = vcap0;
         const out = [];
         for (let k = 0; k < (WARM + KEEP) * STEPS; k++) {
@@ -538,30 +557,34 @@
         return out;
       }
       const cache = new Map();
-      function solve(fault = 'ok') {
+      // La soluzione dipende anche dai puntali: il voltmetro sta fra il rosso e il nero.
+      function solve(fault = 'ok', red, black) {
         checkFault(fault);
-        if (cache.has(fault)) return cache.get(fault);
-        let samples = run(fault, false, 15);
+        const meter = red && black && red !== black ? [Math.min(red, black), Math.max(red, black)] : null;
+        if (meter) { checkProbe(meter[0]); checkProbe(meter[1]); }
+        const key = meter ? `${fault}|${meter[0]}|${meter[1]}` : fault;
+        if (cache.has(key)) return cache.get(key);
+        let samples = run(fault, false, 15, meter);
         const last = samples.slice(-STEPS);
         const fuseRms = Math.sqrt(last.reduce((s, x) => s + x.i.fuse ** 2, 0) / last.length);
         const fusePeak = Math.max(...samples.map(x => Math.abs(x.i.fuse)));
         const fuseBlown = fuseRms > FUSE_TRIP;
-        if (fuseBlown) samples = run(fault, true, 0);
+        if (fuseBlown) samples = run(fault, true, 0, meter);
         const result = { samples, fuseBlown, fuseRms, fusePeak };
-        cache.set(fault, result);
+        cache.set(key, result);
         return result;
       }
       const diff = (s, red, black) => s.v[red - 1] - s.v[black - 1];
       function measure(red, black, fault = 'ok', mode = 'dc') {
         checkProbe(red); checkProbe(black); checkFault(fault);
-        const xs = solve(fault).samples.map(s => diff(s, red, black));
+        const xs = solve(fault, red, black).samples.map(s => diff(s, red, black));
         const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
         if (mode === 'dc') return mean;
         return Math.sqrt(xs.reduce((a, b) => a + (b - mean) ** 2, 0) / xs.length);
       }
       // 50 o 100 Hz: la componente più forte fra le due (trasformata su due periodi esatti).
       function rippleFreq(fault = 'ok', red = 4, black = 5) {
-        const s = solve(fault).samples, n = s.length;
+        const s = solve(fault, red, black).samples, n = s.length;
         if (measure(red, black, fault, 'ac') < 1e-3) return 0;
         const mag = hz => {
           let re = 0, im = 0;
@@ -571,6 +594,8 @@
         return mag(50) > mag(100) ? 50 : 100;
       }
       window.solve = solve; window.model = solve; window.measure = measure; window.rippleFreq = rippleFreq;
+      const GROUND = 5; // la massa: il − della continua
+      window.scopeGroundOk = () => black === GROUND;
 
       // ---------------- interfaccia ----------------
       const $ = id => document.getElementById(id);
@@ -584,7 +609,7 @@
       const explanations = {
         ok: () => 'Il ponte raddrizza tutte e due le mezze onde: l’elettrolitico si ricarica cento volte al secondo e il ripple resta piccolo. Sul secondario 12 V~, sul fusibile niente.',
         'd-open': () => 'D1 non conduce: passa una mezza onda sola. L’elettrolitico si ricarica cinquanta volte al secondo invece di cento: il ripple raddoppia e scende a 50 Hz. La media cala poco: col solo V⎓ quasi non te ne accorgi. Guarda il ripple, in V~ o con l’oscilloscopio.',
-        'd-short': () => `D3 in corto: nella mezza onda negativa il secondario si chiude attraverso D4 e il diodo in corto. Picchi di ${compact.format(solve('d-short').fusePeak)} A: il fusibile salta. Ora l’uscita è a zero. Sul fusibile ci sono tutti i 12 V~ (la diga), ma in V⎓ leggi 0. Prima di cambiarlo, cerca perché: prova diodi sul ponte.`,
+        'd-short': () => `D3 in corto: nella mezza onda negativa il secondario si chiude attraverso D4 e il diodo in corto. Picchi di ${compact.format(solve('d-short').fusePeak)} A: il fusibile salta. Ora l’uscita è a zero. Sul fusibile ci sono quasi tutti i 12 V~ (la diga): il multimetro legge ${volts(measure(1, 2, 'd-short', 'ac'))}, perché il punto 2 resta appeso ai diodi e i 10 MΩ dello strumento lo tirano un po’. In V⎓ leggi 0. Prima di cambiarlo, cerca perché: prova diodi sul ponte.`,
         'c-dry': () => 'L’elettrolitico secco (47 µF invece di 1000, ESR 2 Ω) non regge il carico fra un picco e l’altro: il ripple diventa grande, sempre a 100 Hz, e la media scende. A vuoto sembrerebbe sano: si vede sotto carico.',
       };
       const keys = [['vsec', 1, 3, 'ac'], ['vfuse', 1, 2, 'ac'], ['vout', 4, 5, 'dc'], ['vripple', 4, 5, 'ac'], ['fripple', 4, 5, 'hz']];
@@ -637,7 +662,7 @@
         return { bottom, top: bottom + Math.ceil((top - bottom) / div / 4) * 4 * div };
       }
       function drawScopeStatic() {
-        const s = solve(fault).samples, xs = s.map(x => diff(x, red, black));
+        const s = solve(fault, red, black).samples, xs = s.map(x => diff(x, red, black));
         const { bottom, top } = niceRange(Math.min(...xs), Math.max(...xs));
         const X = t => 50 + t / .04 * 260, Y = v => 172 - (v - bottom) / (top - bottom) * 152;
         scopePoints = [];
@@ -646,7 +671,7 @@
         const fmt = v => compact.format(Math.abs(v) < 1e-9 ? 0 : v).replace('-', '−');
         $('scope-top').textContent = fmt(top); $('scope-bot').textContent = fmt(bottom); $('scope-mid').textContent = fmt((top + bottom) / 2);
         const pp = Math.max(...xs) - Math.min(...xs), f = rippleFreq(fault, red, black);
-        $('pp').textContent = volts(pp); $('pp').dataset.volts = String(pp);
+        $('pp').textContent = `${volts(pp)}pp`; $('pp').dataset.volts = String(pp);
         $('freq').textContent = hz(f); $('freq').dataset.hz = String(f);
         $('scope-description').textContent = `Rosso ${red} rispetto a nero ${black}: picco-picco ${volts(pp)}, ${f ? `${f} Hz` : 'nessuna oscillazione'}.`;
         scopeY = Y;
@@ -654,7 +679,7 @@
       let scopeY = v => 96;
 
       function renderMotion(delta = 0) {
-        const s = solve(fault).samples, n = s.length;
+        const s = solve(fault, red, black).samples, n = s.length;
         const idx = Math.floor(((simTime % .04) + .04) % .04 / .04 * n) % n, x = s[idx];
         const c = x.i;
         const branch = { sec: c.fuse, d1: c.d1, d2: c.d2, d3: c.d3, d4: c.d4, plus: c.d1 + c.d2, cap: c.cap, load: c.load, ret: c.d1 + c.d2 };
@@ -721,7 +746,9 @@
           node.classList.toggle('red', Number(node.dataset.node) === red);
           node.classList.toggle('black', Number(node.dataset.node) === black);
         });
-        const hidden = quizActive && !quizRevealed, sol = solve(fault);
+        const hidden = quizActive && !quizRevealed, sol = solve(fault, red, black);
+        $('scope-ground-warn').hidden = black === GROUND;
+        $('scope-ground-warn').textContent = black === GROUND ? '' : `Il nero non è sulla massa (punto ${GROUND}, il −). Qui va bene: la sonda virtuale è differenziale. Con una sonda normale, no: guarda il riquadro qui sotto.`;
         $('current-reading').hidden = hidden;
         const iload = sol.samples.reduce((a, s) => a + s.i.load, 0) / sol.samples.length;
         $('current-reading').textContent = `Nel carico, in media: ${amps(iload)}. Nel fusibile, efficace: ${amps(sol.fuseBlown ? 0 : sol.fuseRms)}.`;

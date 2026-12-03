@@ -441,21 +441,21 @@
           <li>Spina staccata, condensatori scarichi. Prima gli occhi: fusibile annerito, varistore spaccato, NTC crepata.</li>
           <li>Ohmmetro fra i piedini della spina, con l’interruttore acceso: qualche ohm è sano; OL vuol dire che la catena è interrotta; quasi zero, un corto.</li>
           <li>Poi pezzo per pezzo. In circuito un pezzo si legge in parallelo agli altri: se il numero non torna, stacca un piedino.</li>
-          <li>Fusibile saltato e varistore in corto o spaccato: un picco sulla rete. Si cambiano tutti e due. NTC aperta col fusibile sano: si cambia la NTC, il resto di solito è sano.</li>
+          <li>Fusibile saltato e varistore in corto o spaccato: un picco sulla rete. Si cambiano tutti e due, con ricambi equivalenti: per il varistore non basta la tensione, guarda la <a href="ntc-varistor.html#repair-title">scheda</a>. NTC aperta col fusibile sano: si cambia la NTC, il resto di solito è sano.</li>
         </ol>
       </aside>
       <details>
         <summary>Cosa c’è dentro questo laboratorio</summary>
         <p>In ohm: un risolutore nodale sui sei punti, con eliminazione di Gauss. L’ohmmetro spinge 1 mA fra i puntali e legge la tensione; ogni punto ha una perdita di 10⁻¹² S verso il nero perché il sistema non resti mai appeso. Sopra i 40 MΩ legge OL.</p>
-        <p style="margin-top:8px">Pezzi: fusibile 0,05 Ω (saltato: aperto); varistore 275 V, in ohm 10 GΩ perché la pila dell’ohmmetro sta molto sotto la sua soglia (in corto: 2,5 Ω; esploso: aperto); NTC 10 Ω a 25 °C, B = 3000 K, dissipazione 12 mW/K; primario 5 Ω; secondario 0,04 Ω; fra primario e secondario 1 TΩ. Carico 1,5 Ω.</p>
+        <p style="margin-top:8px">Pezzi: fusibile 0,05 Ω (saltato: aperto); varistore 275 VAC, in ohm 10 GΩ perché la pila dell’ohmmetro sta molto sotto la sua soglia (in corto: 2,5 Ω; esploso: aperto); NTC 10 Ω a 25 °C, B = 3000 K, dissipazione 12 mW/K; primario 5 Ω; secondario 0,04 Ω; fra primario e secondario 1 TΩ. Carico 1,5 Ω.</p>
         <p style="margin-top:8px">A spina attaccata: trasformatore ideale 230 → 13 V a vuoto, con le resistenze del primario riportate al secondario (divise per il rapporto al quadrato); la temperatura della NTC si cerca per bisezione dove il calore che riceve (I² · R) è uguale a quello che cede all’aria. Il primario non si misura.</p>
         <p style="margin-top:8px">Ganci: solve(fault) dà lo stato a spina attaccata; ohms(a, b, fault) la resistenza; measure(red, black, fault, mode) con mode 'ohm' o 'ac' (NaN dove non si misura); look(fault) l’aspetto dei pezzi.</p>
       </details>
       <noscript><p>Attiva JavaScript per risolvere il circuito e usare gli strumenti. La pagina funziona anche senza connessione.</p></noscript>
     </main>
-    <nav class="page-nav" aria-label="Le altre schede">
-      <a href="ntc-varistor.html" rel="prev"><span>Precedente</span>← NTC e varistore</a>
-      <a href="power-supply-lab.html" rel="next"><span>Successiva</span>Alimentatore completo →</a>
+    <nav class="page-nav" aria-label="La scheda e l’indice">
+      <a href="ntc-varistor.html" rel="prev"><span>La sua scheda</span>← NTC e varistore</a>
+      <a href="index.html"><span>Tutte le schede</span>Indice →</a>
     </nav>
   </div>
   <script>

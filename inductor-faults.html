@@ -223,6 +223,10 @@
     #danger { margin-top: 12px; padding: 12px; background: var(--current-soft); border-left: 4px solid var(--probe-red); }
     .proof { width: 100%; margin-top: 8px; text-align: left; background: var(--current-soft); }
     .scope .control { margin-top: 12px; }
+    .scope-real { margin: 14px 0 0; padding: 14px 16px; border: 2px solid var(--probe-black); border-radius: var(--radius); background: var(--surface); }
+    .scope-real h3 { margin: 0 0 6px; font-size: 16px; }
+    .scope-real ul { margin: 0; padding-left: 20px; font-size: 15px; }
+    .scope-real li + li { margin-top: 4px; }
     #sample-reading { min-height: 3em; }
   </style>
 </head>
@@ -315,7 +319,7 @@
 
       <section class="scope" aria-labelledby="scope-title">
         <h2 id="scope-title">Il colpo non lo vede il multimetro</h2>
-        <p class="small">Il multimetro sopra legge a regime. Questo oscilloscopio osserva il punto 2 rispetto alla massa: il colpo dura un attimo.</p>
+        <p class="small">Il multimetro sopra legge a regime. Questo oscilloscopio osserva il punto 2 rispetto alla massa: il colpo dura un attimo. Ha la sua sonda, separata dai puntali del multimetro: il coccodrillo nero è fisso sulla massa (punto 3), come si fa davvero.</p>
         <svg viewBox="0 0 320 190" role="img" aria-labelledby="scope-svg-title scope-description">
           <title id="scope-svg-title">Oscilloscopio: tensione al collettore nel tempo</title>
           <desc id="scope-description">Acquisisci un’apertura per vedere la traccia calcolata dal risolutore.</desc>
@@ -336,6 +340,16 @@
           <p class="small" id="sample-reading">La scala si adatta al picco. Nessun valore è prefissato.</p>
         </div>
         <p class="small">Al rallentatore: 1 ms reale = 0,5 s sullo schermo. L’apertura segue la corrente presente; la prova completa parte sempre da regime.</p>
+        <p class="small" id="scope-ground-warn" hidden>Il nero dell’oscilloscopio non è sulla massa (punto 3). Con una sonda normale non si fa: guarda il riquadro qui sotto.</p>
+        <aside class="scope-real" aria-labelledby="scope-real-title">
+          <h3 id="scope-real-title">Con un oscilloscopio vero</h3>
+          <ul>
+            <li>Il coccodrillo della sonda è collegato alla terra della presa, attraverso lo strumento.</li>
+            <li>Va solo su un punto di massa. Se usi due canali, i due coccodrilli vanno sullo stesso punto.</li>
+            <li>Per guardare fra due punti qualsiasi servono due canali e la funzione A−B, oppure una sonda differenziale.</li>
+            <li>Un coccodrillo su un punto che non è massa può fare un corto verso terra: scintille, piste bruciate, strumento rotto.</li>
+          </ul>
+        </aside>
       </section>
       <p class="small" id="current-reading" aria-live="polite"></p>
       <p id="danger" role="status" hidden></p>
@@ -387,14 +401,14 @@
         <summary>Cosa c’è dentro questo laboratorio</summary>
         <p>Ogni lettura viene dal risolutore nodale Newton–Raphson con smorzamento e GMIN. La bobina ha 100 mH e 100 Ω. A regime l’induttanza è un filo; nel tempo si usa Eulero all’indietro, con una conduttanza dt/L in parallelo alla corrente del passo prima.</p>
         <p style="margin-top:8px">Il diodo segue Shockley: IS = 3 × 10⁻⁹ A, N = 1,8, VT = 0,025852 V. La sua caduta dipende dalla corrente: il picco sano è circa 12,8 V, vicino ai 12 V + 0,7 V usati come regola pratica.</p>
-        <p style="margin-top:8px">Interruttore chiuso ideale; aperto isola (1 GΩ), ma finché la bobina spinge più di 1 mA l’aria fra i contatti fa da arco, circa 10 kΩ: è lì che nasce il colpo. Solo i 0,5 Ω dei fili e dell’alimentatore limitano il corto del diodo girato. Il modello non simula calore, fusibile, scariche o ulteriori rotture. All’istante di apertura si conserva la corrente della bobina; poi i passi sono più piccoli vicino al colpo. L’oscilloscopio è ideale.</p>
+        <p style="margin-top:8px">Interruttore chiuso ideale; aperto isola (1 GΩ), ma quando la bobina spinge oltre 15 V fra i contatti l’aria fa da arco (10 kΩ oltre quei 15 V): è lì che nasce il colpo. La pila da sola, 12 V, non tiene acceso l’arco; il diodo sano tiene i contatti sotto i 13 V, quindi l’arco non nasce e la corrente si spegne nel diodo, in circa 3 ms. Solo i 0,5 Ω dei fili e dell’alimentatore limitano il corto del diodo girato. Il modello non simula calore, fusibile, scariche o ulteriori rotture. All’istante di apertura si conserva la corrente della bobina; poi i passi sono più piccoli vicino al colpo. L’oscilloscopio è ideale, col coccodrillo fisso sulla massa (punto 3).</p>
         <p style="margin-top:8px">Ganci: solve(fault, switchOn, red, black, step) restituisce tensioni e correnti. Senza step risolve a regime; con {dt, current} esegue un passo in secondi e ampere. dt = 0 conserva la corrente all’istante del cambio. model è lo stesso modello puro. measure legge a regime; peakOnOpen apre da regime con il voltmetro su 2 → 3.</p>
       </details>
       <noscript><p>Attiva JavaScript per risolvere il circuito e usare gli strumenti. La pagina funziona anche senza connessione.</p></noscript>
     </main>
-    <nav class="page-nav" aria-label="Le altre schede">
-      <a href="inductor.html" rel="prev"><span>Precedente</span>← Bobina</a>
-      <a href="diode.html" rel="next"><span>Successiva</span>Diodo →</a>
+    <nav class="page-nav" aria-label="La scheda e l’indice">
+      <a href="inductor.html" rel="prev"><span>La sua scheda</span>← Bobina</a>
+      <a href="index.html"><span>Tutte le schede</span>Indice →</a>
     </nav>
   </div>
   <script>
@@ -441,7 +455,10 @@
         const nodeIndex = Object.fromEntries(unknowns.map((name, i) => [name, i]));
         const anode = fault === 'diode-reversed' ? 'vcc' : 'c';
         const cathode = fault === 'diode-reversed' ? 'c' : 'vcc';
-        const ropen = step !== null && Math.abs(step.current) > 1e-3 ? 1e4 : 1e9;
+        // Contatto aperto: isola (1 GΩ). Durante un transitorio, se fra i contatti ci sono più di 15 V
+        // l'aria fa da arco: 10 kΩ oltre quei 15 V. La pila da sola (12 V) non lo tiene acceso, e nemmeno
+        // la bobina col diodo sano (circa 12,8 V): l'arco nasce solo senza una via di ritorno.
+        const ROPEN = 1e9, RARC = 1e4, VARC = 15, arcing = step !== null && !switchOn;
         function evaluate(x) {
           const v = {supply: 12, gnd: 0, c: 0, ...Object.fromEntries(unknowns.map((name, i) => [name, x[i]]))};
           const f = x.map(value => GMIN * value);
@@ -459,9 +476,12 @@
           }
           function resistor(a, b, ohms) { branch(a, b, (v[a] - v[b]) / ohms, 1 / ohms); }
           resistor('supply', 'vcc', .5);
-          // Contatto aperto: isola (1 GΩ). Solo finché la bobina spinge ancora corrente (oltre 1 mA)
-          // l'aria fra i contatti fa da arco, circa 10 kΩ: è lì che nasce il colpo di tensione.
-          if (!switchOn) resistor('c', 'gnd', ropen);
+          let iarc = 0;
+          if (!switchOn) {
+            resistor('c', 'gnd', ROPEN);
+            // L'arco: è lì che nasce il colpo di tensione.
+            if (arcing && v.c > VARC) { iarc = (v.c - VARC) / RARC; branch('c', 'gnd', iarc, 1 / RARC); }
+          }
           if (red !== null && black !== null && red !== black) resistor(nodeNames[red - 1], nodeNames[black - 1], METER);
           let icoil = 0;
           if (fault !== 'coil-open') {
@@ -493,7 +513,7 @@
           const isupply = (12 - v.vcc) / .5;
           const imeter = red === null || black === null ? 0 : (v[nodeNames[red - 1]] - v[nodeNames[black - 1]]) / METER;
           const iswitch = switchOn ? icoil + (anode === 'vcc' ? idiode : -idiode)
-            + (black === 2 ? imeter : 0) - (red === 2 ? imeter : 0) : v.c / ropen;
+            + (black === 2 ? imeter : 0) - (red === 2 ? imeter : 0) : v.c / ROPEN + iarc;
           return {v, f, j, icoil, idiode, isupply, iswitch, imeter};
         }
         let x = unknowns.map(name => step?.v?.[name] ?? 0);
@@ -538,6 +558,12 @@
       }
       function opening(fault) { return simulate(fault, false, solve(fault, true, 2, 3)); }
       window.peakOnOpen = (fault = 'ok') => opening(fault).peak;
+      // Corrente nella bobina t secondi dopo l'apertura da regime (voltmetro su 2 → 3).
+      window.currentAfterOpen = (fault = 'ok', t = 0) => opening(fault).samples.find(sample => sample.time >= t - 1e-9)?.icoil ?? 0;
+      // L'oscilloscopio ha la sua sonda: il coccodrillo nero è fisso sulla massa (punto 3),
+      // non segue i puntali del multimetro. L'avviso esiste ma resta nascosto.
+      window.scopeBlack = 3;
+      document.getElementById('scope-ground-warn').hidden = window.scopeBlack === 3;
 
       const $ = id => document.getElementById(id);
       const voltFormat = new Intl.NumberFormat('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2});

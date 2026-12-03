@@ -351,7 +351,7 @@
       <section class="result" aria-label="Tensione continua in uscita" aria-live="polite" aria-atomic="true">
         <h2 class="section-label">Il numero che conta · la continua in uscita</h2>
         <output id="big" for="v c i" data-volts="0" data-peak="0" data-ripple="0" data-freq="100">0 V</output>
-        <p id="numbers">Picco 15,6 V · ripple 0,89 V a 100 Hz</p>
+        <p id="numbers">Picco 15,6 V · ripple 0,89 Vpp a 100 Hz</p>
         <p id="calculation">12 V × 1,41 = 17,0 V; meno due diodi (1,4 V) = 15,6 V di picco.</p>
         <p id="rule"></p>
         <p style="margin-top:8px">È la media: quella che legge il multimetro in V⎓. A vuoto, col condensatore, la continua sale fino al picco: <strong>12 V efficaci danno circa 16 V</strong>.</p>
@@ -395,12 +395,13 @@
       <a class="lab-link" href="bridge-rectifier-faults.html"><span>Guasti col ponte<small>Diodo aperto, diodo in corto, elettrolitico secco: misura e trova.</small></span><span aria-hidden="true">→</span></a>
       <aside class="repair" aria-labelledby="repair-title">
         <h2 id="repair-title">Per ripararlo</h2>
-        <p>Il ripple si guarda con l’oscilloscopio, o col multimetro in V~ sul condensatore. <strong>Sempre sotto carico</strong>: a vuoto un elettrolitico secco sembra sano.<br>Il ponte si prova a circuito spento, con la prova diodi e un piedino staccato: 0,5–0,6 V in un verso, OL nell’altro, quattro volte. Un diodo in corto fa saltare il fusibile; e quello nuovo salta di nuovo.</p>
+        <p>Il ripple si guarda con l’oscilloscopio, che dà i Vpp (picco-picco, come qui sopra), o col multimetro in V~ sul condensatore, che dà i V~ efficaci: per questa forma a dente di sega circa Vpp ÷ 3,5, e solo con un multimetro true-RMS. <strong>Sempre sotto carico</strong>: a vuoto un elettrolitico secco sembra sano.</p>
+        <p style="margin-top:8px">Il ponte si prova a circuito spento, condensatori scarichi, e meglio tolto dal circuito: attaccato, il secondario (pochi ohm fra i due ~) e il carico fanno strade parallele e ingannano la prova. Se non puoi toglierlo, stacca almeno i fili dei due ~ e del +. Poi prova diodi sulle quattro coppie, rosso sull’anodo e nero sul catodo: <strong>− → ~</strong>, <strong>− → l’altro ~</strong>, <strong>~ → +</strong>, <strong>l’altro ~ → +</strong>. Sano: 0,5–0,6 V così, OL coi puntali scambiati. Un diodo in corto legge quasi zero nei due versi: fa saltare il fusibile, e quello nuovo salta di nuovo.</p>
       </aside>
     </main>
     <nav class="page-nav" aria-label="Le altre schede">
-      <a href="transformer.html" rel="prev"><span>Precedente</span>← Trasformatore</a>
-      <a href="zener.html" rel="next"><span>Successiva</span>Diodo zener →</a>
+      <a href="transformer.html" rel="prev"><span>Scheda precedente</span>← Trasformatore</a>
+      <a href="zener.html" rel="next"><span>Scheda successiva</span>Diodo zener →</a>
     </nav>
   </div>
 
@@ -506,7 +507,7 @@
         const yt = ys(info.max), yb = ys(info.min);
         $('ripple-bracket').setAttribute('d', show ? `M344 ${yt} H350 V${yb} H344` : '');
         $('ripple-text').setAttribute('y', Math.min(yb + 16, 192));
-        $('ripple-text').textContent = show ? `ripple ${V(info.ripple)}` : '';
+        $('ripple-text').textContent = show ? `ripple ${V(info.ripple)}pp` : '';
         $('peak-text').style.display = (show && Math.abs(yt - yb) < 18) || info.peak <= 0 ? 'none' : '';
       }
 
@@ -525,13 +526,13 @@
         big.textContent = V(info.mean, 1);
         big.dataset.volts = String(info.mean); big.dataset.peak = String(info.peak);
         big.dataset.ripple = String(info.ripple); big.dataset.freq = String(info.freq);
-        $('numbers').textContent = `Picco ${V(info.peak, 1)} · ripple ${V(info.ripple)} a ${info.freq} Hz`;
+        $('numbers').textContent = `Picco ${V(info.peak, 1)} · ripple ${V(info.ripple)}pp a ${info.freq} Hz`;
         $('calculation').textContent = `${veff} V × 1,41 = ${V(veff * Math.SQRT2, 1)}; meno due diodi (1,4 V) = ${V(info.peak, 1)} di picco.`;
         $('rule').textContent = farads === 0
           ? 'Senza condensatore l’uscita torna a zero cento volte al secondo: è continua solo di nome.'
           : amps === 0
             ? 'A vuoto il condensatore resta pieno al picco: niente ripple.'
-            : `Regola del banco: ripple ≈ I ÷ (2 × 50 Hz × C) = ${V(amps / (2 * F * farads))}, un po’ per eccesso.`;
+            : `Regola del banco: ripple ≈ I ÷ (2 × 50 Hz × C) = ${V(amps / (2 * F * farads))}pp, un po’ per eccesso.`;
         drawScopeStatic();
         render();
       }

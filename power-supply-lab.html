@@ -228,14 +228,14 @@
     :root { --screen: #0f1a1d; --screen-grid: rgba(150, 205, 200, .13); --trace: #ffa65f; --glow: rgba(255, 166, 95, .55); }
     .probe-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .faded { opacity: .38; }
-    .circuit .tag { fill: var(--muted); font-size: 11px; }
+    .circuit .tag { fill: var(--muted); font-size: 12.5px; }
     .circuit .terminal { fill: var(--ink); font-size: 16px; font-weight: 700; }
     .diode .body { fill: var(--surface); stroke: var(--wire); stroke-width: 2.2; stroke-linejoin: round; }
     .diode .bar { stroke: var(--wire); stroke-width: 2.6; stroke-linecap: round; }
     .diode .halo { fill: var(--current); opacity: 0; }
     .diode.on .body { fill: var(--current-soft); stroke: var(--current); }
     .diode.on .bar { stroke: var(--current); }
-    .diode-name { fill: var(--muted); font-size: 10.5px; font-weight: 700; }
+    .diode-name { fill: var(--muted); font-size: 12.5px; font-weight: 700; }
     .cap-plate { stroke: var(--wire); stroke-width: 3; stroke-linecap: round; }
     .fuse-body { fill: var(--surface); stroke: var(--wire); stroke-width: 2.2; }
     .mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
@@ -257,7 +257,7 @@
     }
     .circuit .mains { stroke-dasharray: none; }
     .circuit .tag.strong { font-weight: 700; }
-    .circuit .tiny { fill: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .04em; }
+    .circuit .tiny { fill: var(--muted); font-size: 12px; font-weight: 700; }
     .socket { fill: var(--surface); stroke: var(--wire); stroke-width: 2; }
     .can { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 3; }
     .can.swollen { stroke: var(--hot); stroke-dasharray: none; stroke-width: 1.8; }
@@ -272,7 +272,7 @@
     #thermo-fill, #thermo-bulb { fill: var(--accent); }
     #thermo-fill.hot, #thermo-bulb.hot { fill: var(--hot); }
     .thermo-limit { stroke: var(--hot); stroke-width: 1.6; }
-    #thermo-text { fill: var(--ink); font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    #thermo-text { fill: var(--ink); font-size: 13px; font-weight: 750; font-variant-numeric: tabular-nums; }
     .led-body { fill: var(--surface); stroke: var(--wire); stroke-width: 2; stroke-linejoin: round; }
     #led-glow { fill: var(--led-glow); opacity: 0; }
     #led-body.lit { fill: var(--led); stroke: var(--led); }
@@ -286,6 +286,21 @@
     #scope-state { margin-top: 8px; }
     .scope-readout.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .scope-readout.three output { font-size: 19px; }
+    /* Punti di misura: il cerchio visibile resta di 32, l'area da toccare è di 44 o più. */
+    .node circle.hit { fill: transparent; stroke: none; }
+    /* Un alone del colore del foglio: le scritte restano leggibili anche dove passa un filo. */
+    .circuit .tag, .circuit .value, .circuit .tiny, .circuit .diode-name, .circuit .terminal, #thermo-text { paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; }
+    #scope-healthy { fill: none; stroke: #a9c4c6; stroke-width: 1.4; stroke-dasharray: 4 4; opacity: .7; }
+    .scope-legend { margin-top: 6px; }
+    .scope-warn { margin-top: 10px; padding: 10px 12px; border-left: 4px solid var(--probe-red); background: var(--current-soft); font-size: 14px; }
+    .scope-real { margin: 14px 0 0; padding: 14px 16px; border: 2px solid var(--probe-black); border-radius: var(--radius); background: var(--surface); }
+    .scope-real h3 { margin: 0 0 6px; font-size: 16px; }
+    .scope-real ul { margin: 0; padding-left: 20px; font-size: 15px; }
+    .scope-real li + li { margin-top: 4px; }
+    .bench-test { margin: 0 0 20px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .bench-test h2 { margin-bottom: 4px; }
+    #cap-test { width: 100%; margin-top: 10px; }
+    #cap-test-result { margin-top: 8px; font-size: 15px; }
     .heat-line { margin: 0 0 6px; font-size: 14px; }
     .heat-line strong { color: var(--current); font-variant-numeric: tabular-nums; }
     td.range { font-size: 12.5px; }
@@ -315,7 +330,7 @@
           <h2 class="section-label">Segui il circuito · 230 V → 12 V~ → 5 V</h2>
           <svg id="circuit" class="circuit" viewBox="0 0 320 372" role="group" aria-labelledby="circuit-title circuit-description">
             <title id="circuit-title">Alimentatore lineare da 5 volt</title>
-            <desc id="circuit-description">La presa e il primario del trasformatore, col fusibile, sono collegati alla rete e non si misurano. Il secondario da 12 volt ha i capi nei punti 1 e 2 ed entra nel ponte di quattro diodi. Il più del ponte, punto 3, va all’elettrolitico da 1000 microfarad e all’ingresso del regolatore 7805. L’uscita del 7805, punto 4, alimenta il condensatore d’uscita, un LED spia con la sua resistenza e il carico da 25 ohm. La massa è il punto 5. I cerchi sono punti di misura.</desc>
+            <desc id="circuit-description">La presa e il primario del trasformatore, col fusibile, sono collegati alla rete e non si misurano. Il secondario da 12 volt ha i capi nei punti 1 e 2 ed entra nel ponte di quattro diodi. Il più del ponte, punto 3, va all’elettrolitico da 1000 microfarad e all’ingresso del regolatore 7805. L’uscita del 7805, punto 4, alimenta il condensatore d’uscita, un LED spia con la sua resistenza e il carico da 25 ohm. La massa è il punto 5, il negativo della continua. I cerchi sono punti di misura.</desc>
             <!-- rete: disegnata, non si misura -->
             <g class="faded">
               <text class="tag strong" x="6" y="20">rete 230 V</text>
@@ -330,7 +345,7 @@
             <path class="wire" d="M74 68 V160 M78 68 V160" style="stroke-width:2"/>
             <text class="tag" x="96" y="50" text-anchor="middle">230/12 V</text>
             <path class="wire" d="M88 74 a8 10 0 0 0 0 20 a8 10 0 0 0 0 20 a8 10 0 0 0 0 20 a8 10 0 0 0 0 20"/>
-            <text class="tag" x="97" y="128">secondario</text><text class="value" x="97" y="145">12 V~</text>
+            <text class="tag" x="91" y="135">secondario</text><text class="value" x="93" y="153">12 V~</text>
             <!-- fili del secondario e del ponte -->
             <path class="wire" d="M88 74 H118 V112 H150 M230 112 H250 V172 H88 V154 M150 112 L190 72 L230 112 L190 152 Z M190 72 V40 H300 V212 H244 M190 152 V166 a6 6 0 0 1 0 12 V186 H6 V340 H276"/>
             <g id="d1" class="diode" transform="translate(170 92) rotate(-45)"><circle class="halo" r="14"/><path class="body" d="M-7 -8 L7 0 L-7 8 Z"/><path class="bar" d="M7 -8 V8"/></g>
@@ -352,11 +367,11 @@
             <!-- 7805 col dissipatore e il termometro -->
             <path id="fins-cold" class="fins" d="M202 196 H238 M206 196 V182 M214 196 V182 M222 196 V182 M230 196 V182 M238 196 V182"/>
             <path id="fins-hot" d="M206 196 V182 M214 196 V182 M222 196 V182 M230 196 V182 M238 196 V182"/>
-            <rect class="reg-body" x="196" y="197" width="48" height="36" rx="4"/>
-            <rect id="reg-heat" x="196" y="197" width="48" height="36" rx="4"/>
+            <rect class="reg-body" x="189" y="197" width="62" height="36" rx="4"/>
+            <rect id="reg-heat" x="189" y="197" width="62" height="36" rx="4"/>
             <text class="reg-name" x="220" y="215" text-anchor="middle">7805</text>
-            <text class="tiny" x="200" y="228">OUT</text><text class="tiny" x="240" y="228" text-anchor="end">IN</text>
-            <path class="wire" d="M220 233 V340 M196 212 H34"/>
+            <text class="tiny" x="192" y="228">OUT</text><text class="tiny" x="248" y="228" text-anchor="end">IN</text>
+            <path class="wire" d="M220 233 V340 M189 212 H34"/>
             <g id="thermo" aria-hidden="true">
               <text id="thermo-text" x="246" y="248" text-anchor="middle">25 °C</text>
               <rect class="thermo-glass" x="241" y="252" width="10" height="48" rx="5"/>
@@ -391,9 +406,9 @@
             <path id="p-d3" d="M190 152 L230 112" fill="none"/><path id="p-d4" d="M190 152 L150 112" fill="none"/>
             <path id="p-plus" d="M190 72 V40 H300 V212 H276" fill="none"/>
             <path id="p-cap" d="M276 212 V340" fill="none"/>
-            <path id="p-in" d="M276 212 H244" fill="none"/>
+            <path id="p-in" d="M276 212 H251" fill="none"/>
             <path id="p-gnd" d="M220 233 V340" fill="none"/>
-            <path id="p-out" d="M196 212 H120" fill="none"/>
+            <path id="p-out" d="M189 212 H120" fill="none"/>
             <path id="p-out2" d="M120 212 H74" fill="none"/>
             <path id="p-out3" d="M74 212 H34" fill="none"/>
             <path id="p-cout" d="M120 212 V340" fill="none"/>
@@ -405,18 +420,20 @@
             <path id="p-g4" d="M74 340 H34" fill="none"/>
             <path id="p-ret" d="M34 340 H6 V186 H190 V178 a6 6 0 0 0 0 -12 V152" fill="none"/>
             <g id="arrows" aria-hidden="true"></g>
-            <g class="node" data-node="1" role="button" tabindex="0" aria-label="Punto 1: un capo del secondario"><circle cx="118" cy="92" r="16"/><text x="118" y="92">1</text></g>
-            <g class="node" data-node="2" role="button" tabindex="0" aria-label="Punto 2: l’altro capo del secondario"><circle cx="250" cy="142" r="16"/><text x="250" y="142">2</text></g>
-            <g class="node" data-node="3" role="button" tabindex="0" aria-label="Punto 3: più del ponte, elettrolitico e ingresso del 7805"><circle cx="300" cy="118" r="16"/><text x="300" y="118">3</text></g>
-            <g class="node" data-node="4" role="button" tabindex="0" aria-label="Punto 4: uscita del 7805, i 5 volt"><circle cx="156" cy="212" r="16"/><text x="156" y="212">4</text></g>
-            <g class="node" data-node="5" role="button" tabindex="0" aria-label="Punto 5: massa"><circle cx="156" cy="340" r="16"/><text x="156" y="340">5</text></g>
+            <g class="node" data-node="1" role="button" tabindex="0" aria-label="Punto 1: un capo del secondario"><circle cx="118" cy="92" r="16"/><circle class="hit" cx="118" cy="92" r="23"/><text x="118" y="92">1</text></g>
+            <g class="node" data-node="2" role="button" tabindex="0" aria-label="Punto 2: l’altro capo del secondario"><circle cx="250" cy="142" r="16"/><circle class="hit" cx="250" cy="142" r="23"/><text x="250" y="142">2</text></g>
+            <g class="node" data-node="3" role="button" tabindex="0" aria-label="Punto 3: più del ponte, elettrolitico e ingresso del 7805"><circle cx="300" cy="118" r="16"/><circle class="hit" cx="300" cy="118" r="23"/><text x="300" y="118">3</text></g>
+            <g class="node" data-node="4" role="button" tabindex="0" aria-label="Punto 4: uscita del 7805, i 5 volt"><circle cx="156" cy="212" r="16"/><circle class="hit" cx="156" cy="212" r="23"/><text x="156" y="212">4</text></g>
+            <g class="node" data-node="5" role="button" tabindex="0" aria-label="Punto 5: massa"><circle cx="156" cy="340" r="16"/><circle class="hit" cx="156" cy="340" r="23"/><text x="156" y="340">5</text></g>
           </svg>
           <div class="controls">
             <div class="control" id="fault-control">
               <label for="fault">Il pezzo da rompere</label>
               <select id="fault">
                 <option value="ok">Tutto sano</option>
-                <option value="esr">Elettrolitico vecchio: ESR alta</option>
+                <option value="c-low">Elettrolitico seccato: capacità scesa a 100 µF</option>
+                <option value="esr">Elettrolitico con la ESR alta: 5 Ω</option>
+                <option value="c-worn">Elettrolitico finito: 100 µF e ESR 5 Ω</option>
                 <option value="d-open">Un diodo del ponte aperto (D1)</option>
                 <option value="heavy">Il 7805 scalda: carico troppo pesante</option>
                 <option value="short">Carico in corto</option>
@@ -439,7 +456,7 @@
             <button type="button" id="mode-dc" aria-pressed="true">V⎓ continua</button>
             <button type="button" id="mode-ac" aria-pressed="false">V~ alternata</button>
           </div>
-          <p class="small" id="mode-help" style="margin-top:8px">V⎓ legge la media. V~ legge solo la parte che va su e giù (valore efficace).</p>
+          <p class="small" id="mode-help" style="margin-top:8px">V⎓ legge la media. V~ legge solo la parte che va su e giù, come valore efficace: questo multimetro virtuale è <b>true-RMS</b>. Un tester a risposta media, sul ripple che non è una sinusoide, leggerebbe un numero diverso.</p>
           <div class="ports"><span class="red-label"><i class="jack" id="red-jack"></i>V · rosso</span><span class="small">10 MΩ</span><span class="black-label">COM · nero<i class="jack" id="black-jack"></i></span></div>
         </section>
         <svg id="leads" viewBox="0 0 320 1000" aria-hidden="true">
@@ -451,7 +468,7 @@
 
       <section class="scope" aria-labelledby="scope-title">
         <h2 id="scope-title">L’oscilloscopio sugli stessi punti</h2>
-        <p class="small">Il rosso rispetto al nero, come i puntali. Due periodi della rete, 40 ms; la scala si adatta da sola. Sull’ingresso del 7805 (3 → 5) la riga gialla segna i 7 V: sotto, il 7805 non tiene.</p>
+        <p class="small">Questo oscilloscopio virtuale ha una <b>sonda differenziale</b> (isolata): per questo guarda il rosso rispetto al nero su due punti qualsiasi, come il multimetro. La massa del circuito è il punto 5, il negativo della continua. Due periodi della rete, 40 ms; la scala si adatta da sola. Sull’ingresso del 7805 (3 → 5) la riga gialla segna i 7 V: sotto, il 7805 non tiene. Con un guasto, la traccia tratteggiata è quella del circuito sano.</p>
         <svg viewBox="0 0 320 200" role="img" aria-labelledby="scope-svg-title scope-description">
           <title id="scope-svg-title">Oscilloscopio: tensione fra i puntali nel tempo</title>
           <desc id="scope-description">Traccia calcolata dal risolutore.</desc>
@@ -462,25 +479,44 @@
           <text id="scope-bot" x="45" y="176" text-anchor="end">−20</text>
           <path id="scope-ref" d="M50 96 H310" hidden/>
           <text id="scope-ref-text" x="306" y="90" text-anchor="end" hidden>7 V</text>
+          <path id="scope-healthy" hidden/>
           <path id="scope-ghost"/>
           <path id="scope-trace" fill="none"/>
           <circle id="scope-pen" r="3.4" cx="50" cy="96"/>
           <text x="50" y="190">0</text><text x="180" y="190" text-anchor="middle">20 ms</text><text x="310" y="190" text-anchor="end">40 ms</text>
         </svg>
-        <div class="scope-readout three">
+        <div class="scope-readout">
           <div><small>Picco-picco</small><output id="pp" data-volts="0">—</output></div>
-          <div><small>Minimo</small><output id="vmin" data-volts="0">—</output></div>
+          <div><small>Minimo (la valle)</small><output id="vmin" data-volts="0">—</output></div>
           <div><small>Frequenza</small><output id="freq" data-hz="0">—</output></div>
+          <div><small>Rampa di scarica</small><output id="ramp" data-vms="0">—</output></div>
         </div>
         <p class="small" id="scope-state" aria-live="polite">Al rallentatore: 40 ms veri durano 4,8 s.</p>
+        <p class="scope-warn" id="scope-ground-warn" hidden>Il nero non è sulla massa (punto 5). Qui va bene: la sonda virtuale è differenziale. Con una sonda normale, no: guarda il riquadro qui sotto.</p>
+        <aside class="scope-real" aria-labelledby="scope-real-title">
+          <h3 id="scope-real-title">Con un oscilloscopio vero</h3>
+          <ul>
+            <li>Il coccodrillo della sonda è collegato alla terra della presa, attraverso lo strumento.</li>
+            <li>Va solo su un punto di massa. Se usi due canali, i due coccodrilli vanno sullo stesso punto.</li>
+            <li>Per guardare fra due punti qualsiasi servono due canali e la funzione A−B, oppure una sonda differenziale.</li>
+            <li>Un coccodrillo su un punto che non è massa può fare un corto verso terra: scintille, piste bruciate, strumento rotto.</li>
+          </ul>
+        </aside>
       </section>
       <p class="heat-line" id="heat-line" aria-live="polite"></p>
       <p class="small" id="current-reading"></p>
       <p id="danger" role="status" hidden></p>
 
+      <section class="bench-test" aria-labelledby="cap-test-title">
+        <h2 id="cap-test-title">L’elettrolitico fuori dal circuito</h2>
+        <p class="small">A spina staccata e condensatore scarico, si dissalda e si prova col capacimetro e con l’ESR-metro (o con un tester per componenti). Acceso, nel circuito, la capacità piccola copre la ESR: qui invece si leggono separate.</p>
+        <button type="button" id="cap-test">Prova l’elettrolitico</button>
+        <p id="cap-test-result" aria-live="polite" hidden></p>
+      </section>
+
       <section class="quiz-section" aria-labelledby="quiz-title">
         <h2 id="quiz-title">Indovina il guasto</h2>
-        <p class="small">Un pezzo misterioso, oppure tutto sano. Misura dal secondario in giù, in V⎓ e in V~, guarda l’oscilloscopio e il termometro del 7805.</p>
+        <p class="small">Un pezzo misterioso, oppure tutto sano. Misura dal secondario in giù, in V⎓ e in V~, guarda l’oscilloscopio e il termometro del 7805. Se sospetti l’elettrolitico, provalo fuori dal circuito: anche quella prova entra nel registro.</p>
         <button type="button" id="quiz" class="primary">Indovina il guasto</button>
         <div id="quiz-panel" hidden>
           <p id="quiz-count" aria-live="polite">0 misure</p>
@@ -500,23 +536,24 @@
         <table>
           <thead><tr><th scope="col">Dove misuri</th><th scope="col">Ora</th><th scope="col">Da sano</th></tr></thead>
           <tbody>
-            <tr data-key="vsec" data-volts="0"><th scope="row">Secondario<span>1 → 2 · V~</span></th><td></td><td></td></tr>
+            <tr data-key="vsec" data-volts="0"><th scope="row">Secondario<span>1 → 2 · V~ efficaci</span></th><td></td><td></td></tr>
             <tr data-key="vin" data-volts="0"><th scope="row">Ingresso del 7805<span>3 → 5 · V⎓</span></th><td></td><td></td></tr>
-            <tr data-key="rin" data-volts="0"><th scope="row">Ripple all’ingresso<span>3 → 5 · V~</span></th><td></td><td></td></tr>
+            <tr data-key="rin" data-volts="0"><th scope="row">Ripple all’ingresso<span>3 → 5 · V~ efficaci</span></th><td></td><td></td></tr>
             <tr data-key="vmin" data-volts="0"><th scope="row">Valle all’ingresso<span>3 → 5 · oscilloscopio</span></th><td></td><td></td></tr>
+            <tr data-key="ramp" data-volts="0"><th scope="row">Rampa di scarica<span>3 → 5 · oscilloscopio, V/ms</span></th><td></td><td></td></tr>
             <tr data-key="fin" data-volts="0"><th scope="row">Frequenza del ripple<span>3 → 5 · oscilloscopio</span></th><td></td><td></td></tr>
             <tr data-key="vout" data-volts="0"><th scope="row">Uscita<span>4 → 5 · V⎓</span></th><td></td><td></td></tr>
-            <tr data-key="ppout" data-volts="0"><th scope="row">Uscita, picco-picco<span>4 → 5 · oscilloscopio</span></th><td></td><td></td></tr>
+            <tr data-key="ppout" data-volts="0"><th scope="row">Uscita, picco-picco<span>4 → 5 · oscilloscopio, Vpp</span></th><td></td><td></td></tr>
             <tr data-key="temp" data-volts="0"><th scope="row">Temperatura del 7805<span>stimata, a regime</span></th><td></td><td></td></tr>
           </tbody>
         </table>
-        <p class="legend">Fondo arancio: cambia di almeno 0,05 V. Barra sul bordo: scarto di almeno 0,30 V, frequenza diversa o 7805 oltre i 150 °C: un indizio forte. Due numeri con i puntini: la lettura salta fra i due.</p>
+        <p class="legend">Fondo arancio: cambia di almeno 0,05 V. Barra sul bordo: scarto di almeno 0,30 V (o 0,30 V/ms sulla rampa), frequenza diversa o 7805 oltre i 150 °C: un indizio forte. Vpp è il picco-picco dell’oscilloscopio; V~ efficaci è quello che legge il multimetro true-RMS: non sono lo stesso numero. Due numeri con i puntini: la lettura salta fra i due.</p>
         <p id="fault-explanation"></p>
       </section>
 
       <section class="analogy" aria-labelledby="water-title">
         <h2 id="water-title">Come una diga</h2>
-        <p>Il ponte riempie il bacino a ondate, cento al secondo; il bacino è l’elettrolitico. Il 7805 è la paratoia: lascia uscire l’acqua sempre alla stessa altezza, 5 V, purché nel bacino ce ne siano almeno 2 di più. Se il bacino è piccolo, o ha la bocca strozzata (la ESR), fra un’ondata e l’altra il livello scende sotto la riga dei 7 V e a valle arriva un buco.</p>
+        <p>Il ponte riempie il bacino a ondate, cento al secondo; il bacino è l’elettrolitico. Il 7805 è la paratoia: lascia uscire l’acqua sempre alla stessa altezza, 5 V, purché nel bacino ce ne siano almeno 2 di più. Se il bacino è piccolo (poca capacità), fra un’ondata e l’altra il livello scende in fretta, sotto la riga dei 7 V, e a valle arriva un buco. Se ha la bocca strozzata (la ESR alta), l’acqua entra ed esce a fatica: il livello alla bocca fa un gradino a ogni ondata, ma il bacino resta abbastanza pieno e a valle non manca niente.</p>
         <figure class="dam-figure">
           <svg id="dam" viewBox="0 0 320 182" role="img" aria-labelledby="dam-title">
             <title id="dam-title">Bacino che si riempie a ondate, paratoia e canale a valle: i livelli seguono le tensioni del circuito scelto</title>
@@ -538,33 +575,36 @@
         </figure>
         <p class="dam-caption">I livelli seguono il circuito scelto qui sopra, al rallentatore come l’oscilloscopio.</p>
         <p class="golden-rule">«Dove il circuito è interrotto si trova tutta la tensione; sui pezzi sani, zero.»</p>
-        <p class="small">Qui vale anche dentro il 7805: fra ingresso e uscita ci sono di solito 9 V, e sono calore. Se la diga trattiene di più (ingresso alto, corrente forte), il 7805 scalda.</p>
+        <p class="small" id="reg-ok-note">Il 7805 sano non è un circuito interrotto: la paratoia è aperta e l’acqua passa. Conduce, e fra ingresso e uscita tiene una caduta prevista, il dislivello: qui <b id="reg-drop">9 V</b> (da <span id="reg-in">14 V</span> a 5 V). Quella caduta per la corrente che passa, <span id="reg-amps">0,21 A</span>, fa la potenza che scalda: <b id="reg-watts">1,9 W</b>. Più dislivello o più corrente, più calore.</p>
+        <p class="small" id="reg-open-note" style="margin-top:8px">La regola della diga vale per il 7805 <b>aperto</b>, rotto dentro: la paratoia chiusa del tutto. Non passa corrente, fra ingresso e uscita c’è tutta la tensione dell’ingresso e l’uscita sta a zero. Succede anche, per qualche istante, quando la protezione termica lo spegne: col guasto «Il 7805 scalda», nella fase spenta, l’ingresso sale a <span id="reg-off-in">16 V</span> e l’uscita è a <span id="reg-off-out">0 V</span>.</p>
       </section>
       <aside class="repair" aria-labelledby="repair-title">
         <h2 id="repair-title">Per ripararlo</h2>
         <p>Si va dal secondario in giù, sempre sotto carico:</p>
         <ol style="margin-top:8px">
           <li><b>Secondario</b>, 1 → 2 in V~: circa 12 V. Se manca, il guasto è a monte: fusibile e trasformatore, a spina staccata.</li>
-          <li><b>Ponte ed elettrolitico</b>, 3 → 5: in V⎓ circa 14 V, in V~ mezzo volt. Ripple grande a 50 Hz: un diodo del ponte. A 100 Hz: l’elettrolitico.</li>
+          <li><b>Ponte ed elettrolitico</b>, 3 → 5: in V⎓ circa 14 V, in V~ mezzo volt efficace. Ripple grande a 50 Hz: un diodo del ponte. A 100 Hz: l’elettrolitico.</li>
           <li><b>La valle</b>, con l’oscilloscopio su 3 → 5: mai sotto i 7 V.</li>
+          <li><b>La forma</b>, sempre su 3 → 5. Rampa di scarica ripida (2 V/ms invece di 0,2): manca capacità, e la valle crolla. Rampa giusta ma picco-picco grande, con una gobba a ogni ricarica: la ESR è alta, la valle resta sopra i 7 V. Rampa ripida: se c’è anche la ESR alta, acceso non si vede; lo dice la prova fuori dal circuito.</li>
           <li><b>Il 7805</b>: ingresso e uscita, 3 e 4. Se l’uscita è giusta in V⎓, guardala lo stesso con l’oscilloscopio: i buchi la media non li vede.</li>
           <li><b>Il carico</b>: 7805 caldo e uscita bassa? Stacca il carico. Se tornano i 5 V, il guasto è a valle.</li>
         </ol>
-        <p style="margin-top:8px">L’elettrolitico sospetto si prova staccato e scarico, con l’ESR-metro o con un tester per componenti: la capacità da sola non basta.</p>
+        <p style="margin-top:8px">L’elettrolitico sospetto si prova staccato e scarico, col capacimetro e con l’ESR-metro (o con un tester per componenti): la capacità da sola non basta, e la ESR da sola nemmeno.</p>
       </aside>
       <details>
         <summary>Cosa c’è dentro questo laboratorio</summary>
         <p>Lo stesso risolutore del ponte: nodale, Newton–Raphson nel tempo, eliminazione di Gauss, GMIN, smorzamento sulle giunzioni e una ricerca lungo la direzione quando il residuo non cala. I condensatori usano Eulero all’indietro, passo 20 µs. Si simula fino a regime (otto periodi) e si leggono i due periodi seguenti.</p>
-        <p style="margin-top:8px">Secondario: 12 V efficaci a 50 Hz con 0,5 Ω di avvolgimento. La rete e il primario sono solo disegnati. Diodi di Shockley: IS = 10⁻⁸ A, N = 1,8. Elettrolitico 1000 µF con ESR 0,1 Ω; vecchio: ESR 5 Ω e capacità scesa a 100 µF (seccandosi, le due cose vanno insieme: con la sola ESR a 5 Ω il ripple cresce ma la valle resta sopra i 7 V). Condensatore d’uscita 100 µF. LED rosso con 1 kΩ. Carico 25 Ω (200 mA); pesante 6,8 Ω; in corto 0,05 Ω.</p>
-        <p style="margin-top:8px">Il 7805 è un modello di comportamento: l’uscita segue la più piccola fra 5 V e Vin − 2 V, con 0,01 Ω di resistenza d’uscita; limita la corrente a 1,5 A; non assorbe corrente dall’uscita; ne prende 5 mA per sé. La potenza è (Vin − Vout) · I più Vin · 5 mA; la temperatura è 25 °C più 25 °C per watt (un piccolo dissipatore).</p>
-        <p style="margin-top:8px">Protezione termica: a 150 °C il 7805 si spegne, a 130 °C riparte. Il termometro segue una costante di tempo di 2 s, accelerata; il tempo acceso e quello spento vengono dalla stessa legge, e le misure medie li pesano così. Quando il 7805 va a singhiozzo il multimetro mostra la lettura del momento, e la tabella le due letture fra cui salta.</p>
-        <p style="margin-top:8px">Ganci: solve(fault) restituisce i campioni acceso (on) e, se scatta la protezione, spento (off); measure(red, black, fault, mode, phase) legge in 'dc' o 'ac', con phase 'avg' (la media nel tempo, predefinita), 'on' o 'off'; scopeStats(fault, red, black, phase) dà picco-picco, minimo e frequenza.</p>
+        <p style="margin-top:8px">Secondario: 12 V efficaci a 50 Hz con 0,5 Ω di avvolgimento. La rete e il primario sono solo disegnati. Diodi di Shockley: IS = 10⁻⁸ A, N = 1,8. Elettrolitico 1000 µF con ESR 0,1 Ω. Tre guasti, calcolati tutti dallo stesso risolutore: capacità scesa a 100 µF con la ESR giusta; ESR salita a 5 Ω con la capacità giusta; tutte e due, 100 µF e 5 Ω. Con la sola ESR il ripple cresce ma la valle resta sopra i 7 V; con la sola capacità la rampa di scarica è dieci volte più ripida e la valle crolla. La rampa è la pendenza della traccia fra 0,5 e 2,5 ms dopo la fine di ogni ricarica. Condensatore d’uscita 100 µF. LED rosso con 1 kΩ. Carico 25 Ω (200 mA); pesante 6,8 Ω; in corto 0,05 Ω.</p>
+        <p style="margin-top:8px">Il 7805 di queste pagine è un modello di comportamento, con un piccolo dissipatore da 25 °C/W; i valori veri cambiano fra marche e modelli, guarda il foglio tecnico del tuo: l’uscita segue la più piccola fra 5 V e Vin − 2 V, con 0,01 Ω di resistenza d’uscita; limita la corrente a 1,5 A; non assorbe corrente dall’uscita; ne prende 5 mA per sé. La potenza è (Vin − Vout) · I più Vin · 5 mA; la temperatura è 25 °C più 25 °C per watt (un piccolo dissipatore).</p>
+        <p style="margin-top:8px">Protezione termica: a 150 °C il 7805 si spegne, a 130 °C riparte (le stesse soglie in tutte le pagine). Il termometro segue una costante di tempo di 2 s, accelerata; il tempo acceso e quello spento vengono dalla stessa legge, e le misure medie li pesano così. Quando il 7805 va a singhiozzo il multimetro mostra la lettura del momento, e la tabella le due letture fra cui salta. Con «Riduci movimento» si fermano solo le frecce, le onde della diga e il pennello dell’oscilloscopio: il termometro e la protezione termica continuano a evolvere, e le letture cambiano con la fase.</p>
+        <p style="margin-top:8px">Strumenti: il multimetro è true-RMS (V~ è il valore efficace della sola parte che varia); l’oscilloscopio ha una sonda differenziale ideale; massa è il punto 5. La prova fuori dal circuito legge capacità ed ESR del solo elettrolitico.</p>
+        <p style="margin-top:8px">Ganci: solve(fault) restituisce i campioni acceso (on) e, se scatta la protezione, spento (off); measure(red, black, fault, mode, phase) legge in 'dc' o 'ac', con phase 'avg' (la media nel tempo, predefinita), 'on' o 'off'; scopeStats(fault, red, black, phase) dà picco-picco, minimo, frequenza e rampa (V/ms); capTest(fault) dà capacità ed ESR dell’elettrolitico; regDrop(fault, phase) dà caduta, corrente e potenza del 7805; thermalState() dà fase e temperatura del momento.</p>
       </details>
       <noscript><p>Attiva JavaScript per risolvere il circuito e usare gli strumenti. La pagina funziona anche senza connessione.</p></noscript>
     </main>
-    <nav class="page-nav" aria-label="Le altre schede">
-      <a href="ntc-varistor-faults.html" rel="prev"><span>Precedente</span>← Guasti con NTC e varistore</a>
-      <a href="index.html" rel="next"><span>Successiva</span>Indice →</a>
+    <nav class="page-nav" aria-label="L’indice e le schede">
+      <a href="index.html"><span>Tutte le schede</span>← Indice</a>
+      <a href="transformer.html"><span>La prima scheda della sezione</span>Trasformatore →</a>
     </nav>
   </div>
   <script>
@@ -577,10 +617,15 @@
       const LED_IS = 3.3e-19, LED_N = 2, RLED = 1000;             // LED rosso: 1,9 V a 3 mA
       const TA = 25, THETA = 25, TSD = 150, TRS = 130, TAU = 2;   // °C, °C/W, spegnimento, ripartenza, s
       const COUT = 100e-6;
-      const LOADS = { ok: 25, esr: 25, 'd-open': 25, heavy: 6.8, short: .05 };
-      const faultNames = ['ok', 'esr', 'd-open', 'heavy', 'short'];
+      const LOADS = { ok: 25, 'c-low': 25, esr: 25, 'c-worn': 25, 'd-open': 25, heavy: 6.8, short: .05 };
+      // L'elettrolitico: [capacità, ESR]. Tre guasti distinti: solo capacità, solo ESR, tutte e due.
+      const CAP_OK = [1000e-6, .1];
+      const CAPS = { 'c-low': [100e-6, .1], esr: [1000e-6, 5], 'c-worn': [100e-6, 5] };
+      const capOf = f => CAPS[f] || CAP_OK;
+      const faultNames = ['ok', 'c-low', 'esr', 'c-worn', 'd-open', 'heavy', 'short'];
       const nodeLabels = ['un capo del secondario', 'l’altro capo del secondario', 'più del ponte, ingresso del 7805', 'uscita del 7805', 'massa'];
       const shortLabels = ['secondario', 'secondario', 'ingresso 7805', 'uscita 7805', 'massa'];
+      const GROUND = 5;                                            // la massa: il negativo della continua
       const checkFault = f => { if (!faultNames.includes(f)) throw new RangeError('Guasto sconosciuto.'); };
       const checkProbe = n => { if (!Number.isInteger(n) || n < 1 || n > 5) throw new RangeError('Il punto deve essere fra 1 e 5.'); };
 
@@ -623,7 +668,7 @@
 
       // Il circuito come elenco di pezzi. 'g' è la massa (punto 5); 's' è il capo interno del secondario; 'm' è dentro l'elettrolitico, dopo la ESR.
       function parts(fault) {
-        const old = fault === 'esr';
+        const [c, esr] = capOf(fault);
         return [
           { t: 'V', a: 's', b: 'n3', name: 'src' },
           { t: 'R', a: 's', b: 'n1', r: RW, name: 'wind' },
@@ -631,8 +676,8 @@
           { t: 'D', a: 'n3', b: 'n4', name: 'd2' },
           { t: 'D', a: 'g', b: 'n3', name: 'd3' },
           { t: 'D', a: 'g', b: 'n1', name: 'd4' },
-          { t: 'R', a: 'n4', b: 'm', r: old ? 5 : .1, name: 'esr' },
-          { t: 'C', a: 'm', b: 'g', c: old ? 100e-6 : 1000e-6, name: 'cap' },
+          { t: 'R', a: 'n4', b: 'm', r: esr, name: 'esr' },
+          { t: 'C', a: 'm', b: 'g', c, name: 'cap' },
           { t: 'U', a: 'n4', b: 'n5', name: 'reg' },
           { t: 'C', a: 'n5', b: 'g', c: COUT, name: 'cout' },
           { t: 'R', a: 'n5', b: 'g', r: LOADS[fault], name: 'load' },
@@ -773,8 +818,24 @@
           return Math.hypot(re, im) / s.length;
         };
         const freq = stats(s, red, black).rms < 2e-3 ? 0 : (mag(50) > mag(100) ? 50 : 100);
-        return { pp, min: lo, max: hi, freq };
+        // Rampa di scarica: pendenza media (V/ms, positiva se scende) fra 0,5 e 2,5 ms dopo la fine di una ricarica,
+        // cioè dopo che il ponte smette di condurre. Poca capacità: rampa ripida. ESR alta: rampa giusta, gobba alla ricarica.
+        const n = s.length, conducting = k => s[(k + n) % n].i.d1 + s[(k + n) % n].i.d2 > 1e-3;
+        const end = s.findIndex((x, k) => k > 0 && conducting(k - 1) && !conducting(k));
+        let ramp = 0;
+        if (end > 0) { const a = end + Math.round(5e-4 / DT), b = a + Math.round(2e-3 / DT); ramp = (xs[a % n] - xs[b % n]) / 2; }
+        return { pp, min: lo, max: hi, freq, ramp };
       }
+      // Il 7805: tensione d'ingresso e d'uscita medie, caduta, corrente presa all'ingresso, potenza.
+      function regDrop(fault = 'ok', phase = 'on') {
+        checkFault(fault);
+        const s = phaseSamples(solve(fault), phase);
+        const vin = mean(s.map(x => x.v[2])), vout = mean(s.map(x => x.v[3])), amps = mean(s.map(x => x.i.reg + x.i.q));
+        return { vin, vout, drop: vin - vout, amps, watts: power(s) };
+      }
+      // La prova dell'elettrolitico staccato: capacità ed ESR, come le leggono capacimetro ed ESR-metro.
+      const capTest = (fault = 'ok') => { checkFault(fault); const [c, esr] = capOf(fault); return { c, esr }; };
+      window.regDrop = regDrop; window.capTest = capTest;
       window.solve = solve; window.model = solve; window.measure = measure; window.scopeStats = scopeStats;
       window.rippleFreq = (fault = 'ok', red = 3, black = 5) => scopeStats(fault, red, black).freq;
 
@@ -789,25 +850,32 @@
       const watts = w => `${compact.format(w)} W`;
       const deg = t => `${whole.format(t)} °C`;
       const hz = f => f ? `${f} Hz` : '—';
+      const vpp = x => volts(x).replace(' V', ' Vpp');
+      const vac = x => volts(x).replace(' V', ' V~ efficaci');
+      const vms = x => `${two.format(Math.abs(x) < .005 ? 0 : x).replace('-', '−')} V/ms`;
+      const inMode = (x, m) => m === 'dc' ? volts(x).replace(' V', ' V⎓') : vac(x);
       const faultLabels = Object.fromEntries([...$('fault').options].map(o => [o.value, o.textContent]));
       const loadAmps = (fault, phase = 'on') => mean(phaseSamples(solve(fault), phase).map(s => s.i.load));
       const explanations = {
-        ok: () => { const s = solve('ok'), sc = scopeStats('ok'); return `Il ponte ricarica l’elettrolitico cento volte al secondo: all’ingresso del 7805 ci sono ${volts(measure(3, 5, 'ok'))} con ${volts(sc.pp)} di ripple picco-picco, e la valle (${volts(sc.min)}) resta sopra i 7 V. Il 7805 butta via la differenza in calore, ${watts(s.pOn)}: col suo dissipatore sta a ${deg(s.tempOn)}. In uscita ${volts(measure(4, 5, 'ok'))} fermi.`; },
-        esr: () => { const sc = scopeStats('esr'), so = scopeStats('esr', 4, 5); return `L’elettrolitico è vecchio: ESR 5 Ω e capacità scesa a 100 µF. Il ripple all’ingresso diventa enorme (${volts(sc.pp)} picco-picco) e la valle scende a ${volts(sc.min)}: sotto i 7 V il 7805 non tiene, e l’uscita fa un buco cento volte al secondo, fino a ${volts(so.min)}. Il multimetro in V⎓ fa la media e legge ${volts(measure(4, 5, 'esr'))}: quasi giusto. I buchi li vede solo l’oscilloscopio.`; },
-        'd-open': () => { const sc = scopeStats('d-open'); return `D1 non conduce: l’elettrolitico si ricarica cinquanta volte al secondo invece di cento. Il ripple all’ingresso raddoppia (${volts(measure(3, 5, 'd-open', 'ac'))} V~ invece di ${volts(measure(3, 5, 'ok', 'ac'))}) e scende a 50 Hz. La valle resta a ${volts(sc.min)}, sopra i 7 V: l’uscita tiene. È lo stesso male dell’elettrolitico, più lieve; con un carico più pesante farebbe i buchi anche lui.`; },
+        ok: () => { const s = solve('ok'), sc = scopeStats('ok'); return `Il ponte ricarica l’elettrolitico cento volte al secondo: all’ingresso del 7805 ci sono ${volts(measure(3, 5, 'ok'))} con ${vpp(sc.pp)} di ripple, e la valle (${volts(sc.min)}) resta sopra i 7 V. Fra una ricarica e l’altra la tensione scende piano, ${vms(sc.ramp)}. Il 7805 butta via la differenza in calore, ${watts(s.pOn)}: col suo dissipatore sta a ${deg(s.tempOn)}. In uscita ${volts(measure(4, 5, 'ok'))} fermi.`; },
+        'c-low': () => { const sc = scopeStats('c-low'), so = scopeStats('c-low', 4, 5); return `L’elettrolitico si è seccato: 100 µF invece di 1000, ma la ESR è ancora giusta. Fra una ricarica e l’altra si svuota dieci volte più in fretta: la rampa di scarica scende di ${vms(sc.ramp)} invece di ${vms(scopeStats('ok').ramp)}. Il ripple diventa ${vpp(sc.pp)} e la valle scende a ${volts(sc.min)}: sotto i 7 V il 7805 non tiene, e l’uscita fa un buco cento volte al secondo, fino a ${volts(so.min)}. Il multimetro in V⎓ fa la media e legge ${volts(measure(4, 5, 'c-low'))}: quasi giusto. I buchi li vede l’oscilloscopio.`; },
+        esr: () => { const sc = scopeStats('esr'), ok = scopeStats('ok'); return `La ESR è salita a 5 Ω, ma la capacità è ancora 1000 µF. A ogni ricarica la corrente passa per la ESR e la tensione ai capi fa una gobba: il ripple sale a ${vpp(sc.pp)} (da sano ${vpp(ok.pp)}), ${vac(measure(3, 5, 'esr', 'ac'))} sul multimetro. La rampa di scarica però è quella giusta, ${vms(sc.ramp)}, e la valle resta a ${volts(sc.min)}, sopra i 7 V: l’uscita tiene ${volts(measure(4, 5, 'esr'))}, senza buchi. Il condensatore va cambiato lo stesso: la corrente nella ESR lo scalda da dentro, e invecchia sempre più in fretta.`; },
+        'c-worn': () => { const sc = scopeStats('c-worn'), so = scopeStats('c-worn', 4, 5); return `L’elettrolitico è finito: 100 µF e ESR 5 Ω, tutte e due. Acceso, somiglia al guasto della sola capacità: rampa ${vms(sc.ramp)}, ripple ${vpp(sc.pp)}, valle a ${volts(sc.min)} e buchi in uscita fino a ${volts(so.min)}. Con 100 µF comanda la capacità piccola, e la ESR in più quasi non si vede. A separarli è la prova fuori dal circuito: il capacimetro legge 100 µF, l’ESR-metro 5 Ω.`; },
+        'd-open': () => { const sc = scopeStats('d-open'); return `D1 non conduce: l’elettrolitico si ricarica cinquanta volte al secondo invece di cento. Il ripple all’ingresso raddoppia (${vac(measure(3, 5, 'd-open', 'ac'))} invece di ${vac(measure(3, 5, 'ok', 'ac'))}) e scende a 50 Hz. La rampa di scarica è giusta, ${vms(sc.ramp)}, ma dura il doppio. La valle resta a ${volts(sc.min)}, sopra i 7 V: l’uscita tiene. Con un carico più pesante farebbe i buchi anche lui.`; },
         heavy: () => { const s = solve('heavy'); return `A valle qualcosa assorbe troppo: ${amps(loadAmps('heavy'))} invece di 200 mA. Il 7805 tiene i 5 V ma deve buttare via ${watts(s.pOn)}: arriverebbe a ${deg(s.tempOn)}. A 150 °C la protezione termica lo spegne; si raffredda, riparte, si rispegne. L’uscita va a singhiozzo: il multimetro salta fra ${volts(measure(4, 5, 'heavy', 'dc', 'on'))} e ${volts(measure(4, 5, 'heavy', 'dc', 'off'))}. Il 7805 non è guasto: si difende.`; },
         short: () => { const s = solve('short'); return `Il carico è in corto: il 7805 limita la corrente a ${compact.format(loadAmps('short'))} A e l’uscita resta a ${volts(measure(4, 5, 'short', 'dc', 'on'))}. L’ingresso cala a ${volts(measure(3, 5, 'short', 'dc', 'on'))}, con un ripple enorme. Dissiperebbe ${watts(s.pOn)}: in un attimo arriva a 150 °C, si spegne e riparte. Il guasto non è il 7805: stacca il carico e misura di nuovo.`; },
       };
       // chiave, rosso, nero, tipo
-      const keys = [['vsec', 1, 2, 'ac'], ['vin', 3, 5, 'dc'], ['rin', 3, 5, 'ac'], ['vmin', 3, 5, 'min'], ['fin', 3, 5, 'hz'], ['vout', 4, 5, 'dc'], ['ppout', 4, 5, 'pp'], ['temp', 0, 0, 'temp']];
+      const keys = [['vsec', 1, 2, 'ac'], ['vin', 3, 5, 'dc'], ['rin', 3, 5, 'ac'], ['vmin', 3, 5, 'min'], ['ramp', 3, 5, 'ramp'], ['fin', 3, 5, 'hz'], ['vout', 4, 5, 'dc'], ['ppout', 4, 5, 'pp'], ['temp', 0, 0, 'temp']];
       function keyValue(key, f, phase = 'avg') {
         const [, r, b, m] = keys.find(k => k[0] === key);
         if (m === 'temp') return solve(f).tempOn;
         if (m === 'dc' || m === 'ac') return measure(r, b, f, m, phase);
         const sc = scopeStats(f, r, b, phase === 'avg' ? 'on' : phase);
-        return m === 'min' ? sc.min : m === 'pp' ? sc.pp : sc.freq;
+        return m === 'min' ? sc.min : m === 'pp' ? sc.pp : m === 'ramp' ? sc.ramp : sc.freq;
       }
-      const keyFormat = (key, v) => key === 'temp' ? deg(v) : key === 'fin' ? hz(v) : volts(v);
+      const keyFormat = (key, v) => key === 'temp' ? deg(v) : key === 'fin' ? hz(v) : key === 'ramp' ? vms(v) : key === 'ppout' ? vpp(v)
+        : key === 'rin' || key === 'vsec' ? vac(v) : volts(v);
 
       let fault = 'ok', red = 3, black = 5, mode = 'dc', nextProbe = 'red';
       let quizActive = false, quizRevealed = false, records = [];
@@ -862,21 +930,34 @@
         const showRef = red === 3 && black === 5;
         let lo = Math.min(...xs), hi = Math.max(...xs);
         if (showRef) { lo = Math.min(lo, 6); hi = Math.max(hi, 8); }
+        // la traccia del circuito sano, tratteggiata, per confrontare le forme (non durante il quiz)
+        const healthy = fault !== 'ok' && !(quizActive && !quizRevealed) ? solve('ok').on : null;
+        const hs = healthy ? healthy.map(x => diff(x, red, black)) : null;
+        if (hs) { lo = Math.min(lo, ...hs); hi = Math.max(hi, ...hs); }
         const { bottom, top } = niceRange(lo, hi);
         const X = t => 50 + t / .04 * 260, Y = v => 172 - (v - bottom) / (top - bottom) * 152;
         scopePoints = [];
         for (let k = 0; k < s.length; k += 4) scopePoints.push([X(s[k].t), Y(xs[k])]);
         $('scope-ghost').setAttribute('d', 'M' + scopePoints.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L'));
+        $('scope-healthy').toggleAttribute('hidden', !hs);
+        if (hs) {
+          const hp = [];
+          for (let k = 0; k < healthy.length; k += 4) hp.push(`${X(healthy[k].t).toFixed(1)} ${Y(hs[k]).toFixed(1)}`);
+          $('scope-healthy').setAttribute('d', 'M' + hp.join(' L'));
+        }
+        // la massa è il punto 5: col nero altrove la sonda virtuale funziona, una sonda vera no
+        $('scope-ground-warn').hidden = black === GROUND;
         const fmt = v => compact.format(Math.abs(v) < 1e-9 ? 0 : v).replace('-', '−');
         $('scope-top').textContent = fmt(top); $('scope-bot').textContent = fmt(bottom); $('scope-mid').textContent = fmt((top + bottom) / 2);
         $('scope-ref').toggleAttribute('hidden', !showRef); $('scope-ref-text').toggleAttribute('hidden', !showRef);
         if (showRef) { $('scope-ref').setAttribute('d', `M50 ${Y(7).toFixed(1)} H310`); $('scope-ref-text').setAttribute('y', (Y(7) - 5).toFixed(1)); }
         const sc = scopeStats(fault, red, black, ph);
-        $('pp').textContent = volts(sc.pp); $('pp').dataset.volts = String(sc.pp);
+        $('pp').textContent = vpp(sc.pp); $('pp').dataset.volts = String(sc.pp);
+        $('ramp').textContent = vms(sc.ramp); $('ramp').dataset.vms = String(sc.ramp);
         $('vmin').textContent = volts(sc.min); $('vmin').dataset.volts = String(sc.min);
         $('freq').textContent = hz(sc.freq); $('freq').dataset.hz = String(sc.freq);
-        $('scope-description').textContent = `Rosso ${red} rispetto a nero ${black}: picco-picco ${volts(sc.pp)}, minimo ${volts(sc.min)}, ${sc.freq ? `${sc.freq} Hz` : 'nessuna oscillazione'}.`;
-        $('scope-state').textContent = `Al rallentatore: 40 ms veri durano 4,8 s.${solve(fault).thermal ? (ph === 'on' ? ' Ora il 7805 è acceso.' : ' Ora il 7805 è spento dalla protezione termica.') : ''}`;
+        $('scope-description').textContent = `Rosso ${red} rispetto a nero ${black}: picco-picco ${vpp(sc.pp)}, minimo ${volts(sc.min)}, ${sc.freq ? `${sc.freq} Hz` : 'nessuna oscillazione'}, rampa di scarica ${vms(sc.ramp)}.`;
+        $('scope-state').textContent = `${reduce.matches ? 'Traccia completa, ferma: 40 ms.' : 'Al rallentatore: 40 ms veri durano 4,8 s.'}${solve(fault).thermal ? (ph === 'on' ? ' Ora il 7805 è acceso.' : ' Ora il 7805 è spento dalla protezione termica.') : ''}`;
       }
 
       function drawThermo() {
@@ -953,7 +1034,7 @@
         let flipped = false;
         if (sol.thermal && phase === 'on' && tj >= TSD) { phase = 'off'; flipped = true; }
         else if (phase === 'off' && (!sol.thermal || tj <= TRS)) { phase = 'on'; flipped = true; }
-        if (flipped) { drawScopeStatic(); updateMeter(); }
+        if (flipped) { drawScopeStatic(); updateMeter(); if (reduce.matches) renderMotion(); }
         drawThermo();
       }
       function tick(now) {
@@ -961,16 +1042,27 @@
         const delta = last === null ? 0 : Math.min(.1, (now - last) / 1000);
         last = now; simTime += delta / SLOW; thermalTick(delta); renderMotion(delta); schedule();
       }
-      function schedule() { if (frame === null && !document.hidden && !reduce.matches) frame = requestAnimationFrame(tick); }
-      function staticThermal() {
-        const sol = solve(fault);
-        if (sol.thermal) { phase = 'off'; tj = TSD; } else { phase = 'on'; tj = sol.tempOn; }
+      // Con «Riduci movimento» il tempo fisico continua a scatti di 100 ms: termometro, protezione termica, letture.
+      // Si fermano solo le frecce, le onde della diga e il pennello dell'oscilloscopio (la traccia resta intera).
+      let timer = null;
+      function slowTick() {
+        timer = null;
+        const now = performance.now(), delta = last === null ? 0 : Math.min(.25, (now - last) / 1000);
+        last = now; thermalTick(delta); schedule();
+      }
+      function schedule() {
+        if (document.hidden) return;
+        if (reduce.matches) { if (timer === null) timer = setTimeout(slowTick, 100); }
+        else if (frame === null) frame = requestAnimationFrame(tick);
       }
       function sync() {
         if (frame !== null) cancelAnimationFrame(frame);
-        frame = null; last = null;
-        if (reduce.matches) { staticThermal(); simTime = .0399; drawThermo(); drawScopeStatic(); updateMeter(); renderMotion(); } else schedule();
+        if (timer !== null) clearTimeout(timer);
+        frame = null; timer = null; last = null;
+        if (reduce.matches) { simTime = .0399; renderMotion(); }
+        schedule();
       }
+      window.thermalState = () => ({ phase: curPhase(), tj, reduced: reduce.matches });
 
       function updateTable() {
         const sol = solve(fault);
@@ -992,7 +1084,7 @@
           row.cells[1].classList.toggle('range', rangeShown);
           if (rangeShown) {
             const a = keyValue(key, fault, 'off'), b = keyValue(key, fault, 'on');
-            row.cells[1].textContent = `${volts(Math.min(a, b)).replace(' V', '')}…${volts(Math.max(a, b))}`;
+            row.cells[1].textContent = `${keyFormat(key, Math.min(a, b)).split(' ')[0]}…${keyFormat(key, Math.max(a, b))}`;
           } else row.cells[1].textContent = key === 'temp' && sol.thermal ? `${deg(value)} ↯` : keyFormat(key, value);
           row.cells[2].textContent = keyFormat(key, healthy);
         }
@@ -1016,10 +1108,10 @@
         const show = !(quizActive && !quizRevealed);
         $('d1-broken').toggleAttribute('hidden', !(show && fault === 'd-open'));
         $('load-jumper').toggleAttribute('hidden', !(show && fault === 'short'));
-        const old = show && fault === 'esr';
-        $('can').classList.toggle('swollen', old); $('esr-body').classList.toggle('bad', old);
-        $('cap-label').textContent = old ? '100 µF' : show ? '1000 µF' : '1000 µF?';
-        $('esr-label').textContent = old ? 'ESR 5 Ω' : show ? 'ESR 0,1 Ω' : 'ESR ?';
+        const [c, esr] = capOf(show ? fault : 'ok');
+        $('can').classList.toggle('swollen', c !== CAP_OK[0]); $('esr-body').classList.toggle('bad', esr !== CAP_OK[1]);
+        $('cap-label').textContent = show ? `${whole.format(c * 1e6)} µF` : '1000 µF?';
+        $('esr-label').textContent = show ? `ESR ${compact.format(esr)} Ω` : 'ESR ?';
         $('load-label').textContent = !show ? '?' : fault === 'short' ? 'corto' : `${compact.format(LOADS[fault])} Ω`;
       }
       function update() {
@@ -1038,21 +1130,20 @@
         });
         const hidden = quizActive && !quizRevealed;
         if (!solve(fault).thermal) phase = 'on';
-        if (reduce.matches) staticThermal();
         $('current-reading').hidden = hidden;
         $('current-reading').textContent = `Nel carico, in media: ${amps(loadAmps(fault, curPhase()))}. Nel LED spia: ${amps(mean(phaseSamples(solve(fault), curPhase()).map(s => s.i.rled)))}.`;
         $('key-table').hidden = hidden; $('fault-control').hidden = hidden;
         if (!hidden) updateTable();
         drawFaultMarks(); updateMeter(); drawThermo(); drawScopeStatic(); renderMotion(); sync(); drawLeads();
       }
-      const isEvidence = r => Math.abs(r.value - r.healthy) >= .3;
+      const isEvidence = r => r.kind === 'cap' ? r.evidence : Math.abs(r.value - r.healthy) >= .3;
       function renderLog() {
         $('quiz-count').textContent = `${records.length} ${records.length === 1 ? 'misura' : 'misure'}`;
         $('measurement-log').replaceChildren();
         for (const r of records) {
           const li = document.createElement('li');
-          li.textContent = `Rosso ${r.red}, nero ${r.black}: ${volts(r.value)} ${r.mode === 'dc' ? '⎓' : '~'}`;
-          if (quizRevealed && isEvidence(r)) { li.classList.add('evidence'); li.textContent += ` · da sano ${volts(r.healthy)}`; }
+          li.textContent = r.kind === 'cap' ? r.text : `Rosso ${r.red}, nero ${r.black}: ${inMode(r.value, r.mode)}`;
+          if (quizRevealed && isEvidence(r)) { li.classList.add('evidence'); li.textContent += r.kind === 'cap' ? ' · da sano 1000 µF, ESR 0,1 Ω' : ` · da sano ${inMode(r.healthy, r.mode)}`; }
           li.dataset.volts = String(r.value); $('measurement-log').appendChild(li);
         }
       }
@@ -1064,7 +1155,14 @@
       window.setProbes = (r, b) => { checkProbe(r); checkProbe(b); red = r; black = b; nextProbe = 'red'; update(); recordMeasurement(); };
       window.setMode = m => { if (m !== 'dc' && m !== 'ac') throw new RangeError('Modo: dc o ac.'); if (m === mode) return; mode = m; update(); recordMeasurement(); };
       function leaveQuiz() { quizActive = false; quizRevealed = false; window.quizFault = null; $('quiz-panel').hidden = true; $('quiz').hidden = false; }
-      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; update(); };
+      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; $('cap-test-result').hidden = true; update(); };
+      function showCapTest() {
+        const { c, esr } = capTest(fault), cOk = c >= 800e-6, eOk = esr <= .3;
+        $('cap-test-result').textContent = `Capacimetro: ${whole.format(c * 1e6)} µF, ${cOk ? 'giusto' : 'troppo poco'} (è un 1000 µF, tolleranza −20 %). ESR-metro: ${compact.format(esr)} Ω, ${eOk ? 'buona' : 'troppo alta'} (per questo condensatore, sotto 0,3 Ω).`;
+        $('cap-test-result').hidden = false;
+        if (quizActive && !quizRevealed) { records.push({ kind: 'cap', text: `Elettrolitico fuori dal circuito: ${whole.format(c * 1e6)} µF, ESR ${compact.format(esr)} Ω`, evidence: !cOk || !eOk }); renderLog(); }
+      }
+      $('cap-test').addEventListener('click', showCapTest);
       function selectProbe(color, point) {
         if (color === 'red') { red = point; nextProbe = 'black'; update(); }
         else { black = point; nextProbe = 'red'; update(); recordMeasurement(); }
@@ -1089,7 +1187,7 @@
         red = 1; black = 2; mode = 'ac'; nextProbe = 'red';
         $('quiz').hidden = true; $('quiz-panel').hidden = false; $('quiz-result').hidden = true;
         $('again').hidden = true; $('verify').hidden = false; $('guess-control').hidden = false; $('guess').value = 'ok';
-        $('quiz-evidence').hidden = true;
+        $('quiz-evidence').hidden = true; $('cap-test-result').hidden = true;
         update(); recordMeasurement();
         $('big').scrollIntoView({ block: 'center', behavior: 'instant' });
       }
@@ -1102,7 +1200,7 @@
         update(); renderLog();
         const proofs = keys.filter(([, , , m]) => m === 'dc' || m === 'ac').map(([key, r, b, m]) => ({ key, r, b, m, value: keyValue(key, fault), healthy: keyValue(key, 'ok') }))
           .filter(p => Math.abs(p.value - p.healthy) >= .3);
-        const scopeProofs = [['vmin', 3, 5, 'valle'], ['ppout', 4, 5, 'picco-picco'], ['fin', 3, 5, 'frequenza']]
+        const scopeProofs = [['vmin', 3, 5, 'valle'], ['ramp', 3, 5, 'rampa di scarica'], ['ppout', 4, 5, 'picco-picco'], ['fin', 3, 5, 'frequenza']]
           .map(([key, r, b, what]) => ({ key, r, b, what, value: keyValue(key, fault), healthy: keyValue(key, 'ok') }))
           .filter(p => p.key === 'fin' ? p.value !== p.healthy : Math.abs(p.value - p.healthy) >= .3);
         const sol = solve(fault);
@@ -1112,7 +1210,7 @@
         $('quiz-evidence').appendChild(title);
         for (const p of proofs) {
           const b = document.createElement('button'); b.type = 'button'; b.className = 'proof';
-          b.textContent = `${p.r} → ${p.b} in ${p.m === 'dc' ? 'V⎓' : 'V~'}: ${volts(p.value)} · da sano ${volts(p.healthy)}`;
+          b.textContent = `${p.r} → ${p.b} in ${p.m === 'dc' ? 'V⎓' : 'V~'}: ${inMode(p.value, p.m)} · da sano ${inMode(p.healthy, p.m)}`;
           b.addEventListener('click', () => { mode = p.m; window.setProbes(p.r, p.b); });
           $('quiz-evidence').appendChild(b);
         }
@@ -1127,14 +1225,22 @@
           pTemp.textContent = `Il termometro: acceso, il 7805 arriverebbe a ${deg(sol.tempOn)}; da sano ${deg(solve('ok').tempOn)}.`;
           $('quiz-evidence').appendChild(pTemp);
         }
+        if (CAPS[fault]) {
+          const { c, esr } = capTest(fault), pCap = document.createElement('p'); pCap.className = 'small';
+          pCap.textContent = `L’elettrolitico fuori dal circuito: ${whole.format(c * 1e6)} µF ed ESR ${compact.format(esr)} Ω; da sano 1000 µF e 0,1 Ω.`;
+          $('quiz-evidence').appendChild(pCap);
+        }
         $('quiz-evidence').hidden = false;
       });
       $('exit-quiz').addEventListener('click', () => { leaveQuiz(); update(); });
-      reduce.addEventListener('change', () => { staticThermal(); update(); });
+      reduce.addEventListener('change', () => update());
       document.addEventListener('visibilitychange', sync);
       window.addEventListener('resize', drawLeads);
       if (typeof ResizeObserver !== 'undefined') new ResizeObserver(drawLeads).observe($('bench'));
-      if (reduce.matches) staticThermal();
+      const okReg = regDrop('ok'), offReg = regDrop('heavy', 'off');
+      $('reg-drop').textContent = volts(okReg.drop); $('reg-in').textContent = volts(okReg.vin);
+      $('reg-amps').textContent = `${two.format(okReg.amps)} A`; $('reg-watts').textContent = watts(okReg.watts);
+      $('reg-off-in').textContent = volts(offReg.vin); $('reg-off-out').textContent = volts(offReg.vout);
       update();
     })();
   </script>

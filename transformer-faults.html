@@ -269,6 +269,11 @@
     .scope-readout div { padding: 8px 10px; border-radius: 10px; background: var(--current-soft); }
     .scope-readout small { display: block; color: var(--muted); font-size: 12px; }
     .scope-readout output { font-size: 21px; font-weight: 750; color: var(--current); font-variant-numeric: tabular-nums; }
+    .scope-real { margin: 14px 0 0; padding: 14px 16px; border: 2px solid var(--probe-black); border-radius: var(--radius); background: var(--surface); }
+    .scope-real h3 { margin: 0 0 6px; font-size: 16px; }
+    .scope-real ul { margin: 0; padding-left: 20px; font-size: 15px; }
+    .scope-real li + li { margin-top: 4px; }
+    #scope-ground-warn { margin-top: 10px; padding: 8px 12px; border-left: 4px solid var(--probe-black); background: var(--repair-bg); font-size: 14px; }
     #touch { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 15px; }
     #touch strong { color: var(--current); }
   </style>
@@ -369,7 +374,7 @@
             <button type="button" id="mode-ac" aria-pressed="true">V~</button>
             <button type="button" id="mode-ohm" aria-pressed="false">Ω</button>
           </div>
-          <p class="small" style="margin-top:8px">V⎓ legge la media: su un’alternata fa zero. V~ legge il valore efficace. Ω manda una piccola corrente sua: solo a circuito spento.</p>
+          <p class="small" style="margin-top:8px">V⎓ legge la media: su un’alternata fa zero. V~ legge il valore efficace: qui l’onda è una sinusoide e va bene qualsiasi tester; sul ripple serve un true-RMS. Ω manda una piccola corrente sua: solo a circuito spento.</p>
           <div class="ports"><span class="red-label"><i class="jack" id="red-jack"></i>VΩ · rosso</span><span class="small">10 MΩ</span><span class="black-label">COM · nero<i class="jack" id="black-jack"></i></span></div>
         </section>
         <svg id="leads" viewBox="0 0 320 1000" aria-hidden="true">
@@ -383,7 +388,8 @@
 
       <section class="scope" aria-labelledby="scope-title">
         <h2 id="scope-title">L’oscilloscopio sugli stessi punti</h2>
-        <p class="small">Guarda il rosso rispetto al nero, come i puntali. Due periodi della rete, 40 ms. La scala si adatta da sola.</p>
+        <p class="small">Questo oscilloscopio virtuale ha una <strong>sonda differenziale</strong>, isolata: per questo guarda il rosso rispetto al nero su due punti qualsiasi, come il multimetro. Due periodi della rete, 40 ms. La scala si adatta da sola.</p>
+        <p class="small" style="margin-top:6px">Il secondario è isolato dalla rete: non ha una massa sua. Qui facciamo da massa il <strong>piedino 4</strong>. Con una sonda normale il coccodrillo va lì, e da quel momento il secondario è collegato a terra attraverso lo strumento. Si può, perché è isolato; ma un punto solo: il coccodrillo resta sul 4.</p>
         <svg viewBox="0 0 320 200" role="img" aria-labelledby="scope-svg-title scope-description">
           <title id="scope-svg-title">Oscilloscopio: tensione fra i puntali nel tempo</title>
           <desc id="scope-description">Traccia calcolata dal risolutore.</desc>
@@ -402,7 +408,17 @@
           <div><small>Picco-picco</small><output id="pp" data-volts="0">—</output></div>
           <div><small>Frequenza</small><output id="freq" data-hz="0">—</output></div>
         </div>
+        <p id="scope-ground-warn" hidden></p>
         <p class="small" style="margin-top:8px">Al rallentatore: 40 ms veri durano 4,8 s.</p>
+        <aside class="scope-real" aria-labelledby="scope-real-title">
+          <h3 id="scope-real-title">Con un oscilloscopio vero</h3>
+          <ul>
+            <li>Il coccodrillo della sonda è collegato alla terra della presa, attraverso lo strumento.</li>
+            <li>Va solo su un punto di massa. Se usi due canali, i due coccodrilli vanno sullo stesso punto.</li>
+            <li>Per guardare fra due punti qualsiasi servono due canali e la funzione A−B, oppure una sonda differenziale.</li>
+            <li>Un coccodrillo su un punto che non è massa può fare un corto verso terra: scintille, piste bruciate, strumento rotto.</li>
+          </ul>
+        </aside>
       </section>
       <p class="small" id="current-reading" aria-live="polite"></p>
 
@@ -452,28 +468,29 @@
           <li>Acceso, in V~ sui piedini del secondario. 12–13 V: il trasformatore è sano, cerca dopo.</li>
           <li>Zero? <strong>Stacca la spina</strong>, poi Ω. Primario: qualche centinaio di ohm. Secondario: meno di un ohm o pochi ohm. OL = avvolgimento aperto. Sul primario spesso è il fusibile termico nascosto sotto il nastro.</li>
           <li>Fra primario e secondario deve leggere OL: è l’isolamento.</li>
-          <li>Tensione bassa e trasformatore che scotta e ronza: spire in corto. L’ohmmetro quasi non le vede. Si cambia il trasformatore.</li>
+          <li>Tensione bassa e trasformatore che scalda anche a vuoto (col termometro: molto più del sano) e ronza: spire in corto. L’ohmmetro quasi non le vede. Si cambia il trasformatore.</li>
         </ol>
       </aside>
       <details>
         <summary>Cosa c’è dentro questo laboratorio</summary>
         <p>Un risolutore nodale (eliminazione di Gauss, GMIN 10⁻¹² S verso il neutro) col trasformatore ideale a più avvolgimenti: ogni avvolgimento ha ai capi spire × volt per spira, e la somma delle amperspire va al nucleo, che perde 25 S × (volt per spira)², circa 1 W. Tutto resistivo: basta un’equazione a 50 Hz, poi le forme d’onda sono sinusoidi.</p>
         <p style="margin-top:8px">Rete 230 V. Primario 1150 spire e 220 Ω; secondario 65 spire e 0,9 Ω (13 V a vuoto, 12 V con 0,5 A). Carico 24 Ω, interruttore 0,02 Ω, saldatura 0,01 Ω. Spire in corto: 8 spire del secondario chiuse da 0,15 Ω. Il voltmetro (10 MΩ) è messo fra i puntali: tiene a terra un capo rimasto appeso.</p>
-        <p style="margin-top:8px">Ω: un secondo circuito in continua, senza accoppiamento (in continua il trasformatore non trasforma); si inietta 1 A fra i puntali, oltre 20 MΩ è OL. Calore: rame più ferro; temperatura = 25 °C + 10 °C per watt.</p>
+        <p style="margin-top:8px">Ω: un secondo circuito in continua, senza accoppiamento (in continua il trasformatore non trasforma); si inietta 1 A fra i puntali, oltre 20 MΩ è OL. Calore: rame più ferro. La temperatura è una stima a regime, dopo mezz’ora: 25 °C d’ambiente + 10 °C per watt, la resistenza termica fra il pacco e l’aria di un trasformatore da 6 VA all’aperto, senza scatola. È una media: vicino alle spire in corto fa più caldo.</p>
         <p style="margin-top:8px">Ganci: solve(fault, {plug, load}), measure(red, black, fault, mode, load, plug) con mode 'ac', 'dc' o 'ohm', heat(fault, load).</p>
       </details>
       <noscript><p>Attiva JavaScript per risolvere il circuito e usare gli strumenti. La pagina funziona anche senza connessione.</p></noscript>
     </main>
-    <nav class="page-nav" aria-label="Le altre schede">
-      <a href="transformer.html" rel="prev"><span>Precedente</span>← Trasformatore</a>
-      <a href="bridge-rectifier.html" rel="next"><span>Successiva</span>Ponte raddrizzatore →</a>
+    <nav class="page-nav" aria-label="La scheda e l’indice">
+      <a href="transformer.html" rel="prev"><span>La sua scheda</span>← Trasformatore</a>
+      <a href="index.html"><span>Tutte le schede</span>Indice →</a>
     </nav>
   </div>
   <script>
     (() => {
       'use strict';
       const GMIN = 1e-12, OPEN = 1e12, F = 50, VMAINS = 230, NP = 1150, NS = 65, NK = 8, RP = 220, RS = .9, RK = .15, GC = 25, RMETER = 1e7;
-      const RLOAD = 24, RSW = .02, RJOINT = .01, RPLUG = .05, RTH = 10, TAMB = 25, OL = 2e7;
+      const RLOAD = 24, RSW = .02, RJOINT = .01, RPLUG = .05, RTH = 10, TAMB = 25, OL = 2e7, SCOPE_GROUND = 4;
+      window.SCOPE_GROUND = SCOPE_GROUND;
       const faultNames = ['ok', 'p-open', 's-open', 'joint-open', 'turns-short'];
       const nodeLabels = ['primario, lato fase (solo Ω, spina staccata)', 'primario, lato neutro (solo Ω, spina staccata)', 'piedino alto del secondario', 'piedino basso del secondario', 'carico, dopo l’interruttore', 'carico, lato del filo'];
       const shortLabels = ['primario', 'primario', 'piedino', 'piedino', 'carico', 'carico'];
@@ -701,6 +718,12 @@
       function drawScopeStatic() {
         const rms = scopeRms();
         $('scope-warn').textContent = rms === null ? 'Rete: non si misura' : '';
+        // la massa di questa pagina è il piedino 4: col nero altrove avvisa (la sonda virtuale è differenziale)
+        const gw = $('scope-ground-warn');
+        gw.hidden = black === SCOPE_GROUND;
+        gw.textContent = gw.hidden ? '' : black <= 2
+          ? `Il nero è sulla rete (punto ${black}), non sulla massa (punto ${SCOPE_GROUND}). Con una sonda normale il coccodrillo sulla rete fa un corto verso terra: mai.`
+          : `Il nero non è sulla massa (punto ${SCOPE_GROUND}). Qui va bene: la sonda virtuale è differenziale. Con una sonda normale, no: guarda il riquadro qui sotto.`;
         const xs = Array.from({ length: SAMPLES }, (_, k) => rms === null ? 0 : wave(rms, k));
         const { bottom, top } = niceRange(Math.min(...xs), Math.max(...xs));
         const X = k => 50 + k / SAMPLES * 260, Y = v => 172 - (v - bottom) / (top - bottom) * 152;
@@ -779,10 +802,10 @@
       function touchText() {
         if (!plug) return 'Spina staccata: tutto spento. Ora si può misurare in Ω, anche sul primario.';
         const h = heat(fault, loadOn), c = h.celsius;
-        const feel = c < 32 ? 'freddo' : c < 50 ? 'tiepido' : c < 70 ? 'caldo, ci tieni a fatica la mano' : c < 100 ? 'scotta' : 'scotta e fuma, puzza di vernice';
+        const feel = c < 32 ? 'come l’ambiente' : c < 50 ? 'tiepido' : c < 70 ? 'caldo, già ustiona' : c < 100 ? 'molto caldo, ustiona subito' : 'oltre 100 °C: la vernice fuma e puzza';
         const s = solve(fault, { load: loadOn, plug });
         const hum = Math.abs(s.ishort) > .5 ? 'ronza forte' : Math.abs(s.perTurn) > .05 ? 'ronza appena' : 'muto';
-        return `Al tatto, dopo mezz’ora acceso: <strong>${feel}</strong> (circa ${zero.format(c)} °C) · ${hum}.`;
+        return `Dopo mezz’ora acceso, stima: <strong>circa ${zero.format(c)} °C</strong>, ${feel} · ${hum}. Al banco la misuri col termometro a contatto o con la termocamera. Toccarlo solo a spina staccata e trasformatore raffreddato.`;
       }
       function update() {
         const r = reading(), big = $('big');

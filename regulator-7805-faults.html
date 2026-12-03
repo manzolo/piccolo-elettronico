@@ -252,6 +252,15 @@
     .scope-readout small { display: block; color: var(--muted); font-size: 12px; }
     .scope-readout output { font-size: 21px; font-weight: 750; color: var(--current); font-variant-numeric: tabular-nums; }
     #jump-note { margin-top: 6px; color: var(--hot); font-weight: 650; }
+    .scope-real { margin: 14px 0 0; padding: 14px 16px; border: 2px solid var(--probe-black); border-radius: var(--radius); background: var(--surface); }
+    .scope-real h3 { margin: 0 0 6px; font-size: 16px; }
+    .scope-real ul { margin: 0; padding-left: 20px; font-size: 15px; }
+    .scope-real li + li { margin-top: 4px; }
+    #scope-ground-warn { margin-top: 10px; padding: 8px 10px; border-left: 4px solid var(--probe-black); background: var(--current-soft); font-size: 14px; }
+    .scale-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0; }
+    .scale-row button[aria-pressed="true"] { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 700; }
+    #scope-band { fill: var(--trace); opacity: .28; stroke: none; }
+    #scope-mean { stroke: #a9c4c6; stroke-width: 1.2; stroke-dasharray: 4 4; }
   </style>
 </head>
 <body>
@@ -333,7 +342,7 @@
                 <option value="reg-open">Regolatore aperto</option>
                 <option value="vin-low">Ingresso troppo basso (6 V)</option>
                 <option value="out-short">Uscita in corto</option>
-                <option value="caps-missing">Condensatori mancanti (oscilla)</option>
+                <option value="caps-missing">Condensatori mancanti, filtro lontano (oscilla)</option>
               </select>
             </div>
             <p class="help" style="margin-top:16px">Tocca un punto per il puntale rosso, poi uno per il nero.</p>
@@ -360,8 +369,12 @@
 
       <section class="scope" aria-labelledby="scope-title">
         <h2 id="scope-title">L’oscilloscopio sugli stessi punti</h2>
-        <p class="small">Guarda il rosso rispetto al nero, come i puntali, ma molto più in fretta del multimetro: 10 µs in tutto. La scala si adatta da sola.</p>
-        <svg viewBox="0 0 320 200" role="img" aria-labelledby="scope-svg-title scope-description">
+        <p class="small">Questo oscilloscopio virtuale ha una <strong>sonda differenziale</strong> (isolata): per questo guarda il rosso rispetto al nero su due punti qualsiasi, come il multimetro. La massa del circuito è il punto 4 (il piedino 2 è sullo stesso filo). Due scale dei tempi: 10 µs per un’oscillazione veloce, 10 s per vedere il 7805 che si spegne e si riaccende. La scala dei volt si adatta da sola.</p>
+        <div class="scale-row" role="group" aria-label="Scala dei tempi dell’oscilloscopio">
+          <button type="button" id="scale-fast" aria-pressed="true">10 µs · veloce</button>
+          <button type="button" id="scale-slow" aria-pressed="false">10 s · lenta</button>
+        </div>
+        <svg id="scope-svg" viewBox="0 0 320 200" role="img" aria-labelledby="scope-svg-title scope-description">
           <title id="scope-svg-title">Oscilloscopio: tensione fra i puntali nel tempo</title>
           <desc id="scope-description">Traccia calcolata dal modello.</desc>
           <rect class="scope-screen" x="2" y="2" width="316" height="196" rx="12"/>
@@ -369,16 +382,29 @@
           <text id="scope-top" x="45" y="24" text-anchor="end">6</text>
           <text id="scope-mid" x="45" y="100" text-anchor="end">5</text>
           <text id="scope-bot" x="45" y="176" text-anchor="end">4</text>
+          <path id="scope-band"/>
+          <line id="scope-mean" x1="50" x2="310" y1="96" y2="96" hidden/>
           <path id="scope-ghost"/>
           <path id="scope-trace" fill="none"/>
           <circle id="scope-pen" r="3.4" cx="50" cy="96"/>
-          <text x="50" y="190">0</text><text x="180" y="190" text-anchor="middle">5 µs</text><text x="310" y="190" text-anchor="end">10 µs</text>
+          <text x="50" y="190">0</text><text id="scope-half" x="180" y="190" text-anchor="middle">5 µs</text><text id="scope-end" x="310" y="190" text-anchor="end">10 µs</text>
         </svg>
         <div class="scope-readout">
           <div><small>Picco-picco</small><output id="pp" data-volts="0">—</output></div>
           <div><small>Frequenza</small><output id="freq" data-hz="0">—</output></div>
+          <div><small>Media</small><output id="scope-avg" data-volts="0">—</output></div>
         </div>
-        <p class="small" style="margin-top:8px">Al rallentatore: 10 µs veri durano 4 s.</p>
+        <p class="small" id="scope-time" style="margin-top:8px">Al rallentatore: 10 µs veri durano 4 s.</p>
+        <p id="scope-ground-warn" role="status" hidden></p>
+        <aside class="scope-real" aria-labelledby="scope-real-title">
+          <h3 id="scope-real-title">Con un oscilloscopio vero</h3>
+          <ul>
+            <li>Il coccodrillo della sonda è collegato alla terra della presa, attraverso lo strumento.</li>
+            <li>Va solo su un punto di massa. Se usi due canali, i due coccodrilli vanno sullo stesso punto.</li>
+            <li>Per guardare fra due punti qualsiasi servono due canali e la funzione A−B, oppure una sonda differenziale.</li>
+            <li>Un coccodrillo su un punto che non è massa può fare un corto verso terra: scintille, piste bruciate, strumento rotto.</li>
+          </ul>
+        </aside>
       </section>
       <p class="small" id="current-reading" aria-live="polite"></p>
       <p id="danger" role="status" hidden></p>
@@ -410,7 +436,7 @@
             <tr data-key="vout" data-volts="0"><th scope="row">Uscita<span>3 → 4 · V⎓</span></th><td></td><td></td></tr>
             <tr data-key="vdrop" data-volts="0"><th scope="row">Caduta sul 7805<span>1 → 3 · V⎓</span></th><td></td><td></td></tr>
             <tr data-key="vpp" data-volts="0"><th scope="row">Uscita, picco-picco<span>3 → 4 · oscilloscopio</span></th><td></td><td></td></tr>
-            <tr data-key="temp" data-volts="0"><th scope="row">Temperatura del 7805<span>stimata, senza aletta</span></th><td></td><td></td></tr>
+            <tr data-key="temp" data-volts="0"><th scope="row">Temperatura del 7805<span>stimata, senza aletta · media</span></th><td></td><td></td></tr>
           </tbody>
         </table>
         <p class="legend">Fondo arancio: cambia di almeno 0,05 V (o 5 °C). Barra sul bordo: scarto di almeno 0,30 V (o 20 °C): un indizio forte.</p>
@@ -428,31 +454,34 @@
         <ol>
           <li>Nero a massa. Rosso su 1: almeno 7&nbsp;V? Se no, il guasto è a monte (trasformatore, ponte, elettrolitico).</li>
           <li>Rosso su 2: zero. Se no, il piedino di massa non tocca bene.</li>
-          <li>Rosso su 3: 5 V. Se l’ingresso è giusto e l’uscita no, stacca il carico e rimisura: se torna 5 V, il colpevole è il carico; se no, il 7805.</li>
-          <li>Il 7805 scotta e l’ingresso cala? Corto a valle. I condensatori vanno vicini ai piedini: senza, oscilla.</li>
+          <li>Rosso su 3: 5 V. Se l’ingresso è giusto e l’uscita no, stacca il carico e rimisura. Se torna 5 V, il carico è il primo sospetto, ma non è certo: un’alimentazione debole, un 7805 stanco o che scalda troppo possono cedere solo sotto carico. Decidono due misure: l’ingresso (punto 1) col carico attaccato, che deve restare sopra 7 V; poi un carico noto al posto del tuo, per esempio una resistenza di potenza da 50 Ω (100 mA, 0,5 W: prendila da almeno 1 W). Se con quella l’uscita tiene 5 V, il colpevole è il carico; se cede, il 7805 o l’alimentazione.</li>
+          <li>Il 7805 scalda troppo (termometro a contatto o termocamera, non il dito) e l’ingresso cala? Corto a valle. I condensatori vanno vicini ai piedini, soprattutto se il filtro è lontano: senza, il 7805 <em>può</em> oscillare. Non succede sempre, ma se l’oscilloscopio mostra un’onda sull’uscita, rimettili e riguarda.</li>
         </ol>
       </aside>
       <details>
         <summary>Cosa c’è dentro questo laboratorio</summary>
         <p>Un risolutore nodale Newton–Raphson in continua, con eliminazione di Gauss, GMIN e passi limitati a 2 V. Il 7805 è un modello di comportamento: una sorgente comandata che tiene 5 V fra i piedini 3 e 2 con 0,01 Ω di resistenza d’uscita, ma non scende sotto i 2 V di caduta (minimo morbido); la corrente è limitata a 1,6 A; dal piedino 1 al 2 passano 5 mA di riposo.</p>
         <p style="margin-top:8px">Alimentazione: 12 V con 2 Ω interni (trasformatore, ponte e fili), presa come continua pulita. Il filo di massa fra piedino 2 e punto 4 vale 0,01 Ω. Carico 50 Ω; in corto 0,05 Ω. In continua i condensatori non contano.</p>
-        <p style="margin-top:8px">Calore: P = (V1 − V3) × I + (V1 − V2) × 5 mA; temperatura = 25 °C + P × 65 °C/W (TO-220 senza aletta). Oltre 125 °C il chip si spegne e riparte: lavora a scatti con la frazione accesa che tiene la media a 125 °C. Si risolve il circuito acceso e spento, e il multimetro legge la media pesata.</p>
-        <p style="margin-top:8px">L’oscillazione è un modello qualitativo, non risolto: senza condensatori l’uscita porta un’onda di 280 kHz e 0,45 V di ampiezza, un po’ schiacciata in alto perché il 7805 sa spingere corrente ma non assorbirla; l’ingresso un’onda più piccola, in opposizione. Il multimetro legge la media su un periodo.</p>
-        <p style="margin-top:8px">Ganci: solve(fault) restituisce gli stati acceso e spento; measure(red, black, fault) legge in V⎓; scope(red, black, fault) dà picco-picco e frequenza; temperature(fault) i gradi.</p>
+        <p style="margin-top:8px">Calore: P = (V1 − V3) × I + (V1 − V2) × 5 mA. Il 7805 di queste pagine: TO-220 senza aletta, 65 °C/W; si spegne a 150 °C e riparte a 130 °C (i valori veri cambiano fra marche: guarda il datasheet del tuo). Il chip va verso 25 °C + P × 65 °C/W con una costante di tempo di 20 s, illustrativa. Nel corto lavora a scatti: acceso finché sale da 130 a 150 °C, spento finché torna a 130. La temperatura in tabella è la media del ciclo, 25 °C + 65 °C/W × la potenza media. Si risolve il circuito acceso e spento; il multimetro legge la media pesata sul tempo, l’oscilloscopio segue lo stesso ciclo nel tempo. Sulla scala lenta la media si prende sui giri interi che stanno nello schermo, come la «media di ciclo» di molti oscilloscopi: è quella del multimetro entro 0,02 V (lo schermo ha un punto ogni 25 ms).</p>
+        <p style="margin-top:8px">L’oscillazione è un modello qualitativo, non risolto, di un caso: condensatori mancanti e filtro lontano, coi fili lunghi. Non è una regola: molti 7805 restano stabili anche senza il condensatore d’uscita, e il datasheet di ciascuno dice cosa serve. Frequenza (280 kHz) e ampiezza (0,45 V) sono illustrative: quelle vere dipendono da fili, carico e marca. L’onda è un po’ schiacciata in alto perché il 7805 sa spingere corrente ma non assorbirla; l’ingresso porta un’onda più piccola, in opposizione. Il multimetro legge la media su un periodo; sulla scala lenta l’oscilloscopio la mostra come una banda.</p>
+        <p style="margin-top:8px">Ganci: solve(fault) restituisce gli stati acceso e spento e i tempi del ciclo; measure(red, black, fault) legge in V⎓; scope(red, black, fault, 'fast' o 'slow', t0) dà picco-picco, frequenza e media dello schermo che parte all’istante t0; temperature(fault) i gradi medi; setScale('fast' o 'slow'); scopeGroundOk() dice se il nero è sulla massa.</p>
       </details>
       <noscript><p>Attiva JavaScript per risolvere il circuito e usare gli strumenti. La pagina funziona anche senza connessione.</p></noscript>
     </main>
-    <nav class="page-nav" aria-label="Le altre schede">
-      <a href="regulator-7805.html" rel="prev"><span>Precedente</span>← Regolatore 7805</a>
-      <a href="fuse.html" rel="next"><span>Successiva</span>Fusibile →</a>
+    <nav class="page-nav" aria-label="La scheda e l’indice">
+      <a href="regulator-7805.html" rel="prev"><span>La sua scheda</span>← Regolatore 7805</a>
+      <a href="index.html"><span>Tutte le schede</span>Indice →</a>
     </nav>
   </div>
   <script>
     (() => {
       'use strict';
       const GMIN = 1e-12, VREG = 5, DROP = 2, RO = .01, ILIM = 1.6, IQ = .005, RS = 2, RGND = .01, RLOAD = 50, RSHORT = .05;
-      const TA = 25, RTH = 65, TSHUT = 125, PMAX = (TSHUT - TA) / RTH;
-      const OSC_F = 280e3, OSC_OUT = .45, OSC_IN = .12, WINDOW = 10e-6;
+      // Il 7805 di queste pagine: 65 °C/W senza aletta, si spegne a 150 °C e riparte a 130 °C; costante di tempo 20 s (illustrativa).
+      const TA = 25, RTH = 65, TSHUT = 150, TRESTART = 130, TAU = 20, PMAX = (TSHUT - TA) / RTH;
+      // Oscillazione illustrativa (condensatori mancanti, filtro lontano): frequenza e ampiezza non vengono da un calcolo.
+      const OSC_F = 280e3, OSC_OUT = .45, OSC_IN = .12;
+      const SCALES = { fast: { window: 10e-6, half: '5 µs', end: '10 µs', slow: 4 }, slow: { window: 10, half: '5 s', end: '10 s', slow: 10 } };
       const faultNames = ['ok', 'reg-open', 'vin-low', 'out-short', 'caps-missing'];
       const nodeLabels = ['ingresso, piedino 1', 'massa del 7805, piedino 2', 'uscita, piedino 3', 'massa sotto il carico'];
       const shortLabels = ['IN', 'GND', 'OUT', 'massa'];
@@ -534,8 +563,14 @@
         const tjFree = TA + on.watts * RTH;
         const thermal = tjFree > TSHUT;
         const off = thermal ? newton({ ...base, pass: false }) : on;
-        const duty = thermal ? Math.min(1, (PMAX - off.watts) / (on.watts - off.watts)) : 1;
-        const result = { on, off, thermal, duty, tjFree, temp: thermal ? TSHUT : tjFree, watts: duty * on.watts + (1 - duty) * off.watts, oscillates: fault === 'caps-missing' };
+        // Ciclo termico: acceso sale da 130 verso tjFree fino a 150; spento scende da 150 verso tfOff fino a 130.
+        const tfOff = TA + off.watts * RTH;
+        const tOn = thermal ? TAU * Math.log((tjFree - TRESTART) / (tjFree - TSHUT)) : Infinity;
+        const tOff = thermal ? TAU * Math.log((TSHUT - tfOff) / (TRESTART - tfOff)) : 0;
+        const duty = thermal ? tOn / (tOn + tOff) : 1;
+        const watts = duty * on.watts + (1 - duty) * off.watts;
+        // la media della temperatura sul ciclo è 25 °C + Rth × la potenza media
+        const result = { on, off, thermal, duty, tOn, tOff, period: tOn + tOff, tjFree, tfOff, temp: TA + watts * RTH, watts, oscillates: fault === 'caps-missing' };
         cache.set(fault, result);
         return result;
       }
@@ -554,17 +589,48 @@
         const mean = sol => { let sum = 0; for (let k = 0; k < N; k++) { const t = k / N / OSC_F; sum += nodeAt(sol, red, t, fault) - nodeAt(sol, black, t, fault); } return sum / N; };
         return s.duty * mean(s.on) + (1 - s.duty) * mean(s.off);
       }
-      function samples(red, black, fault = 'ok', count = 400) {
-        const s = solve(fault), sol = s.on;
-        return Array.from({ length: count + 1 }, (_, k) => { const t = k / count * WINDOW; return { t, v: nodeAt(sol, red, t, fault) - nodeAt(sol, black, t, fault) }; });
+      // Lo stato all'istante t (secondi veri): lo stesso per multimetro, oscilloscopio e termometro.
+      function stateAt(fault, t) {
+        const s = solve(fault);
+        if (!s.thermal) return { on: true, sol: s.on, temp: s.temp };
+        const u = ((t % s.period) + s.period) % s.period;
+        if (u < s.tOn) return { on: true, sol: s.on, temp: s.tjFree - (s.tjFree - TRESTART) * Math.exp(-u / TAU) };
+        return { on: false, sol: s.off, temp: s.tfOff + (TSHUT - s.tfOff) * Math.exp(-(u - s.tOn) / TAU) };
       }
-      function scope(red, black, fault = 'ok') {
+      // L'oscillazione su un periodo: media, minimo e massimo attorno alla continua.
+      function oscStats(red, black, fault) {
+        if (fault !== 'caps-missing') return { mean: 0, lo: 0, hi: 0 };
+        const N = 720, xs = Array.from({ length: N }, (_, k) => { const th = 2 * Math.PI * k / N; return oscAmp[red - 1] * wave(th + oscPhase[red - 1]) - oscAmp[black - 1] * wave(th + oscPhase[black - 1]); });
+        return { mean: xs.reduce((a, b) => a + b, 0) / N, lo: Math.min(...xs), hi: Math.max(...xs) };
+      }
+      // Lo schermo dell'oscilloscopio: count + 1 punti dall'istante t0. Sulla scala lenta l'oscillazione è una banda (lo, hi).
+      function samples(red, black, fault = 'ok', scale = 'fast', t0 = 0, count = 400) {
+        const W = SCALES[scale].window;
+        if (scale === 'fast') {
+          const sol = stateAt(fault, t0).sol;
+          return Array.from({ length: count + 1 }, (_, k) => { const t = k / count * W, v = nodeAt(sol, red, t, fault) - nodeAt(sol, black, t, fault); return { t, v, lo: v, hi: v }; });
+        }
+        const o = oscStats(red, black, fault);
+        return Array.from({ length: count + 1 }, (_, k) => {
+          const t = k / count * W, sol = stateAt(fault, t0 + t).sol, base = sol.v[red - 1] - sol.v[black - 1];
+          return { t, v: base + o.mean, lo: base + o.lo, hi: base + o.hi };
+        });
+      }
+      function scope(red, black, fault = 'ok', scale = 'fast', t0 = 0) {
         checkProbe(red); checkProbe(black); checkFault(fault);
-        const xs = samples(red, black, fault).map(p => p.v), pp = Math.max(...xs) - Math.min(...xs);
-        return { pp, freq: pp > 1e-3 ? OSC_F : 0 };
+        if (!SCALES[scale]) throw new RangeError('Scala: fast o slow.');
+        const pts = samples(red, black, fault, scale, t0), s = solve(fault);
+        const pp = Math.max(...pts.map(p => p.hi)) - Math.min(...pts.map(p => p.lo));
+        // media sui giri interi che stanno nello schermo (la «media di ciclo» di molti oscilloscopi)
+        const W = SCALES[scale].window, cut = scale === 'slow' && s.thermal && s.period <= W ? Math.floor(W / s.period) * s.period : W;
+        const inCut = pts.slice(0, -1).filter(p => p.t < cut);
+        const mean = inCut.reduce((a, p) => a + p.v, 0) / inCut.length;
+        const jumps = s.thermal && Math.abs((s.on.v[red - 1] - s.on.v[black - 1]) - (s.off.v[red - 1] - s.off.v[black - 1])) > 1e-3;
+        const freq = scale === 'fast' ? (pp > 1e-3 ? OSC_F : 0) : jumps ? 1 / s.period : 0;
+        return { pp, freq, mean };
       }
       const temperature = (fault = 'ok') => solve(fault).temp;
-      window.solve = solve; window.model = solve; window.measure = measure; window.scope = scope; window.temperature = temperature;
+      window.solve = solve; window.model = solve; window.measure = measure; window.scope = scope; window.temperature = temperature; window.stateAt = stateAt;
 
       // ---------------- interfaccia ----------------
       const $ = id => document.getElementById(id);
@@ -575,15 +641,15 @@
       const volts = x => `${(Math.abs(x) < 10 ? two : one).format(Math.abs(x) < .005 ? 0 : x).replace('-', '−')} V`;
       const amps = a => { a = Math.abs(a); return a < 1e-4 ? '0 mA' : a < 1 ? `${zero.format(a * 1000)} mA` : `${compact.format(a)} A`; };
       const deg = t => `${zero.format(t)}\u00a0°C`;
-      const khz = f => f ? `${zero.format(f / 1000)} kHz` : '—';
+      const khz = f => !f ? '—' : f >= 1000 ? `${zero.format(f / 1000)} kHz` : `${compact.format(f)} Hz`;
       const watt = w => `${(w < 10 ? two : one).format(w)}\u00a0W`;
       const faultLabels = Object.fromEntries([...$('fault').options].map(o => [o.value, o.textContent]));
       const explanations = {
         ok: () => { const s = solve('ok'); return `Ingresso ${volts(s.on.v[0])}, uscita ${volts(s.on.v[2])}. Sul 7805 restano ${volts(s.on.v[0] - s.on.v[2])} per ${amps(s.on.pass)}: ${watt(s.watts)}. Scalda (circa ${deg(s.temp)}) ma regge senza aletta.`; },
         'reg-open': () => `Il 7805 è interrotto dentro. Sul piedino 1 ci sono ${volts(measure(1, 4, 'reg-open'))}, sul 3 zero: fra 1 e 3 trovi tutta la tensione. È la diga. E il chip è freddo, perché non passa niente.`,
         'vin-low': () => `L’alimentazione dà solo 6 V: sul piedino 1 arrivano ${volts(measure(1, 4, 'vin-low'))}, meno dei 7 che servono. Il 7805 è tutto aperto e l’uscita cede a ${volts(measure(3, 4, 'vin-low'))}: segue l’ingresso meno 2 V. Il 7805 è sano: il guasto è a monte (trasformatore, ponte, elettrolitico).`,
-        'out-short': () => { const s = solve('out-short'); return `Il carico è in corto. Il 7805 limita la corrente a ${amps(s.on.pass)}: l’uscita va quasi a zero e l’ingresso crolla a ${volts(s.on.v[0])}, perché l’alimentazione ha 2 Ω interni. Dissipa ${watt(s.on.watts)}: in pochi secondi arriva a 125 °C, si spegne, si raffredda e riparte. Il multimetro legge la media e i numeri saltano. Stacca il carico: se l’uscita torna a 5 V, il colpevole è lui.`; },
-        'caps-missing': () => { const sc = scope(3, 4, 'caps-missing'); return `Senza i due condensatori il 7805 oscilla: sull’uscita c’è un’onda di ${volts(sc.pp)} picco-picco a ${khz(sc.freq)} sopra i 5 V. Il multimetro fa la media e legge ${volts(measure(3, 4, 'caps-missing'))}: quasi giusto. L’oscilloscopio la vede subito. Rimetti 0,33 µF e 0,1 µF vicinissimi ai piedini.`; },
+        'out-short': () => { const s = solve('out-short'); return `Il carico è in corto. Il 7805 limita la corrente a ${amps(s.on.pass)}: l’uscita va quasi a zero e l’ingresso crolla a ${volts(s.on.v[0])}, perché l’alimentazione ha 2 Ω interni. Dissipa ${watt(s.on.watts)}: in mezzo secondo sale a 150 °C e si spegne, si raffredda e a 130 °C riparte, un giro ogni ${one.format(s.period)} s. Il multimetro legge la media e i numeri saltano; l’oscilloscopio sulla scala lenta mostra il ciclo. Stacca il carico: se l’uscita torna a 5 V, il carico è il primo sospetto. Per esserne sicuro, misura l’ingresso col carico attaccato e prova un carico noto (una resistenza di potenza da 50 Ω): se con quella tiene 5 V, il colpevole è il carico.`; },
+        'caps-missing': () => { const sc = scope(3, 4, 'caps-missing'); return `Qui mancano i due condensatori e il filtro è lontano, coi fili lunghi: in questo caso il 7805 oscilla. Non succede sempre: molti 7805 restano stabili anche senza il condensatore d’uscita, ma niente condensatori sui piedini e fili lunghi sono la ricetta tipica. Sull’uscita c’è un’onda di ${volts(sc.pp)} picco-picco a ${khz(sc.freq)} sopra i 5 V (numeri illustrativi: quelli veri dipendono da fili, carico e marca). Il multimetro fa la media e legge ${volts(measure(3, 4, 'caps-missing'))}: quasi giusto. L’oscilloscopio la vede subito. Rimetti 0,33 µF e 0,1 µF vicinissimi ai piedini, e riguarda.`; },
       };
       const keys = [['vin', 1, 4, 'v'], ['vgnd', 2, 4, 'v'], ['vout', 3, 4, 'v'], ['vdrop', 1, 3, 'v'], ['vpp', 3, 4, 'pp'], ['temp', 0, 0, 't']];
       const keyValue = (key, fault) => { const [, r, b, m] = keys.find(k => k[0] === key); return m === 'pp' ? scope(r, b, fault).pp : m === 't' ? temperature(fault) : measure(r, b, fault); };
@@ -604,8 +670,9 @@
         });
         return [name, { path, length, arrows, offset: 0 }];
       }));
-      let clock = 0, last = null, frame = null, scopePoints = [];
-      const SCOPE_SLOW = 4, CYCLE = 4; // 10 µs in 4 s; un giro acceso + spento in 4 s
+      let clock = 0, last = null, frame = null, scopePoints = [], scale = 'fast', drawnKey = null;
+      const GROUND = [4, 2]; // la massa: il punto 4, e il piedino 2 che è sullo stesso filo
+      window.scopeGroundOk = () => GROUND.includes(black);
 
       function drawLeads() {
         // Ogni filo sale dal lato più vicino al punto toccato: così non attraversa il disegno.
@@ -635,23 +702,41 @@
         const bottom = Math.floor(lo / div) * div, top = Math.max(bottom + 4 * div, Math.ceil(hi / div) * div);
         return { bottom, top: bottom + Math.ceil((top - bottom) / div / 4) * 4 * div };
       }
+      // L'istante da cui parte lo schermo: sulla scala veloce quello di adesso, sulla lenta l'inizio della spazzata.
+      const scopeStart = () => scale === 'fast' ? clock : Math.floor(clock / SCALES.slow.window) * SCALES.slow.window;
+      const scopeKey = () => scale === 'fast' ? `f${stateAt(fault, clock).on}` : `s${scopeStart()}`;
       function drawScopeStatic() {
-        const pts = samples(red, black, fault), xs = pts.map(p => p.v);
-        const { bottom, top } = niceRange(Math.min(...xs), Math.max(...xs));
-        const X = t => 50 + t / WINDOW * 260, Y = v => 172 - (v - bottom) / (top - bottom) * 152;
+        const t0 = scopeStart(), W = SCALES[scale].window;
+        const pts = samples(red, black, fault, scale, t0);
+        const { bottom, top } = niceRange(Math.min(...pts.map(p => p.lo)), Math.max(...pts.map(p => p.hi)));
+        const X = t => 50 + t / W * 260, Y = v => 172 - (v - bottom) / (top - bottom) * 152;
         scopePoints = pts.map(p => [X(p.t), Y(p.v)]);
         $('scope-ghost').setAttribute('d', 'M' + scopePoints.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L'));
+        const band = pts.some(p => p.hi - p.lo > 1e-3) && scale === 'slow';
+        $('scope-band').setAttribute('d', band ? 'M' + pts.map(p => `${X(p.t).toFixed(1)} ${Y(p.hi).toFixed(1)}`).join(' L') + ' L' + pts.slice().reverse().map(p => `${X(p.t).toFixed(1)} ${Y(p.lo).toFixed(1)}`).join(' L') + ' Z' : '');
         const fmt = v => compact.format(Math.abs(v) < 1e-9 ? 0 : v).replace('-', '−');
         $('scope-top').textContent = fmt(top); $('scope-bot').textContent = fmt(bottom); $('scope-mid').textContent = fmt((top + bottom) / 2);
-        const sc = scope(red, black, fault);
-        $('pp').textContent = sc.pp > 1e-3 ? volts(sc.pp) : '0 V'; $('pp').dataset.volts = String(sc.pp);
+        $('scope-half').textContent = SCALES[scale].half; $('scope-end').textContent = SCALES[scale].end;
+        const sc = scope(red, black, fault, scale, t0);
+        $('pp').textContent = sc.pp > 1e-3 ? `${volts(sc.pp)}pp` : '0 V'; $('pp').dataset.volts = String(sc.pp);
         $('freq').textContent = khz(sc.freq); $('freq').dataset.hz = String(sc.freq);
-        $('scope-description').textContent = `Rosso ${red} rispetto a nero ${black}: ${sc.freq ? `un’onda di ${volts(sc.pp)} picco-picco a ${khz(sc.freq)}` : 'una riga piatta, continua pulita'}.`;
+        $('scope-avg').textContent = volts(sc.mean); $('scope-avg').dataset.volts = String(sc.mean);
+        const showMean = scale === 'slow' && sc.pp > 1e-3;
+        $('scope-mean').toggleAttribute('hidden', !showMean);
+        if (showMean) { $('scope-mean').setAttribute('y1', Y(sc.mean).toFixed(1)); $('scope-mean').setAttribute('y2', Y(sc.mean).toFixed(1)); }
+        $('scope-time').textContent = scale === 'fast' ? 'Al rallentatore: 10 µs veri durano 4 s.' : 'Tempo vero: 10 s durano 10 s. La riga tratteggiata è la media sui giri interi che stanno nello schermo: la stessa del multimetro.';
+        $('scale-fast').setAttribute('aria-pressed', String(scale === 'fast')); $('scale-slow').setAttribute('aria-pressed', String(scale === 'slow'));
+        $('scope-svg').dataset.scale = scale;
+        const what = scale === 'slow' && band ? `una banda larga ${volts(sc.pp)}: un’onda troppo veloce per questa scala, guardala sui 10 µs`
+          : scale === 'slow' && sc.freq ? `il 7805 che si accende e si spegne, ${volts(sc.pp)} picco-picco, un giro ogni ${one.format(1 / sc.freq)} s; media ${volts(sc.mean)}`
+          : sc.freq ? `un’onda di ${volts(sc.pp)} picco-picco a ${khz(sc.freq)}` : 'una riga piatta, continua pulita';
+        $('scope-description').textContent = `Rosso ${red} rispetto a nero ${black}: ${what}.`;
+        drawnKey = scopeKey();
       }
 
-      const STOPS = [[25, [63, 143, 163]], [75, [224, 160, 48]], [125, [210, 58, 42]]];
+      const STOPS = [[25, [63, 143, 163]], [75, [224, 160, 48]], [150, [210, 58, 42]]];
       function heatColor(t) {
-        t = Math.max(25, Math.min(125, t));
+        t = Math.max(25, Math.min(150, t));
         for (let k = 1; k < STOPS.length; k++) if (t <= STOPS[k][0]) {
           const [t0, c0] = STOPS[k - 1], [t1, c1] = STOPS[k], f = (t - t0) / (t1 - t0);
           return `rgb(${c0.map((c, j) => Math.round(c + f * (c1[j] - c))).join(' ')})`;
@@ -660,11 +745,8 @@
       }
 
       function renderMotion(delta = 0) {
-        const s = solve(fault);
-        // ciclo termico: acceso per la frazione duty del giro, poi spento
-        const f = (clock % CYCLE) / CYCLE, on = !s.thermal || reduce.matches || f < s.duty;
-        const sol = on ? s.on : s.off;
-        const temp = s.thermal ? (on ? 112 + 13 * Math.min(1, f / s.duty) : 125 - 13 * (f - s.duty) / (1 - s.duty)) : s.temp;
+        // ciclo termico: lo stesso istante per termometro, frecce e oscilloscopio
+        const st = stateAt(fault, clock), sol = st.sol, temp = st.temp;
         $('tab').style.fill = heatColor(temp);
         $('temp-label').textContent = `≈ ${deg(temp)}`;
         const level = Math.min(1, sol.watts / 3);
@@ -687,8 +769,9 @@
             arrow.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(af.y - b.y, af.x - b.x) * 180 / Math.PI + (a < 0 ? 180 : 0)})`);
           });
         }
-        const n = scopePoints.length;
-        const upto = reduce.matches ? n : Math.max(1, Math.floor(((clock % SCOPE_SLOW) / SCOPE_SLOW) * n));
+        if (scopeKey() !== drawnKey) drawScopeStatic();
+        const n = scopePoints.length, sweep = SCALES[scale].slow;
+        const upto = reduce.matches ? n : Math.max(1, Math.floor(((clock % sweep) / sweep) * n));
         $('scope-trace').setAttribute('d', 'M' + scopePoints.slice(0, upto).map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L'));
         const pen = scopePoints[Math.min(upto, n - 1)];
         $('scope-pen').setAttribute('cx', pen[0]); $('scope-pen').setAttribute('cy', pen[1]);
@@ -724,7 +807,7 @@
         const vOn = s.on.v[red - 1] - s.on.v[black - 1], vOff = s.off.v[red - 1] - s.off.v[black - 1];
         const jumps = s.thermal && Math.abs(vOn - vOff) > .05;
         $('jump-note').hidden = !jumps;
-        $('jump-note').textContent = jumps ? `Il numero salta: ${volts(vOn)} quando il 7805 è acceso, ${volts(vOff)} quando è spento. Qui la media.` : '';
+        $('jump-note').textContent = jumps ? `Il numero salta: ${volts(vOn)} quando il 7805 è acceso, ${volts(vOff)} quando è spento. Qui la media sul tempo: è la riga tratteggiata dell’oscilloscopio sulla scala lenta.` : '';
         $('red-name').textContent = `${red} · ${shortLabels[red - 1]}`;
         $('black-name').textContent = `${black} · ${shortLabels[black - 1]}`;
         $('next-probe').textContent = `Prossimo tocco nel circuito: ${nextProbe === 'red' ? 'rosso' : 'nero'}.`;
@@ -740,10 +823,12 @@
         $('caps').classList.toggle('absent', !hidden && fault === 'caps-missing');
         $('current-reading').hidden = hidden;
         const iload = s.duty * s.on.iload + (1 - s.duty) * s.off.iload;
-        $('current-reading').textContent = `Nel carico, in media: ${amps(iload)}. Il 7805 dissipa ${watt(s.watts)}${s.thermal ? ' in media, a scatti' : ''}: circa ${deg(s.temp)} senza aletta.`;
+        $('current-reading').textContent = `Nel carico, in media: ${amps(iload)}. Il 7805 dissipa ${watt(s.watts)}${s.thermal ? ' in media, a scatti' : ''}: circa ${deg(s.temp)} senza aletta${s.thermal ? ' (media del ciclo fra 130 e 150 °C)' : ''}.`;
+        $('scope-ground-warn').hidden = GROUND.includes(black);
+        $('scope-ground-warn').textContent = GROUND.includes(black) ? '' : 'Il nero non è sulla massa (punto 4, o il 2 che è sullo stesso filo). Qui va bene: la sonda virtuale è differenziale. Con una sonda normale, no: guarda il riquadro qui sotto.';
         $('key-table').hidden = hidden; $('fault-control').hidden = hidden;
         $('danger').hidden = hidden || !s.thermal;
-        $('danger').textContent = s.thermal ? `Limite termico: acceso dissiperebbe ${watt(s.on.watts)} e sulla carta arriverebbe a ${deg(s.tjFree)}. A 125 °C si spegne e riparte; acceso solo il ${zero.format(s.duty * 100)} % del tempo.` : '';
+        $('danger').textContent = s.thermal ? `Limite termico: acceso dissiperebbe ${watt(s.on.watts)} e sulla carta arriverebbe a ${deg(s.tjFree)}. Il 7805 di queste pagine si spegne a 150 °C e riparte a 130 °C: acceso solo il ${zero.format(s.duty * 100)} % del tempo, un giro ogni ${one.format(s.period)} s. Metti l’oscilloscopio sulla scala lenta per vederlo.` : '';
         if (!hidden) updateTable();
         drawScopeStatic(); renderMotion(); sync(); drawLeads();
       }
@@ -781,6 +866,9 @@
       }
       document.querySelectorAll('[data-node]').forEach(node => activate(node, () => selectProbe(nextProbe, Number(node.dataset.node))));
       $('fault').addEventListener('input', () => window.setFault($('fault').value));
+      window.setScale = name => { if (!SCALES[name]) throw new RangeError('Scala: fast o slow.'); scale = name; drawScopeStatic(); renderMotion(); };
+      $('scale-fast').addEventListener('click', () => window.setScale('fast'));
+      $('scale-slow').addEventListener('click', () => window.setScale('slow'));
       $('guess').innerHTML = $('fault').innerHTML;
       function startQuiz() {
         quizActive = true; quizRevealed = false; records = [];

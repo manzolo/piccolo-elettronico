@@ -159,6 +159,15 @@
     .ac-reading { display: block; margin-top: 10px; font-size: 26px; font-weight: 700; color: var(--current); font-variant-numeric: tabular-nums; }
     .current-meter { height: 12px; margin: 8px 0; overflow: hidden; border-radius: 6px; background: var(--track); }
     #ac-fill { height: 100%; width: 0; background: var(--current); border-radius: inherit; }
+    .discharge { margin-top: 20px; padding: 18px; }
+    .discharge p, .discharge li { font-size: 15px; }
+    .discharge ol { margin: 0 0 14px; padding-left: 22px; }
+    .discharge li + li { margin-top: 6px; }
+    .discharge .control { margin-top: 14px; }
+    .discharge-readings { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--current-soft); font-size: 15px; font-variant-numeric: tabular-nums; }
+    .discharge-readings p { margin: 0; }
+    .discharge-readings p + p { margin-top: 4px; }
+    .discharge-readings output { color: var(--current); font-weight: 700; }
   </style>
 <style>.lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}.lab-link small{display:block;font-weight:400;opacity:.9}</style>
 </head>
@@ -300,12 +309,42 @@
       <a class="lab-link" href="capacitor-faults.html"><span>Guasti col condensatore<small>Rompi un pezzo, misura col multimetro, trova il colpevole.</small></span><span aria-hidden="true">→</span></a>
       <aside class="repair" aria-labelledby="repair-title">
         <h2 id="repair-title">Per ripararlo</h2>
-        <p>Un elettrolitico può avere la capacità giusta e funzionare male: col tempo cresce la sua resistenza interna (ESR). Il multimetro non la vede: serve un misuratore di ESR (per esempio il Peak ESR70).<br>E attenzione: un condensatore grosso resta carico anche dopo aver staccato la corrente. <strong>Prima di toccarlo, misura la tensione ai suoi capi e scaricalo attraverso una resistenza.</strong></p>
+        <p>Un elettrolitico può avere la capacità giusta e funzionare male: col tempo cresce la sua resistenza interna (ESR). Il multimetro non la vede: serve un misuratore di ESR (per esempio il Peak ESR70).<br>E attenzione: un condensatore grosso resta carico anche dopo aver staccato la corrente. <strong>Prima di toccarlo, misura la tensione ai suoi capi e scaricalo attraverso una resistenza</strong>: qui sotto, come.</p>
       </aside>
+
+      <section class="experiment discharge" aria-labelledby="discharge-title">
+        <h2 id="discharge-title">Scaricarlo davvero</h2>
+        <ol>
+          <li>Stacca la spina e <strong>misura</strong> la tensione ai capi del condensatore.</li>
+          <li>Fai il conto. Dentro c’è l’energia E = ½ · C · V². Prova facile: 1000 µF a 12 V sono 0,07 J. Con 1 kΩ, all’inizio la resistenza scalda V² ÷ R = 0,14 W: una da ¼ W basta. In 5 · R · C = 5 s è quasi a zero.</li>
+          <li>Prova vera: dopo il ponte di un alimentatore da rete, 470 µF a 325 V sono <strong>quasi 25 J</strong>. Con 22 kΩ all’inizio sono 4,8 W: serve una resistenza di potenza da 5 W (a filo o ceramica). Deve reggere anche la <strong>tensione</strong>: le piccole da ¼ W arrivano di solito a 200–250 V. Tempo: 5 · R · C = 52 s, quasi un minuto. Con 10 kΩ fa prima (24 s), ma all’inizio sono 10,6 W.</li>
+          <li>Tienila con <strong>puntali isolati</strong> o coccodrilli, mai con le dita, e aspetta il tempo del conto.</li>
+          <li>Alla fine <strong>misura di nuovo</strong>: la tensione deve essere vicina a zero. Solo allora lo tocchi.</li>
+        </ol>
+        <p><strong>Mai un cacciavite in corto</strong> fra i piedini: scintilla, schegge di metallo, piedini e piste rovinati, e il condensatore si può danneggiare dentro.</p>
+        <div class="control">
+          <label for="dc">Capacità <output id="dc-value" for="dc">470 µF</output></label>
+          <input id="dc" type="range" min="0" max="5" step="1" value="2" aria-valuetext="470 µF">
+        </div>
+        <div class="control">
+          <label for="dv">Tensione <output id="dv-value" for="dv">325 V</output></label>
+          <input id="dv" type="range" min="0" max="5" step="1" value="4" aria-valuetext="325 V">
+        </div>
+        <div class="control">
+          <label for="dr">Resistenza per scaricarlo <output id="dr-value" for="dr">22 kΩ</output></label>
+          <input id="dr" type="range" min="0" max="6" step="1" value="6" aria-valuetext="22 kΩ">
+        </div>
+        <div class="discharge-readings" aria-live="polite" aria-atomic="true">
+          <p>Energia dentro: <output id="d-energy" data-joules="0">—</output></p>
+          <p>All’inizio nella resistenza: <output id="d-power" data-watts="0">—</output></p>
+          <p>Quasi a zero dopo 5 · R · C: <output id="d-time" data-seconds="0">—</output></p>
+          <p id="d-advice"></p>
+        </div>
+      </section>
     </main>
     <nav class="page-nav" aria-label="Le altre schede">
-      <a href="resistor.html" rel="prev"><span>Precedente</span>← Resistenza</a>
-      <a href="inductor.html" rel="next"><span>Successiva</span>Bobina →</a>
+      <a href="resistor.html" rel="prev"><span>Scheda precedente</span>← Resistenza</a>
+      <a href="inductor.html" rel="next"><span>Scheda successiva</span>Bobina →</a>
     </nav>
   </div>
 
@@ -511,6 +550,46 @@
       get('mode').addEventListener('click', () => { charging = !charging; restart(); });
       motionPreference.addEventListener('change', syncAnimation);
       document.addEventListener('visibilitychange', syncAnimation);
+      update();
+    })();
+  </script>
+  <script>
+    (() => {
+      'use strict';
+      // Scarica di un condensatore in una resistenza: farad, volt, ohm.
+      window.discharge = (c, v, r) => ({ joules: 0.5 * c * v * v, watts: v * v / r, amps: v / r, seconds: 5 * r * c });
+      const caps = [100e-6, 220e-6, 470e-6, 1000e-6, 2200e-6, 4700e-6];
+      const volts = [12, 25, 50, 160, 325, 400];
+      const ohms = [100, 470, 1000, 2200, 4700, 10000, 22000];
+      const ratings = [0.25, 0.5, 1, 2, 5, 10, 25, 50, 100];
+      const n1 = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+      const n2 = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 });
+      const get = id => document.getElementById(id);
+      const fmtF = f => `${n1.format(f * 1e6)} µF`;
+      const fmtR = r => r >= 1000 ? `${n1.format(r / 1000)} kΩ` : `${n1.format(r)} Ω`;
+      const fmtJ = j => j < 1 ? `${n2.format(j)} J` : `${n1.format(j)} J`;
+      const fmtW = w => w < 1 ? `${n2.format(w)} W` : `${n1.format(w)} W`;
+      const fmtRating = w => ({ 0.25: '¼ W', 0.5: '½ W' })[w] || `${n1.format(w)} W`;
+      const fmtS = s => s < 60 ? `${n1.format(s)} s` : `${n1.format(s / 60)} minuti`;
+      function update() {
+        const c = caps[+get('dc').value], v = volts[+get('dv').value], r = ohms[+get('dr').value];
+        const d = window.discharge(c, v, r);
+        [['dc', 'dc-value', fmtF(c)], ['dv', 'dv-value', `${v} V`], ['dr', 'dr-value', fmtR(r)]].forEach(([input, out, text]) => {
+          get(out).textContent = text;
+          get(input).setAttribute('aria-valuetext', text);
+        });
+        get('d-energy').dataset.joules = String(d.joules);
+        get('d-energy').textContent = `${fmtJ(d.joules)} (½ · C · V²)`;
+        get('d-power').dataset.watts = String(d.watts);
+        get('d-power').textContent = `${fmtW(d.watts)} (V² ÷ R)`;
+        get('d-time').dataset.seconds = String(d.seconds);
+        get('d-time').textContent = fmtS(d.seconds);
+        const rating = ratings.find(w => w >= d.watts) || ratings[ratings.length - 1];
+        get('d-advice').textContent = `Resistenza da almeno ${fmtRating(rating)}` +
+          (v > 200 ? `, che regga almeno ${v} V: una di potenza, o più resistenze in serie.` : '.') +
+          (v > 50 ? ' Puntali isolati.' : '') + ' Alla fine misura: deve essere vicino a zero.';
+      }
+      ['dc', 'dv', 'dr'].forEach(id => get(id).addEventListener('input', update));
       update();
     })();
   </script>

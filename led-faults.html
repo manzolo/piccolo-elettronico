@@ -348,7 +348,12 @@
       </section>
       <aside class="repair" aria-labelledby="repair-title">
         <h2 id="repair-title">Per ripararlo</h2>
-        <p>Prima la tensione ai capi del LED: circa 2 V e spento = LED rotto; tutta la tensione = LED interrotto o girato (guarda il piedino lungo e il lato piatto); 0 V = non arriva niente, cerca prima.</p>
+        <p>Prima la tensione ai capi del LED, poi quella sulla resistenza: è la seconda misura che decide.</p>
+        <ol>
+          <li><strong>0 V sul LED</strong>: non vuol dire per forza che non arriva niente. Le ipotesi: pila o interruttore, resistenza interrotta, oppure LED in corto. Misura la resistenza (rosso 2, nero 3). Zero: non arriva niente, cerca prima (1 → 2). Quasi tutta la tensione della pila: o la resistenza è interrotta (la diga è lì), o il LED è in corto e passa troppa corrente. Le separi a circuito spento: la resistenza in ohm, il LED in prova diodi.</li>
+          <li><strong>Circa 2 V e spento</strong>: sul LED arriva tensione. Se anche la resistenza ha la sua parte (circa 7 V qui), la corrente passa e il LED è rotto. Prima di cambiarlo controlla il valore della resistenza: se è troppo piccola, brucia anche il nuovo.</li>
+          <li><strong>Tutta la tensione sul LED</strong>: LED interrotto o girato. Guarda il piedino lungo e il lato piatto, poi la prova diodi a circuito spento.</li>
+        </ol>
         <p style="margin-top:8px">Rosso su 3, nero su 4. Il piedino lungo è l’anodo; il lato piatto indica il catodo. Per la prova diodi, spegni il circuito.</p>
       </aside>
       <details>
@@ -358,9 +363,9 @@
       </details>
       <noscript><p>Attiva JavaScript per risolvere il circuito e usare il multimetro. La pagina funziona anche senza connessione.</p></noscript>
     </main>
-    <nav class="page-nav" aria-label="Le altre schede">
-      <a href="led.html" rel="prev"><span>Precedente</span>← LED</a>
-      <a href="transistor.html" rel="next"><span>Successiva</span>Transistor NPN →</a>
+    <nav class="page-nav" aria-label="La scheda e l’indice">
+      <a href="led.html" rel="prev"><span>La sua scheda</span>← LED</a>
+      <a href="index.html"><span>Tutte le schede</span>Indice →</a>
     </nav>
   </div>
   <script>

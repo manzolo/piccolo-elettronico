@@ -138,9 +138,9 @@
       *, *::before, *::after { scroll-behavior: auto !important; }
     }
     /* Trasformatore: rame, ferro e campo; lo schermo dell'oscilloscopio resta scuro in entrambi i temi. */
-    :root { --copper: #b0612a; --copper-edge: #6e3a17; --core: #a3abaa; --core-edge: #7b8584; --screen: #0f1a1d; --screen-grid: rgba(150, 205, 200, .13); --screen-axis: rgba(150, 205, 200, .32); --trace: #ffa65f; --trace-in: #8fc9d3; --glow: rgba(255, 166, 95, .55); }
+    :root { --copper: #b0612a; --copper-edge: #6e3a17; --core: #a3abaa; --core-edge: #7b8584; --screen: #0f1a1d; --screen-grid: rgba(150, 205, 200, .13); --screen-axis: rgba(150, 205, 200, .32); --trace: #ffa65f; --trace-in: #8fc9d3; --glow: rgba(255, 166, 95, .55); --danger: #b3261e; --danger-soft: #fdeceb; }
     @media (prefers-color-scheme: dark) {
-      :root { --copper: #e09a5c; --copper-edge: #6b3a18; --core: #56646a; --core-edge: #758489; }
+      :root { --copper: #e09a5c; --copper-edge: #6b3a18; --core: #56646a; --core-edge: #758489; --danger: #ff8a80; --danger-soft: #3a2222; }
     }
     .symbol-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 8px; align-items: center; }
     .symbol .dot { fill: var(--ink); }
@@ -191,6 +191,10 @@
     #numbers { margin-top: 8px; font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
     #rule { margin-top: 4px; color: var(--muted); font-size: 14px; }
     #overload { margin-top: 8px; font-size: 14px; font-weight: 650; color: var(--current); }
+    #measure-note { margin-top: 8px; }
+    #measure-note.danger { padding: 10px 12px; border: 2px solid var(--danger); border-radius: 12px; background: var(--danger-soft); color: var(--ink); }
+    #measure-note.danger strong { color: var(--danger); }
+    #big.danger { color: var(--danger); }
     .wheels-figure { margin: 14px 0 0; padding: 10px 6px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
     .pipe-outer { fill: none; stroke: var(--accent); stroke-linecap: round; stroke-linejoin: round; }
     .pipe-inner { fill: none; stroke: var(--water); stroke-linecap: round; stroke-linejoin: round; }
@@ -354,7 +358,7 @@
         <p id="calculation">230 V × 60 ÷ 1150 = 12,0 V a vuoto.</p>
         <p id="rule"></p>
         <p id="overload" hidden></p>
-        <p style="margin-top:8px">Si misura qui, dal secondario: <strong>multimetro in V~</strong>. Il primario è attaccato alla rete e non si tocca.</p>
+        <p id="measure-note" data-danger="0">Si misura qui, dal secondario: <strong>multimetro in V~</strong>. Il primario è attaccato alla rete e non si tocca.</p>
       </section>
 
       <section class="analogy" aria-labelledby="water-title">
@@ -400,8 +404,8 @@
       </aside>
     </main>
     <nav class="page-nav" aria-label="Le altre schede">
-      <a href="transistor.html" rel="prev"><span>Precedente</span>← Transistor NPN</a>
-      <a href="bridge-rectifier.html" rel="next"><span>Successiva</span>Ponte raddrizzatore →</a>
+      <a href="transistor.html" rel="prev"><span>Scheda precedente</span>← Transistor NPN</a>
+      <a href="bridge-rectifier.html" rel="next"><span>Scheda successiva</span>Ponte raddrizzatore →</a>
     </nav>
   </div>
 
@@ -410,7 +414,7 @@
       'use strict';
       // Modello della scheda: trasformatore da 12 VA quasi ideale, rete 230 V a 50 Hz.
       // Primario 1150 spire e 180 Ω; il secondario ha la stessa finestra di rame: R ∝ spire² (0,5 Ω a 60 spire).
-      const F = 50, PERIOD = 1 / F, VP = 230, NP = 1150, RP = 180, RS60 = 0.5, VA = 12;
+      const F = 50, PERIOD = 1 / F, VP = 230, NP = 1150, RP = 180, RS60 = 0.5, VA = 12, DANGER_V = 50;
       const TURNS = [15, 30, 45, 60, 90, 120, 240, 575, 1150];
       const LOADS = [Infinity, 240, 120, 48, 24, 12];
       function model(ns, rl) {
@@ -568,6 +572,13 @@
         const over = m.pout > VA * 1.05;
         $('overload').hidden = !over;
         $('overload').textContent = over ? `${W(m.pout)}: oltre i ${VA} VA della targa. Il rame scalda e la tensione cala.` : '';
+        // oltre 50 V~ (a vuoto, il caso peggiore) il secondario non è più bassissima tensione: cambia l'avviso
+        const danger = m.open > DANGER_V, note = $('measure-note');
+        note.classList.toggle('danger', danger); big.classList.toggle('danger', danger);
+        note.dataset.danger = danger ? '1' : '0'; big.dataset.danger = danger ? '1' : '0';
+        note.innerHTML = danger
+          ? `<strong>Tensione pericolosa anche se isolata:</strong> ${V(m.open, 0)} a vuoto, oltre i ${DANGER_V} V~. L’isolamento ti separa dalla rete, non da questi volt. Si misura come sulla rete: a spina staccata attacchi i puntali con i coccodrilli, poi accendi, mani lontane.`
+          : 'Si misura qui, dal secondario: <strong>multimetro in V~</strong>. Fino a 50 V~ è bassa tensione. Il primario è attaccato alla rete e non si tocca.';
         $('ip-out').textContent = A(m.ip); $('is-out').textContent = A(m.amps);
         drawScopeStatic();
         buildWheels();

@@ -212,7 +212,7 @@
     #quiz-result { font-weight: 650; }
     details { margin-top: 22px; font-size: 14px; color: var(--muted); }
     summary { cursor: pointer; min-height: 44px; color: var(--accent); }
-    /* Zener: quattro punti, il dito sui pezzi per sentire il calore. */
+    /* Zener: quattro punti, la potenza di ogni pezzo rispetto al suo limite. */
     :root { --hot: #e0453a; --hot-soft: #fde4e1; }
     @media (prefers-color-scheme: dark) { :root { --hot: #ff7b70; --hot-soft: #3d2424; } }
     .probe-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -229,8 +229,9 @@
     .heat-bar { position: relative; height: 12px; margin-top: 6px; border-radius: 6px; background: var(--track); overflow: hidden; }
     .heat-bar i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 6px; background: var(--current); transition: width .25s, background .25s; }
     .heat-bar b { position: absolute; top: 0; bottom: 0; left: 83.3%; width: 2px; background: var(--ink); opacity: .55; }
-    .heat-row.scotta .heat-bar i { background: var(--hot); }
-    .heat-row.scotta .heat-head strong { color: var(--hot); }
+    .heat-row.over .heat-bar i { background: var(--hot); }
+    .heat-row.over .heat-head strong { color: var(--hot); }
+    .heat-note { margin-top: 10px; font-size: 14px; color: var(--muted); }
     .heat-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 2px; }
   </style>
 </head>
@@ -240,7 +241,7 @@
     <main>
       <div class="intro">
         <h1>Guasti con lo zener</h1>
-        <p>Dodici volt, una resistenza da 220 Ω, uno zener da 5,1 V e un carico da 1 kΩ. Rompi un pezzo, misura, tocca, trova il colpevole.</p>
+        <p>Dodici volt, una resistenza da 220 Ω, uno zener da 5,1 V e un carico da 1 kΩ. Rompi un pezzo, misura, guarda la potenza, trova il colpevole.</p>
       </div>
       <figure class="symbol">
         <figcaption class="section-label">Il simbolo nello schema</figcaption>
@@ -343,7 +344,7 @@
       </div>
 
       <section class="heat-panel" aria-labelledby="heat-title">
-        <h2 id="heat-title" class="section-label">Il dito sui pezzi · il calore</h2>
+        <h2 id="heat-title" class="section-label">Potenza rispetto al limite</h2>
         <div class="heat-row" id="heat-r" data-watts="0">
           <div class="heat-head"><span>Resistenza · regge ½ W</span><strong id="heat-r-text">—</strong></div>
           <div class="heat-bar"><i></i><b></b></div>
@@ -352,17 +353,18 @@
           <div class="heat-head"><span>Zener · regge ½ W</span><strong id="heat-z-text">—</strong></div>
           <div class="heat-bar"><i></i><b></b></div>
         </div>
-        <div class="heat-scale"><span>fredda</span><span>la tacca è il limite</span><span>0,6 W</span></div>
+        <div class="heat-scale"><span>0 W</span><span>la tacca è il limite</span><span>0,6 W</span></div>
+        <p class="heat-note">È la potenza, non la temperatura: quanto scalda dipende anche dal contenitore, dall’aria intorno e dal tempo. Al banco la temperatura si misura col termometro a contatto o con la termocamera. Con le dita solo a circuito spento e raffreddato.</p>
       </section>
 
       <p class="small" id="current-reading" aria-live="polite"></p>
       <section class="quiz-section" aria-labelledby="quiz-title">
         <h2 id="quiz-title">Indovina il guasto</h2>
-        <p class="small">Un pezzo misterioso, oppure tutto sano. Misura, e senti col dito chi scalda.</p>
+        <p class="small">Un pezzo misterioso, oppure tutto sano. Misura, e guarda chi lavora oltre il suo limite.</p>
         <button type="button" id="quiz" class="primary">Indovina il guasto</button>
         <div id="quiz-panel" hidden>
           <p id="quiz-count" aria-live="polite">0 misure</p>
-          <p class="small">La lettura iniziale conta. Aggiungi una misura scegliendo il nero, oppure cambiando l’interruttore. Durante la prova il dito dice solo fredda, tiepida, calda o scotta.</p>
+          <p class="small">La lettura iniziale conta. Aggiungi una misura scegliendo il nero, oppure cambiando l’interruttore. Durante la prova l’indicatore dice solo la fascia: sotto il 15 %, fino al 60 %, vicino al limite, oltre il limite.</p>
           <ol id="measurement-log" aria-label="Le tue misure"></ol>
           <div id="guess-control"><label for="guess">Il colpevole è…</label><select id="guess"></select></div>
           <button type="button" id="verify" class="primary">Verifica</button>
@@ -393,29 +395,29 @@
         <h2 id="water-title">Come una diga con lo sfioratore</h2>
         <p>Lo zener è lo sfioratore: tiene il lago al bordo. Zener aperto è uno sfioratore murato: il lago sale finché la ruota del carico non beve tutto quel che arriva. Zener in corto è un buco sul fondo: il lago si svuota, e dalla strettoia passa tutta l’acqua che può.</p>
         <p class="golden-rule">«Dove il circuito è interrotto si trova tutta la tensione; sui pezzi sani, zero.»</p>
-        <p class="small">Vale con l’interruttore aperto: i 12 V sono tutti fra 1 e 2. Quando la corrente passa, ogni pezzo ha la sua caduta, e il guasto si vede dal confronto col sano. Una resistenza troppo piccola non cambia quasi niente sul multimetro: si scopre col dito.</p>
+        <p class="small">Vale con l’interruttore aperto: i 12 V sono tutti fra 1 e 2. Quando la corrente passa, ogni pezzo ha la sua caduta, e il guasto si vede dal confronto col sano. Una resistenza troppo piccola non cambia quasi niente sul multimetro: si scopre dalla potenza, o col termometro.</p>
       </section>
       <aside class="repair" aria-labelledby="repair-title">
         <h2 id="repair-title">Per ripararlo</h2>
         <ol>
           <li>C’è l’alimentazione? 1 → 4: 12 V.</li>
           <li>Lo zener tiene? 3 → 4, acceso e col carico: circa 5,1 V.</li>
-          <li>Più alta: zener aperto. Zero: zener in corto, e la resistenza scotta. Circa 0,7 V: zener girato.</li>
-          <li>Più bassa ma non zero: la resistenza è troppo grande per il carico. Giusta ma lo zener scotta: è troppo piccola. Leggi i colori della resistenza.</li>
+          <li>Più alta: zener aperto. Zero: zener in corto, e la resistenza lavora oltre il suo limite. Circa 0,7 V: zener girato.</li>
+          <li>Più bassa ma non zero: la resistenza è troppo grande per il carico. Giusta ma lo zener è oltre il limite (al banco: molto più caldo del solito, col termometro): è troppo piccola. Leggi i colori della resistenza.</li>
         </ol>
       </aside>
       <details>
         <summary>Cosa c’è dentro questo laboratorio</summary>
         <p>Ogni misura risolve di nuovo il circuito in continua, compreso il voltmetro da 10 MΩ: Newton–Raphson con eliminazione di Gauss, una conduttanza minima verso massa (GMIN) e uno smorzamento che non lascia cambiare una tensione di più di 0,1 V per passo.</p>
         <p style="margin-top:8px">Lo zener ha un ginocchio morbido: al contrario I = I0 · e^((V − VZ0) ÷ 0,05 V), con I0 = 0,5 mA, tarato per dare 5,1 V a 20 mA, come nella scheda; per diritto è un diodo di Shockley (IS = 10⁻¹⁴ A). Batteria ideale da 12 V; interruttore chiuso 0,01 Ω. I pezzi aperti valgono 10¹² Ω, i corti 0,01 Ω.</p>
-        <p style="margin-top:8px">Il calore è la potenza: V × I nello zener, I² × R nella resistenza. Il dito dice fredda sotto il 15 % della potenza che il pezzo regge, tiepida fino al 60 %, calda fino al 100 %, poi scotta. Non si simula il danno: un pezzo che scotta qui resta com’è.</p>
+        <p style="margin-top:8px">L’indicatore è la potenza rispetto al limite: V × I nello zener, I² × R nella resistenza, divisa per il ½ W che il pezzo regge. Fasce: sotto il 15 %, fino al 60 %, vicino al limite (fino al 100 %), oltre il limite. Non è una temperatura: non c’è un modello termico (contenitore, aria, tempo). Non si simula il danno: un pezzo oltre il limite qui resta com’è.</p>
         <p style="margin-top:8px">Ganci: solve(fault, switchOn) dà tensioni, correnti e potenze; measure(red, black, fault, switchOn) la lettura del multimetro.</p>
       </details>
       <noscript><p>Attiva JavaScript per risolvere il circuito e usare il multimetro. La pagina funziona anche senza connessione.</p></noscript>
     </main>
-    <nav class="page-nav" aria-label="Le altre schede">
-      <a href="zener.html" rel="prev"><span>Precedente</span>← Diodo zener</a>
-      <a href="regulator-7805.html" rel="next"><span>Successiva</span>Regolatore 7805 →</a>
+    <nav class="page-nav" aria-label="La scheda e l’indice">
+      <a href="zener.html" rel="prev"><span>La sua scheda</span>← Diodo zener</a>
+      <a href="index.html"><span>Tutte le schede</span>Indice →</a>
     </nav>
   </div>
   <script>
@@ -520,8 +522,11 @@
         const r = solve(fault, switchOn, red, black);
         return r.v[nodeNames[red - 1]] - r.v[nodeNames[black - 1]];
       };
-      const feel = watts => { const k = watts / P_MAX; return k < .15 ? 'fredda' : k < .6 ? 'tiepida' : k < 1 ? 'calda' : 'scotta'; };
-      window.feel = feel;
+      // potenza rispetto al limite: fasce, non temperature
+      const LOAD_LABELS = { low: 'sotto il 15 %', mid: 'fino al 60 %', near: 'vicino al limite', over: 'oltre il limite' };
+      const loadLevel = watts => { const k = watts / P_MAX; return k < .15 ? 'low' : k < .6 ? 'mid' : k < 1 ? 'near' : 'over'; };
+      const loadLabel = watts => LOAD_LABELS[loadLevel(watts)];
+      window.loadLevel = loadLevel; window.LOAD_LABELS = LOAD_LABELS;
 
       const $ = id => document.getElementById(id);
       const voltFormat = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -535,10 +540,10 @@
       const explanations = {
         ok: s => `Lo zener tiene l’uscita a ${volts(s.v.out)}. La resistenza prende il resto, ${volts(s.v.sw - s.v.out)}: ${current(s.ir)}, di cui ${current(s.il)} al carico e ${current(s.iz)} allo zener.`,
         'z-open': s => `Lo sfioratore è murato: resta il partitore fra 220 Ω e il carico da 1 kΩ, e l’uscita sale a ${volts(s.v.out)}. È il carico a rischiare: riceve molto più dei 5,1 V per cui è fatto.`,
-        'z-short': s => `Lo zener è diventato un filo: l’uscita è a ${volts(s.v.out)}. Tutta la tensione sta sulla resistenza: ${current(s.ir)} e ${watts(s.pr)} in una resistenza da ½ W. Scotta.`,
-        'z-reversed': s => `Lo zener ha il catodo verso massa: conduce per diritto come un diodo normale e tiene solo ${volts(s.v.out)}. La resistenza prende quasi tutto: ${watts(s.pr)}, scotta. Gira il pezzo: la fascia va verso il +.`,
+        'z-short': s => `Lo zener è diventato un filo: l’uscita è a ${volts(s.v.out)}. Tutta la tensione sta sulla resistenza: ${current(s.ir)} e ${watts(s.pr)} in una resistenza da ½ W: oltre il limite.`,
+        'z-reversed': s => `Lo zener ha il catodo verso massa: conduce per diritto come un diodo normale e tiene solo ${volts(s.v.out)}. La resistenza prende quasi tutto: ${watts(s.pr)}, oltre il limite. Gira il pezzo: la fascia va verso il +.`,
         'r-big': s => `Al posto di 220 Ω c’è una 2,2 kΩ. Passano ${current(s.ir)}: non bastano nemmeno al carico. Lo zener si spegne e l’uscita cala a ${volts(s.v.out)}.`,
-        'r-small': s => `Al posto di 220 Ω c’è una 47 Ω. Il multimetro legge ${volts(s.v.out)}, quasi giusto. Ma passano ${current(s.ir)}: lo zener prende ${watts(s.pz)} e la resistenza ${watts(s.pr)}. Senti col dito: scottano tutti e due.`
+        'r-small': s => `Al posto di 220 Ω c’è una 47 Ω. Il multimetro legge ${volts(s.v.out)}, quasi giusto. Ma passano ${current(s.ir)}: lo zener prende ${watts(s.pz)} e la resistenza ${watts(s.pr)}. Tutti e due oltre il limite. Al banco lo conferma il termometro a contatto.`
       };
       const keys = [['vbat', 1, 4], ['vsw', 1, 2], ['vr', 2, 3], ['vz', 3, 4]];
       let fault = 'ok', switchOn = true, red = 3, black = 4, nextProbe = 'red';
@@ -566,7 +571,7 @@
           const angle = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI + (flow.direction < 0 ? 180 : 0);
           arrow.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${angle})`);
         });
-        // onde di calore: si vedono quando il pezzo è caldo o scotta
+        // onde di calore: si vedono quando il pezzo è vicino o oltre il limite
         const t = (lastTime ?? 0) / 1000, still = motionPreference.matches;
         [['heat-r-waves', heatR], ['heat-z-waves', heatZ]].forEach(([id, k]) => {
           $(id).querySelectorAll('.heat').forEach((h, i) => {
@@ -611,9 +616,9 @@
         heatR = s.pr / P_MAX; heatZ = s.pz / P_MAX;
         const hide = quizActive && !quizRevealed;
         for (const [id, w] of [['heat-r', s.pr], ['heat-z', s.pz]]) {
-          const row = $(id), word = feel(w);
-          row.dataset.watts = String(w); row.dataset.feel = word;
-          row.classList.toggle('scotta', word === 'scotta');
+          const row = $(id), level = loadLevel(w), word = LOAD_LABELS[level];
+          row.dataset.watts = String(w); row.dataset.load = level;
+          row.classList.toggle('over', level === 'over');
           row.querySelector('.heat-bar i').style.width = `${Math.min(100, w / 0.6 * 100).toFixed(1)}%`;
           $(`${id}-text`).textContent = hide ? word : `${watts(w)} · ${word}`;
         }
@@ -718,7 +723,7 @@
       $('verify').addEventListener('click', () => {
         quizRevealed = true;
         const correct = $('guess').value === fault;
-        $('quiz-result').textContent = `${correct ? 'Giusto!' : 'Non è questo.'} ${faultLabels[fault]}. Le barre arancioni segnalano le letture che si scostano da sano di almeno 0,30 V.${fault === 'ok' ? ' Nessuno scarto: il circuito è sano.' : ''}${fault === 'r-small' ? ' Qui il multimetro dice poco: la prova è il calore.' : ''}`;
+        $('quiz-result').textContent = `${correct ? 'Giusto!' : 'Non è questo.'} ${faultLabels[fault]}. Le barre arancioni segnalano le letture che si scostano da sano di almeno 0,30 V.${fault === 'ok' ? ' Nessuno scarto: il circuito è sano.' : ''}${fault === 'r-small' ? ' Qui il multimetro dice poco: la prova è la potenza; al banco, il termometro.' : ''}`;
         $('quiz-result').hidden = false; $('again').hidden = false; $('verify').hidden = true; $('guess-control').hidden = true;
         update(); renderLog();
         const evidence = [];
@@ -728,7 +733,7 @@
         }
         const now = solve(fault, true), ok = solve('ok', true);
         for (const [name, w, w0] of [['la resistenza', now.pr, ok.pr], ['lo zener', now.pz, ok.pz]]) {
-          if (feel(w) !== feel(w0)) evidence.push({ text: `Il dito sul${name}: ${feel(w)} · da sano ${feel(w0)}`, difference: 0.29 });
+          if (loadLevel(w) !== loadLevel(w0)) evidence.push({ text: `Potenza nel${name}: ${loadLabel(w)} · da sano ${loadLabel(w0)}`, difference: 0.29 });
         }
         evidence.sort((a, b) => b.difference - a.difference);
         $('quiz-evidence').replaceChildren();

@@ -308,8 +308,8 @@
     </main>
 
     <nav class="page-nav" aria-label="Le altre schede">
-      <a href="capacitor.html" rel="prev"><span>Precedente</span>← Condensatore</a>
-      <a href="diode.html" rel="next"><span>Successiva</span>Diodo →</a>
+      <a href="capacitor.html" rel="prev"><span>Scheda precedente</span>← Condensatore</a>
+      <a href="diode.html" rel="next"><span>Scheda successiva</span>Diodo →</a>
     </nav>
   </div>
 
@@ -320,6 +320,12 @@
       // Secondi, henry, ampere. Il picco è il valore assoluto in volt.
       window.model = (t, l) => 0.12 * (1 - Math.exp(-t * 100 / l));
       window.spike = (i, diode) => diode ? 0.7 : i * 10000;
+      // Scarica nel diodo: L·di/dt = −(Vf + R·I), con Vf costante. La corrente cala più in fretta
+      // di I₀·e^(−Rt/L) e arriva a zero in un tempo finito (poi il diodo si spegne).
+      const DIODE_VF = 0.7, COIL_R = 100;
+      window.decay = (t, l, i0) => Math.max(0, (i0 + DIODE_VF / COIL_R) * Math.exp(-COIL_R * t / l) - DIODE_VF / COIL_R);
+      window.decayVolts = (t, l, i0) => { const i = window.decay(t, l, i0); return i > 0 ? -(DIODE_VF + i * COIL_R) : 0; };
+      window.decayEnd = (l, i0) => i0 > 0 ? l / COIL_R * Math.log((i0 + DIODE_VF / COIL_R) / (DIODE_VF / COIL_R)) : 0;
 
       const get = id => document.getElementById(id);
       const setHidden = (id, hidden) => get(id).toggleAttribute('hidden', hidden);
@@ -399,10 +405,11 @@
           amps = initialAmps * Math.exp(-phaseTime * 100 / henries) + window.model(phaseTime, henries);
           volts = 12 - amps * 100;
         } else if (mode === 'decay') {
-          amps = initialAmps * Math.exp(-phaseTime * 100 / henries);
+          amps = window.decay(phaseTime, henries, initialAmps);
           // Ai capi della bobina (morsetti) c'è il diodo: −0,7 V. Sulle spire, cioè senza la sua
           // resistenza interna, la tensione è −(0,7 V + corrente × 100 Ω): parte da circa −12,7 V e cala.
-          volts = amps >= 0.0000001 ? -(0.7 + amps * 100) : 0;
+          // È la stessa equazione della corrente: L·di/dt = −(0,7 + 100·I).
+          volts = window.decayVolts(phaseTime, henries, initialAmps);
         } else {
           amps = 0;
           volts = 0;
@@ -489,8 +496,9 @@
         get('spike').textContent = peak > 100 ? `circa ${Math.round(peak / 10) * 10} V` : formatVolts(peak);
         get('spike').classList.toggle('danger', !diode && peak > 12);
         get('spike-heading').textContent = removed ? 'Colpo togliendo il diodo' : 'Colpo all’ultima apertura';
+        const endMs = window.decayEnd(henries, amps) * 1000;
         get('spike-note').textContent = diode
-          ? 'Il diodo tiene i capi della bobina a 0,7 V: niente colpo. La corrente continua a girare nel diodo e cala.'
+          ? `Il diodo tiene i capi della bobina a 0,7 V: niente colpo. La corrente continua a girare nel diodo e si spegne dopo circa ${number.format(endMs)} ms.`
           : peak > 12 ? 'La bobina forza il passaggio fra i contatti: scintilla! Il transistor rischia di rompersi.'
           : 'Con poca corrente immagazzinata, anche il colpo è piccolo.';
         sparkUntil = elapsed + (diode ? 0 : 1.2);
@@ -511,7 +519,7 @@
           showSpike(diodeInput.checked);
           mode = diodeInput.checked ? 'decay' : 'cut';
           get('state-note').textContent = diodeInput.checked
-            ? 'La pila è scollegata. La corrente gira ancora nella bobina e nel diodo, poi si spegne.'
+            ? `La pila è scollegata. La corrente gira ancora nella bobina e nel diodo e si spegne dopo circa ${number.format(window.decayEnd(henries, amps) * 1000)} ms: il diodo le toglie 0,7 V in più, così fa prima delle 5 L/R della salita.`
             : 'Corrente interrotta di colpo. Ora attiva il diodo e ripeti la prova.';
         }
         switchButton.textContent = closed ? 'Apri l’interruttore' : 'Chiudi l’interruttore';

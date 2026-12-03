@@ -201,6 +201,8 @@
     .energy-bar { position: relative; height: 16px; margin-top: 6px; border-radius: 8px; background: var(--track); overflow: hidden; }
     #energy-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--current); border-radius: 8px 0 0 8px; }
     #energy-fill.over { background: #c8352a; }
+    #cap-energy { margin-top: 8px; font-size: 14px; }
+    #model-limit { margin-top: 8px; padding: 10px 12px; border-left: 4px solid #c8352a; background: var(--current-soft); font-size: 14px; }
     .energy-tick { position: absolute; top: -2px; bottom: -2px; left: 50%; width: 3px; background: var(--ink); }
     .energy-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 3px; }
     .energy-scale span:nth-child(2) { transform: translateX(-10%); color: var(--ink); font-weight: 650; }
@@ -410,6 +412,7 @@
         <p id="numbers" class="numbers"></p>
         <p id="calculation"></p>
         <p id="rule" class="rule"></p>
+        <p id="cap-energy" data-joules="0"></p>
       </section>
 
       <!-- ================= Prova 2: il colpo sulla rete ================= -->
@@ -484,7 +487,8 @@
               <path id="s3b-live" class="live"/>
             </g>
             <text id="s3b-opentext" class="scope-red" x="336" y="250" text-anchor="end"></text>
-            <text id="s3b-crack" class="scope-red" x="0" y="0" text-anchor="middle"></text>
+            <path id="s3b-crackline" d="" fill="none" stroke="#ff7b70" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <text id="s3b-crack" class="scope-red" x="336" y="214" text-anchor="end"></text>
             <circle id="s3-pen" class="pen" r="3.6" cx="44" cy="68"/>
             <text x="44" y="298">0</text><text x="192" y="298" text-anchor="middle">100 µs</text><text x="340" y="298" text-anchor="end">200 µs</text>
             <text x="16" y="312" style="fill:var(--trace);font-weight:700">— all’apparecchio</text>
@@ -510,9 +514,10 @@
 
       <section class="result" aria-label="La tensione che arriva all’apparecchio" aria-live="polite" aria-atomic="true">
         <h2 class="section-label">Il numero che conta · il picco all’apparecchio</h2>
-        <output id="big2" for="kv" data-volts="0" data-open="0" data-energy="0" data-amps="0" data-exploded="0">0 V</output>
+        <output id="big2" for="kv" data-volts="0" data-open="0" data-energy="0" data-amps="0" data-over-limit="0" data-state="tiene">0 V</output>
         <p id="numbers2" class="numbers"></p>
         <p id="rule2" class="rule"></p>
+        <p id="model-limit" hidden></p>
       </section>
 
       <section class="analogy" aria-labelledby="water-title">
@@ -577,15 +582,22 @@
       <a class="lab-link" href="ntc-varistor-faults.html"><span>Guasti all’ingresso<small>NTC aperta, varistore in corto o esploso: misura a spina staccata e trova.</small></span><span aria-hidden="true">→</span></a>
       <aside class="repair" aria-labelledby="repair-title">
         <h2 id="repair-title">Per ripararlo</h2>
-        <p><strong>Tutto a spina staccata.</strong> L’ingresso sta sulla rete: si guarda e si misura in ohm, mai sotto tensione.</p>
-        <p>Un varistore annerito o spaccato, vicino a un fusibile saltato, racconta un picco sulla rete. Si cambiano tutti e due, con un varistore della stessa tensione (275 V per la rete a 230 V).</p>
+        <p><strong>Tutto a spina staccata.</strong> L’ingresso sta sulla rete: si guarda e si misura in ohm, mai sotto tensione. Ma dopo il ponte c’è il condensatore grosso: con 470 µF a circa 325 V tiene ½CV² ≈ 25 J, anche a spina staccata. Prima si misura in V⎓ e si scarica, come nella <a href="capacitor.html#discharge-title">scheda del condensatore</a>.</p>
+        <p>Un varistore annerito o spaccato, vicino a un fusibile saltato, racconta un picco sulla rete. Si cambiano tutti e due. Il fusibile come dice la <a href="fuse.html#repair-title">sua scheda</a>. Il varistore con uno equivalente:</p>
+        <ul id="mov-spare">
+          <li>stessa tensione continuativa in alternata, in <strong>VAC</strong>: 275 VAC per la rete a 230 V. È diversa dalla tensione di varistore stampata nella sigla (430 V a 1 mA);</li>
+          <li>energia che regge (in joule) e corrente impulsiva (in ampere) uguali o più alte: dipendono soprattutto dal diametro del disco;</li>
+          <li>tensione di limitazione uguale o più bassa: è il picco che lascia passare;</li>
+          <li>se l’originale aveva una protezione termica (un fusibile termico attaccato al disco), anche il ricambio.</li>
+        </ul>
+        <p>Lo stesso numero di volt da solo non basta: due varistori da 275 VAC possono reggere energie molto diverse.</p>
         <p>Una NTC aperta: l’apparecchio è morto, ma il fusibile è sano e tutto quello che sta dopo di solito è sano. A freddo deve leggere il suo valore (per esempio 10 Ω).</p>
         <p>Una NTC che non fa in tempo a raffreddarsi (spegni e riaccendi subito) non protegge: il colpo passa quasi intero.</p>
       </aside>
     </main>
     <nav class="page-nav" aria-label="Le altre schede">
-      <a href="fuse.html" rel="prev"><span>Precedente</span>← Fusibile</a>
-      <a href="power-supply-lab.html" rel="next"><span>Successiva</span>Alimentatore completo →</a>
+      <a href="fuse.html" rel="prev"><span>Scheda precedente</span>← Fusibile</a>
+      <a href="index.html" rel="next"><span>Successiva · fine delle schede</span>Indice →</a>
     </nav>
   </div>
 
@@ -671,15 +683,20 @@
           const voc = base + wave(amp, t), v = clampV(voc), i = imov(v);
           energy += v * i * dt;
           if (energy > EMAX && crackAt === null) crackAt = t;
-          if (v > vmax) vmax = v; if (i > imax) imax = i; if (voc > vopen) vopen = voc;
+          if (crackAt === null || t <= crackAt) { if (v > vmax) vmax = v; if (i > imax) imax = i; }
+          if (voc > vopen) vopen = voc;
           if (t <= 190e-6 && t >= nextRec - 1e-12) { zoom.push({ t, v, i, voc, e: energy }); nextRec = t + (t < 6e-6 ? 2e-7 : 1e-6); }
           t += dt;
         }
-        const out = { kv, vmax, imax, energy, vopen, exploded: energy > EMAX, crackAt, zoom, base };
+        // oltre EMAX il calcolo col varistore intatto non vale più: si tagliano picchi e tracce al superamento
+        const overLimit = energy > EMAX;
+        const out = { kv, vmax, imax, energy, vopen, overLimit, valid: !overLimit, state: overLimit ? 'fuori modello' : energy > EMAX * .5 ? 'al limite' : 'tiene', crackAt, zoom: overLimit ? zoom.filter(p => p.t <= crackAt) : zoom, base };
         surgeCache.set(kv, out);
         return out;
       }
-      window.surge = kv => { const s = surge(kv); return { vmax: s.vmax, imax: s.imax, energy: s.energy, vopen: s.vopen, exploded: s.exploded }; };
+      // vmax e imax valgono fino al superamento dei 100 J; energy è quella che il varistore intatto prenderebbe in tutto
+      window.surge = kv => { const s = surge(kv); return { vmax: s.vmax, imax: s.imax, energy: s.energy, vopen: s.vopen, overLimit: s.overLimit, valid: s.valid, state: s.state, crackAt: s.crackAt }; };
+      window.EMAX = EMAX;
       window.movCurrent = imov;
 
       // ================= interfaccia =================
@@ -793,6 +810,10 @@
         $('rule').textContent = watts === 0
           ? `A vuoto la NTC si scalda solo col colpo dell’accensione e poi torna fredda: dopo due minuti è a ${zero.format(S.cold.T)} °C, ${ohm(S.cold.R)}.`
           : `Con ${watts} W, dopo due minuti la NTC è a ${zero.format(S.cold.T)} °C e vale ${ohm(S.cold.R)}: ci perde ${one.format(S.steadyW)} W. Se la riaccendi subito, è ancora calda e il colpo passa: ${A(S.hot.peak)}.`;
+        // energia nel condensatore carico al picco: ½ C V², e la spina staccata non lo scarica
+        const ec = 0.5 * farads * v0 * v0;
+        $('cap-energy').dataset.joules = String(ec);
+        $('cap-energy').innerHTML = `Acceso, il condensatore si carica fino a circa ${zero.format(v0)} V: ½ × ${capText(farads)} × (${zero.format(v0)} V)² ≈ <strong>${J(ec)}</strong>. Staccare la spina non lo scarica. Prima di toccare: misuralo in V⎓ e scaricalo come spiega la <a href="capacitor.html#discharge-title">scheda del condensatore</a>.`;
         drawScope1();
         render1(0);
       }
@@ -894,10 +915,10 @@
         for (let k = 0; k <= 400; k++) {
           const t = k * 1e-4;
           let v = clampV(mains(t));
-          if (H.exploded && t > T_HIT) v = 0;               // fusibile saltato col varistore
+          if (H.overLimit && t > T_HIT) continue;           // fuori modello: dopo il colpo non si disegna
           liveA.push([xa(t), ya(v)]);
           openA.push([xa(t), ya(mains(t))]);
-          if (k === Math.round(T_HIT / 1e-4)) { liveA.push([xa(T_HIT), ya(H.vmax)], [xa(T_HIT), ya(H.exploded ? 0 : clampV(mains(T_HIT)))]); openA.push([xa(T_HIT), ya(H.vopen)], [xa(T_HIT), ya(mains(T_HIT))]); }
+          if (k === Math.round(T_HIT / 1e-4)) { liveA.push(...(H.overLimit ? [[xa(T_HIT), ya(H.vmax)]] : [[xa(T_HIT), ya(H.vmax)], [xa(T_HIT), ya(clampV(mains(T_HIT)))]])); openA.push([xa(T_HIT), ya(H.vopen)], [xa(T_HIT), ya(mains(T_HIT))]); }
         }
         $('s3a-ghost').setAttribute('d', pts(liveA)); $('s3a-open').setAttribute('d', kv ? pts(openA) : '');
         const bx = xa(T_HIT);
@@ -909,24 +930,30 @@
         $('s3b-open').setAttribute('d', kv ? pts(H.zoom.map(p => [xz(p.t), yz(p.voc)])) : '');
         $('s3b-opentext').textContent = kv ? `senza varistore: ${V(H.vopen)} ↑` : '';
         $('s3b-itop').textContent = `${zero.format(iScale)} A`;
-        $('s3b-crack').textContent = '';
+        $('s3b-crack').textContent = ''; $('s3b-crackline').setAttribute('d', '');
         // numeri
         const big = $('big2');
         big.textContent = V(H.vmax);
         big.dataset.volts = String(H.vmax); big.dataset.open = String(H.vopen);
-        big.dataset.energy = String(H.energy); big.dataset.amps = String(H.imax); big.dataset.exploded = H.exploded ? '1' : '0';
+        big.dataset.energy = String(H.energy); big.dataset.amps = String(H.imax); big.dataset.overLimit = H.overLimit ? '1' : '0'; big.dataset.state = H.state;
         $('kv-out').textContent = kvText(kv); $('kv').setAttribute('aria-valuetext', kv ? `${String(kv).replace('.', ',')} chilovolt` : 'nessun colpo');
         if (!kv) {
           $('numbers2').textContent = `Senza colpi: ${V(H.vmax)} di picco, la rete normale.`;
           $('rule2').textContent = `A ${zero.format(VPK)} V il varistore lascia passare ${one.format(imov(VPK) * 1e6)} µA: non fa niente. Comincia a condurre verso i 430 V.`;
         } else {
-          $('numbers2').textContent = `Senza varistore ${V(H.vopen)} · nel varistore ${A(H.imax)} · energia ${J(H.energy)}`;
-          $('rule2').textContent = H.exploded
-            ? `${J(H.energy)} sono troppi: il varistore ne regge ${EMAX}. Si spacca, va in corto e il fusibile salta con lui. L’apparecchio resta spento, ma è salvo.`
+          $('numbers2').textContent = H.overLimit
+            ? `Senza varistore ${V(H.vopen)} · fino a ${EMAX} J: nel varistore ${A(H.imax)}, picco ${V(H.vmax)}`
+            : `Senza varistore ${V(H.vopen)} · nel varistore ${A(H.imax)} · energia ${J(H.energy)}`;
+          $('rule2').textContent = H.overLimit
+            ? `Col varistore intatto servirebbero ${J(H.energy)}: ne regge ${EMAX}. Dopo ${zero.format(H.crackAt * 1e6)} µs il limite è superato e il varistore si guasta. Il numero grande è il picco fino a quel momento.`
             : H.energy > EMAX * .5
               ? `Tiene, ma è al limite: ogni colpo grosso lo invecchia un po’. Sopra i 430 V conduce tantissimo e tosa il colpo a ${V(H.vmax)}.`
               : `Sopra i 430 V il varistore conduce tantissimo e tosa il colpo a ${V(H.vmax)}. L’apparecchio vede un picco breve, non i ${V(H.vopen)}.`;
         }
+        $('model-limit').hidden = !H.overLimit;
+        $('model-limit').innerHTML = H.overLimit
+          ? `<strong>Da qui il modello non vale più.</strong> Il calcolo sa fare solo il varistore intatto. Un varistore rotto può andare <strong>in corto</strong>: allora salta il fusibile e l’apparecchio si spegne. Oppure si apre: l’apparecchio resta acceso, ma non è più protetto, e non lo dice a nessuno. Cosa arriva all’apparecchio dopo, la pagina non lo calcola.`
+          : '';
         render2(0);
       }
       function stateAt2(c) {
@@ -940,8 +967,9 @@
         let v, imv = 0, e = 0, flash = 0;
         if (st.phase === 'Z') { const p = H.zoom[st.k]; v = p.v; imv = p.i; e = p.e; flash = p.t >= 0 && p.t < 40e-6 && kv ? 1 : 0; }
         else if (st.phase === 'A1') v = clampV(mains(st.t));
-        else { v = H.exploded ? 0 : clampV(mains(st.t)); e = H.energy; }
-        const broken = H.exploded && (st.phase === 'A2' || (st.phase === 'Z' && H.crackAt !== null && H.zoom[st.k].t >= H.crackAt));
+        else { v = clampV(mains(st.t)); e = H.overLimit ? EMAX : H.energy; }
+        // fuori modello: dal superamento in poi niente numeri, solo il varistore danneggiato
+        const broken = H.overLimit && (st.phase === 'A2' || (st.phase === 'Z' && st.k >= H.zoom.length - 1));
         // tracce
         const nA = liveA.length, hitIdx = liveA.findIndex(p => p[0] >= xa(T_HIT));
         let uptoA = st.phase === 'A1' ? Math.max(1, Math.floor(st.t / 0.04 * 400) + 1) : st.phase === 'Z' ? hitIdx + 1 : Math.min(nA, Math.floor(st.t / 0.04 * 400) + 3);
@@ -951,11 +979,11 @@
         $('s3b-live').setAttribute('d', pts(liveB.slice(0, uptoB))); $('s3b-ilive').setAttribute('d', pts(liveI.slice(0, uptoB)));
         const pen = st.phase === 'Z' ? liveB[st.k] : liveA[Math.max(0, uptoA - 1)];
         $('s3-pen').setAttribute('cx', pen[0]); $('s3-pen').setAttribute('cy', pen[1]);
-        if (H.exploded && H.crackAt !== null && uptoB > 0 && H.zoom[uptoB - 1].t >= H.crackAt) {
-          const k = H.zoom.findIndex(p => p.t >= H.crackAt);
-          $('s3b-crack').setAttribute('x', Math.min(290, Math.max(90, liveB[k][0]))); $('s3b-crack').setAttribute('y', liveB[k][1] + 24);
-          $('s3b-crack').textContent = `crac: ${EMAX} J superati`;
-        } else $('s3b-crack').textContent = '';
+        if (H.overLimit && uptoB > 0 && uptoB >= liveB.length) {
+          const x = liveB[liveB.length - 1][0].toFixed(1);
+          $('s3b-crackline').setAttribute('d', `M${x} 170 V280`);
+          $('s3b-crack').textContent = `${EMAX} J: da qui il modello non vale più`;
+        } else { $('s3b-crack').textContent = ''; $('s3b-crackline').setAttribute('d', ''); }
         // circuito
         $('bolt').style.opacity = flash ? '1' : '.25';
         const glow = Math.min(.75, imv > 0.01 ? .15 + .12 * Math.log10(1 + imv) : 0);
@@ -963,10 +991,11 @@
         $('mov-body').style.fill = broken ? '#1b1b1b' : imv > 1 ? '#f0a45c' : '';
         $('mov-crack').style.opacity = broken ? '1' : '0';
         document.querySelectorAll('#circuit2 .soot').forEach(s => { s.style.opacity = broken ? '.55' : '0'; });
-        $('fuse-group').classList.toggle('blown', broken);
-        $('fuse-wire').setAttribute('d', broken ? 'M100 60 H112 M120 60 H132' : 'M100 60 H132');
-        $('app-volt').textContent = V(st.phase === 'Z' ? H.zoom[st.k].v : v);
-        $('status2').textContent = broken ? 'Varistore esploso, fusibile saltato'
+        // il fusibile non si disegna saltato: in corto salterebbe, aperto no; il modello non lo sa
+        $('fuse-group').classList.remove('blown');
+        $('fuse-wire').setAttribute('d', 'M100 60 H132');
+        $('app-volt').textContent = broken ? '?' : V(st.phase === 'Z' ? H.zoom[st.k].v : v);
+        $('status2').textContent = broken ? `Oltre ${EMAX} J: fuori modello`
           : st.phase === 'Z' && imv > 1 ? `Il varistore conduce: ${A(imv)}` : st.phase === 'Z' && kv ? 'Arriva il colpo…' : 'Rete normale: il varistore dorme';
         // frecce: la corrente del colpo passa nel varistore; quella di rete, lenta, nell'apparecchio
         const iapp = broken ? 0 : (st.phase === 'Z' ? H.zoom[st.k].v : v) / RAPP;
@@ -976,9 +1005,9 @@
         moveFlow(flows2.line, broken ? 0 : (imv + Math.abs(iapp)) * swing, delta, imv > 1 ? 3 : 40);
         moveFlow(flows2.ret, broken ? 0 : (imv + Math.abs(iapp)) * swing, delta, imv > 1 ? 3 : 40);
         // energia
-        $('e-live').textContent = `${J(e)}${e > EMAX ? ' · troppi' : ''}`;
+        $('e-live').textContent = broken ? `oltre ${EMAX} J · fuori modello` : `${J(e)}${e > EMAX ? ' · troppi' : ''}`;
         $('energy-fill').style.width = `${Math.min(100, e / (2 * EMAX) * 100)}%`;
-        $('energy-fill').classList.toggle('over', e > EMAX);
+        $('energy-fill').classList.toggle('over', broken || e > EMAX);
       }
       $('kv').addEventListener('input', () => { kv = KVS[Number($('kv').value)]; clock2 = 0; drawScope3(); });
       $('replay2').addEventListener('click', () => { clock2 = 0; render2(0); });

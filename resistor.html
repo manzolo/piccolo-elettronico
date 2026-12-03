@@ -126,6 +126,15 @@
     #calculation, #zero-note { color: var(--muted); font-size: 14px; }
     #calculation { margin-top: 6px; }
     .analogy { padding: 24px 0; }
+    :root { --danger: #b52e28; }
+    @media (prefers-color-scheme: dark) { :root { --danger: #ff9186; } }
+    .power { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+    #power { display: block; color: var(--accent); font-size: 36px; font-weight: 750; line-height: 1.25; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    #power.danger { color: var(--danger); }
+    #power-calculation { margin-top: 6px; color: var(--muted); font-size: 14px; }
+    .rating { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 15px; }
+    .rating select { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); font: inherit; }
+    #power-warning { margin-top: 10px; padding: 10px 12px; border-left: 4px solid var(--danger); background: var(--surface); font-size: 15px; }
     h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
     .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
     .repair p { font-size: 15px; }
@@ -205,6 +214,24 @@
         <output id="big" for="v r" data-amps="0.019148936170212766">19,1 mA</output>
         <p id="zero-note" hidden>(praticamente niente)</p>
         <p id="calculation">9 V ÷ 470 Ω = 19,1 mA</p>
+        <div class="power">
+          <h2 class="section-label">Il calore nella resistenza</h2>
+          <output id="power" for="v r rating" data-watts="0.17234042553191488" data-over="0">0,17 W</output>
+          <p id="power-calculation">P = V × I = V² ÷ R = 9 V × 19,1 mA = 0,17 W</p>
+          <div class="rating">
+            <label for="rating">La resistenza è da</label>
+            <select id="rating">
+              <option value="0.25" selected>¼ W (la più comune)</option>
+              <option value="0.5">½ W</option>
+              <option value="1">1 W</option>
+              <option value="2">2 W</option>
+              <option value="5">5 W</option>
+              <option value="10">10 W</option>
+              <option value="25">25 W</option>
+            </select>
+          </div>
+          <p id="power-warning" role="status" hidden></p>
+        </div>
       </section>
 
       <section class="analogy" aria-labelledby="water-title">
@@ -216,12 +243,13 @@
       <aside class="repair" aria-labelledby="repair-title">
         <h2 id="repair-title">Per ripararlo</h2>
         <p>Misura la resistenza col multimetro <strong>a circuito spento</strong>, meglio con un piedino staccato: gli altri pezzi collegati falsano la lettura. Se leggi molto più del valore dei colori, o infinito («OL»), è interrotta; se è annerita, cerca anche perché ha scaldato.</p>
+        <p>Stessi ohm non vuol dire stesso ricambio: conta anche la <strong>potenza</strong>. Una da ¼ W al posto di una da 2 W scalda e si brucia di nuovo; si riconosce anche dalla grandezza. Calcola V² ÷ R e scegli una potenza almeno doppia. Nei circuiti collegati alla rete conta anche la <strong>tensione massima</strong> della resistenza: usa lo stesso tipo.</p>
       </aside>
     </main>
 
     <nav class="page-nav" aria-label="Le altre schede">
-      <a href="transistor.html" rel="prev"><span>Precedente · fine del giro</span>← Transistor NPN</a>
-      <a href="capacitor.html" rel="next"><span>Successiva</span>Condensatore →</a>
+      <a href="index.html" rel="prev"><span>Precedente · inizio</span>← Indice</a>
+      <a href="capacitor.html" rel="next"><span>Scheda successiva</span>Condensatore →</a>
     </nav>
   </div>
 
@@ -231,9 +259,16 @@
 
       // Modello puro: tensione in volt, resistenza in ohm, corrente in ampere.
       window.model = (v, r) => v / r;
+      // Potenza in watt: P = V × I = V² ÷ R. È il calore che la resistenza deve smaltire.
+      window.power = (v, r) => v * v / r;
+      const ratings = [0.25, 0.5, 1, 2, 5, 10, 25, 50, 100];
+      const formatWatts = watts => watts === 0 ? '0 W' : watts < 0.01 ? `${number.format(watts * 1000)} mW`
+        : watts < 1 ? `${smallVoltage.format(watts)} W` : `${number.format(watts)} W`;
+      const formatRating = watts => ({ 0.25: '¼ W', 0.5: '½ W' })[watts] || `${number.format(watts)} W`;
 
       const voltageInput = document.getElementById('v');
       const resistanceInput = document.getElementById('r');
+      const ratingInput = document.getElementById('rating');
       const big = document.getElementById('big');
       const pipe = document.getElementById('water-pipe');
       const flowPath = document.getElementById('flow-path');
@@ -317,6 +352,24 @@
         document.getElementById('zero-note').hidden = amps >= 0.0000001;
         document.getElementById('calculation').textContent = `${voltageText} ÷ ${resistanceText} = ${currentText}`;
 
+        const watts = window.power(volts, ohms);
+        const rating = Number(ratingInput.value);
+        const over = watts > rating;
+        const powerOutput = document.getElementById('power');
+        powerOutput.dataset.watts = String(watts);
+        powerOutput.dataset.over = over ? '1' : '0';
+        powerOutput.textContent = formatWatts(watts);
+        powerOutput.classList.toggle('danger', over);
+        document.getElementById('power-calculation').textContent =
+          `P = V × I = V² ÷ R = ${voltageText} × ${currentText} = ${formatWatts(watts)}`;
+        const warning = document.getElementById('power-warning');
+        warning.hidden = !over;
+        if (over) {
+          const needed = ratings.find(value => value >= 2 * watts) || ratings[ratings.length - 1];
+          warning.textContent = `Scalda troppo: ${formatWatts(watts)} su una resistenza da ${formatRating(rating)}. ` +
+            `Serve una resistenza più grossa, da ½ W, 1 W…: qui almeno ${formatRating(needed)}, col doppio di margine.`;
+        }
+
         // La gola passa da 36 a 5 unità SVG, seguendo il logaritmo di R.
         const halfWidth = 18 - 15.5 * positionFor(ohms) / 100;
         const top = 148 - halfWidth;
@@ -337,6 +390,7 @@
 
       voltageInput.addEventListener('input', update);
       resistanceInput.addEventListener('input', update);
+      ratingInput.addEventListener('change', update);
       motionPreference.addEventListener('change', syncAnimation);
       document.addEventListener('visibilitychange', syncAnimation);
       window.setOhms(470);

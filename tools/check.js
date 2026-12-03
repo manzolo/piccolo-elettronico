@@ -1,5 +1,6 @@
 // Controllo dei numeri mostrati nelle schede, nei casi noti.
 // Uso: node check.js [scheda.html] [--dir cartella]
+//   un caso con reducedMotion: 'reduce' apre la pagina con «Riduci movimento».
 //   senza argomenti controlla tutte le schede della cartella sopra a tools/.
 const { chromium } = require('playwright');
 const path = require('path');
@@ -19,11 +20,50 @@ const near = (a, b, rel = 0.06, abs = 0) => Math.abs(a - b) <= Math.max(Math.abs
 
 const setRange = (id, val) => `(() => { const e = document.getElementById('${id}'); e.value = '${val}'; e.dispatchEvent(new Event('input', {bubbles:true})); })()`;
 
+// ---- casi della revisione del 2026-12-03: conti indipendenti ----
+// Ponte e 7805 (punti 1, 7, 8, 10, 11, 12, 14, 15 della revisione del 2026-12-03).
+
+// 7805 della scheda: 150/130 °C, 65 °C/W, costante di tempo 20 s; 12 V, 500 mA → 3,5 W, tj libera 252,5 °C
+const CARD = (() => {
+  const tj = 25 + 3.5 * 65, tOn = 20 * Math.log((tj - 130) / (tj - 150)), tOff = 20 * Math.log((150 - 25) / (130 - 25));
+  return { tOn, tOff, tmean: 25 + 65 * 3.5 * tOn / (tOn + tOff) };
+})();
+// 7805 del laboratorio, uscita in corto (0,05 Ω): acceso 1,6 A, ingresso 12 − 2 × 1,605 = 8,79 V, uscita 0,08 V;
+// spento: solo i 5 mA di riposo, ingresso 12 − 2 × 0,005 = 11,99 V
+const SHORT = (() => {
+  const v1on = 12 - 2 * 1.605, v3on = 1.6 * 0.05, v1off = 12 - 2 * 0.005;
+  const pOn = (v1on - v3on) * 1.6 + v1on * 0.005, pOff = v1off * 0.005;
+  const tjOn = 25 + 65 * pOn, tjOff = 25 + 65 * pOff;
+  const tOn = 20 * Math.log((tjOn - 130) / (tjOn - 150)), tOff = 20 * Math.log((150 - tjOff) / (130 - tjOff));
+  const duty = tOn / (tOn + tOff);
+  return { v1on, v1off, v3on, duty, period: tOn + tOff, temp: 25 + 65 * (duty * pOn + (1 - duty) * pOff), vin: v1off - duty * (v1off - v1on) };
+})();
+// Ponte, D3 in corto, fusibile saltato, voltmetro fra 1 e 2: il punto 2 è tenuto da D1/D4 a ±Vd, con Vd la caduta
+// di un diodo di Shockley (IS 1e-8 A, N 1,8) a 17 V ÷ 10 MΩ = 1,7 µA: 1,8 × 25,85 mV × ln(171) ≈ 0,24 V.
+// Efficace della parte alternata di e − Vd·segno(e): √(144 − 2 × 0,24 × 10,80 + 0,24²) ≈ 11,78 V (senza voltmetro 11,97).
+const D3_12 = Math.sqrt(144 - 2 * 0.239 * (12 * Math.SQRT2 * 2 / Math.PI) + 0.239 ** 2);
+// Alimentatore completo. Valori attesi: a mano (I/C, caduta × corrente) e con un conto indipendente in Python
+// (integrazione esplicita a passo 2 µs, ponte risolto per bisezione, 7805 ideale,
+// senza condensatore d'uscita): ok valle 13,36, Vpp 1,60, rampa 0,208 V/ms; c-low valle 4,77, Vpp 10,5,
+// rampa 2,08; esr valle 10,84, Vpp 4,11, rampa 0,208, uscita 5,00; c-worn valle 4,92, Vpp 10,3, rampa 2,07.
+// Il conto indipendente non ha il condensatore d'uscita: con la capacità ridotta la valle vera è un po' più alta.
+// Guasti dell'elettrolitico: 'c-low' (100 µF, ESR 0,1 Ω), 'esr' (1000 µF, ESR 5 Ω), 'c-worn' (100 µF, ESR 5 Ω).
+// Sezione 1 (punti 1, 9, 12, 19, 21).
+// Valori calcolati a mano (conti scritti nei commenti).
+
+const setV = v => `(e => { e.value = '${v}'; e.dispatchEvent(new Event('input', {bubbles: true})); })(document.getElementById('v'))`;
+
 const cards = {
   'resistor.html': [
     { name: '12 V, 1 kΩ → 12 mA', js: [setRange('v', 12), 'setOhms(1000)'], amps: 0.012 },
     { name: '9 V, 470 Ω → 19 mA', js: [setRange('v', 9), 'setOhms(470)'], amps: 0.01915 },
     { name: '5 V, 10 Ω → 500 mA', js: [setRange('v', 5), 'setOhms(10)'], amps: 0.5 },
+    // Punto 19. P = V² ÷ R: 12² / 10 = 144 / 10 = 14,4 W; 9² / 470 = 81 / 470 = 0,1723 W. Nominale di partenza ¼ W.
+    { name: 'potenza: modello 12 V, 10 Ω → 14,4 W', fn: 'power(12, 10)', value: 14.4, tol: 1e-9 },
+    { name: 'potenza: 12 V, 10 Ω → 14,4 W mostrati', fn: `(setOhms(10), ${setV(12)}, (o => Math.abs(+o.dataset.watts - 14.4) < 1e-9 && /14,4\\s*W/.test(o.textContent))(document.getElementById('power')))`, value: true },
+    { name: 'potenza: 12 V, 10 Ω → avviso su ¼ W', fn: `(setOhms(10), ${setV(12)}, document.getElementById('power').dataset.over === '1' && !document.getElementById('power-warning').hidden && /Scalda troppo/.test(document.getElementById('power-warning').textContent))`, value: true },
+    { name: 'potenza: 9 V, 470 Ω → 0,17 W', fn: `(setOhms(470), ${setV(9)}, +document.getElementById('power').dataset.watts)`, value: 81 / 470, tol: 1e-9 },
+    { name: 'potenza: 9 V, 470 Ω → «0,17 W», nessun avviso', fn: `(setOhms(470), ${setV(9)}, /0,17\\s*W/.test(document.getElementById('power').textContent) && document.getElementById('power').dataset.over === '0' && document.getElementById('power-warning').hidden)`, value: true },
   ],
   'diode.html': [
     { name: '0,30 V → 1,9 µA', js: [setRange('v', 0.3)], amps: 1.89e-6 },
@@ -52,6 +92,16 @@ const cards = {
     { name: '1 kΩ × 1 µF = 1 ms', js: ['setOhms(1000)', 'setFarads(1e-6)'], seconds: 0.001 },
     { name: 'carica a 1 R·C = 63 %', fn: 'modelV(1, 10000, 100e-6, true)', value: 9 * (1 - Math.exp(-1)) },
     { name: 'alternata: sale con la frequenza', fn: 'modelAC(1000, 10e-6) > modelAC(50, 10e-6) && modelAC(50,10e-6) > modelAC(10,10e-6)', value: true },
+    // Punto 21. E = ½·C·V²: 0,5 × 470e-6 × 325² = 0,5 × 470e-6 × 105625 = 24,822 J.
+    // P iniziale = V² / R = 105625 / 22000 = 4,801 W; 5·R·C = 5 × 22000 × 470e-6 = 51,7 s.
+    { name: 'scarica: 470 µF a 325 V → 24,8 J', fn: 'discharge(470e-6, 325, 22000).joules', value: 24.822, tol: 0.001 },
+    { name: 'scarica: 22 kΩ a 325 V → 4,8 W all’inizio', fn: 'discharge(470e-6, 325, 22000).watts', value: 4.80114, tol: 1e-4 },
+    { name: 'scarica: 5·R·C con 22 kΩ e 470 µF = 51,7 s', fn: 'discharge(470e-6, 325, 22000).seconds', value: 51.7, tol: 1e-6 },
+    // Con 10 kΩ: 105625 / 10000 = 10,5625 W; 5 × 10000 × 470e-6 = 23,5 s.
+    { name: 'scarica: 10 kΩ a 325 V → 10,6 W e 23,5 s', fn: '(d => Math.abs(d.watts - 10.5625) < 1e-9 && Math.abs(d.seconds - 23.5) < 1e-9)(discharge(470e-6, 325, 10000))', value: true },
+    // Esempio guidato: 1000 µF a 12 V con 1 kΩ: 0,5 × 1e-3 × 144 = 0,072 J; 144 / 1000 = 0,144 W; 5 s.
+    { name: 'scarica facile: 1000 µF, 12 V, 1 kΩ', fn: '(d => Math.abs(d.joules - 0.072) < 1e-12 && Math.abs(d.watts - 0.144) < 1e-12 && Math.abs(d.seconds - 5) < 1e-12)(discharge(1000e-6, 12, 1000))', value: true },
+    { name: 'pagina: calcolatore di partenza mostra 24,8 J e chiede 5 W e 325 V', fn: "/24,8\\s*J/.test(document.getElementById('d-energy').textContent) && /almeno 5 W/.test(document.getElementById('d-advice').textContent) && /325 V/.test(document.getElementById('d-advice').textContent)", value: true },
   ],
   'inductor.html': [
     { name: 'a regime 120 mA', fn: 'model(10, 0.1)', value: 0.12 },
@@ -60,6 +110,25 @@ const cards = {
     { name: 'apertura con diodo → 0,7 V', fn: 'spike(0.12, true)', value: 0.7 },
     { name: 'pagina: chiudi, aspetta, apri senza diodo → spike 1200 V mostrato', flow: 'nodiode', volts: 1200 },
     { name: 'pagina: col diodo → spike 0,7 V mostrato', flow: 'diode', volts: 0.7 },
+    // Punto 9. Scarica nel diodo con Vf = 0,7 V costante, R = 100 Ω, L = 100 mH, I0 = 120 mA.
+    // L/R = 1 ms; Vf/R = 7 mA. I(t) = (0,127)·e^(−t/1 ms) − 0,007.
+    // t = 1 ms: 0,127 × 0,367879 − 0,007 = 0,046721 − 0,007 = 0,039721 A (39,7 mA).
+    // Spegnimento: t = 1 ms × ln(0,127 / 0,007) = 1 ms × ln(18,142857) = 2,8983 ms.
+    { name: 'diodo: corrente a 1 ms = 39,7 mA', fn: 'decay(0.001, 0.1, 0.12)', value: 0.039721, tol: 2e-6 },
+    { name: 'diodo: corrente a 3 ms = 0', fn: 'decay(0.003, 0.1, 0.12)', value: 0, tol: 1e-12 },
+    { name: 'diodo: si spegne a 2,90 ms', fn: 'decayEnd(0.1, 0.12)', value: 0.0028983, tol: 2e-7 },
+    { name: 'diodo: corrente appena prima dello spegnimento > 0', fn: 'decay(0.00289, 0.1, 0.12) > 0 && decay(0.00291, 0.1, 0.12) === 0', value: true },
+    // Tensione sulle spire −(Vf + I·R): a 0 → −(0,7 + 12) = −12,7 V; a 1 ms → −(0,7 + 3,9721) = −4,6721 V; a 3 ms → 0.
+    { name: 'diodo: tensione all’apertura −12,7 V', fn: 'decayVolts(0, 0.1, 0.12)', value: -12.7, tol: 1e-9 },
+    { name: 'diodo: tensione a 1 ms −4,67 V', fn: 'decayVolts(0.001, 0.1, 0.12)', value: -4.6721, tol: 2e-4 },
+    { name: 'diodo: tensione a 3 ms 0', fn: 'decayVolts(0.003, 0.1, 0.12)', value: 0, tol: 1e-12 },
+    // Coerenza: L·di/dt deve essere la tensione sulle spire (derivata numerica centrata a 1 ms e a 2 ms).
+    { name: 'diodo: V = L·di/dt a 1 ms', fn: '(t => (h => 0.1 * (decay(t + h, 0.1, 0.12) - decay(t - h, 0.1, 0.12)) / (2 * h) - decayVolts(t, 0.1, 0.12))(1e-7))(0.001)', value: 0, tol: 1e-3 },
+    { name: 'diodo: V = L·di/dt a 2 ms', fn: '(t => (h => 0.1 * (decay(t + h, 0.1, 0.12) - decay(t - h, 0.1, 0.12)) / (2 * h) - decayVolts(t, 0.1, 0.12))(1e-7))(0.002)', value: 0, tol: 1e-3 },
+    // Con 1 H tutto dura 10 volte tanto: 28,98 ms.
+    { name: 'diodo: 1 H si spegne a 29,0 ms', fn: 'decayEnd(1, 0.12)', value: 0.028983, tol: 2e-6 },
+    // Pagina: a regime (4,5 s sullo schermo = 7,5 L/R, 119,9 mA), apertura col diodo: il testo dice «circa 2,9 ms».
+    { name: 'pagina: col diodo dice «si spegne dopo circa 2,9 ms»', fn: "new Promise(done => { const d = document.getElementById('diode'); if (!d.checked) d.click(); document.getElementById('sw').click(); setTimeout(() => { document.getElementById('sw').click(); setTimeout(() => done(/circa 2,9 ms/.test(document.getElementById('spike-note').textContent) && /circa 2,9 ms/.test(document.getElementById('state-note').textContent)), 100); }, 4500); })", value: true },
   ],
   'transistor-faults.html': [
     // valori calcolati a mano (vedi resoconto): tolleranza assoluta in volt
@@ -102,6 +171,8 @@ const cards = {
     { name: 'LED interrotto: R zero', fn: "measure(2, 3, 'led-open', true)", value: 0, tol: 0.01 },
     { name: 'R aperta: letta ≈ 7,5 (LED con 1,5 V)', fn: "measure(2, 3, 'r-open', true)", value: 7.52, tol: 0.08 },
     { name: 'R da 47 Ω: R ≈ 6,9 V (≈ 147 mA)', fn: "measure(2, 3, 'r-too-small', true)", value: 6.9, tol: 0.05 },
+    // Punto 12: 0 V sul LED non è una diagnosi certa; la misura che decide è sulla resistenza.
+    { name: 'per ripararlo: 0 V sul LED ha più ipotesi, LED in corto compreso', fn: "(t => /0 V sul LED/.test(t) && /LED è in corto/.test(t) && /rosso 2, nero 3/.test(t))(document.querySelector('.repair').textContent)", value: true },
   ],
   'diode-faults.html': [
     // 9 V, 1 kΩ, diodo al silicio: 0,69 V e 8,3 mA
@@ -130,6 +201,9 @@ const cards = {
     { name: 'picco col diodo ≈ 12,8 V', fn: "peakOnOpen('ok')", value: 12.8, tol: 0.2 },
     { name: 'picco senza diodo ≈ 1200 V', fn: "peakOnOpen('diode-missing')", value: 1194, tol: 15 },
     { name: 'diodo girato: positivo ≈ 1 V', fn: "measure(1, 3, 'diode-reversed', true)", value: 1.06, tol: 0.1 },
+    // Punto 1. Il coccodrillo dell'oscilloscopio è fisso sulla massa (punto 3): l'avviso esiste e resta nascosto.
+    { name: 'oscilloscopio: avviso del nero presente e nascosto', fn: "(w => !!w && w.hidden === true && window.scopeBlack === 3)(document.getElementById('scope-ground-warn'))", value: true },
+    { name: 'oscilloscopio: riquadro «Con un oscilloscopio vero»', fn: "(a => !!a && a.closest('section.scope') !== null && /Con un oscilloscopio vero/.test(a.textContent))(document.querySelector('.scope-real'))", value: true },
   ],
   'bridge-rectifier.html': [
     // modello della scheda: 0,7 V fissi per diodo, carico a corrente costante, 50 Hz
@@ -144,9 +218,13 @@ const cards = {
     { name: 'frequenza del ripple 100 Hz', fn: 'model(12, 1000e-6, 0.1).freq', value: 100, tol: 0 },
     { name: 'pagina: a vuoto mostra 15,6 V', fn: `(${setRange('c', 4)}, ${setRange('i', 0)}, ${setRange('v', 12)}, /15,6\\s*V/.test(document.getElementById('big').textContent) && Math.abs(+document.getElementById('big').dataset.volts - model(12, 1000e-6, 0).mean) < 1e-9)`, value: true },
     { name: 'pagina: senza C, 100 mA → ripple mostrato = modello', fn: `(${setRange('c', 0)}, ${setRange('i', 4)}, Math.abs(+document.getElementById('big').dataset.ripple - model(12, 0, 0.1).ripple) < 1e-9)`, value: true },
+    // nuovi (punto 14): il ripple della scheda è picco-picco, e lo dice
+    { name: 'pagina: ripple scritto in Vpp (0,89 Vpp)', fn: `(${setRange('v', 12)}, ${setRange('c', 4)}, ${setRange('i', 4)}, /ripple 0,89 Vpp a 100 Hz/.test(document.getElementById('numbers').textContent) && /Vpp/.test(document.getElementById('ripple-text').textContent) && /Vpp/.test(document.getElementById('rule').textContent))`, value: true },
+    // nuovo (punto 11): quattro coppie, ponte scollegato, condensatori scarichi
+    { name: 'riparare: quattro coppie, ponte tolto, condensatori scarichi', fn: "(t => /− → ~/.test(t) && /− → l’altro ~/.test(t) && /~ → \\+/.test(t) && /l’altro ~ → \\+/.test(t) && /tolto dal circuito/.test(t) && /condensatori scarichi/.test(t))(document.querySelector('.repair').textContent)", value: true },
   ],
   'bridge-rectifier-faults.html': [
-    // secondario 12 V~ con 0,5 Ω, fusibile 1 A T, diodi di Shockley, 1000 µF + 0,1 Ω, carico 150 Ω
+    // secondario 12 V~ con 0,5 Ω, fusibile 1 A T, diodi di Shockley, 1000 µF + 0,1 Ω, carico 150 Ω, voltmetro 10 MΩ fra i puntali
     { name: 'sano: secondario 1→3 ≈ 12 V~', fn: "measure(1, 3, 'ok', 'ac')", value: 12, tol: 0.3 },
     { name: 'sano: uscita 4→5 fra 13,5 e 15,5 V⎓', fn: "(v => v > 13.5 && v < 15.5)(measure(4, 5, 'ok', 'dc'))", value: true },
     { name: 'sano: ripple < 0,5 V~ a 100 Hz', fn: "measure(4, 5, 'ok', 'ac') < 0.5 && rippleFreq('ok') === 100", value: true },
@@ -159,6 +237,19 @@ const cards = {
     { name: 'pagina: diodo aperto, 4→5 in V~ mostra measure', fn: "(setFault('d-open'), setProbes(4, 5), setMode('ac'), Math.abs(+document.getElementById('big').dataset.volts - measure(4, 5, 'd-open', 'ac')) < 1e-9 && /0,49\\s*V/.test(document.getElementById('big').textContent))", value: true },
     { name: 'pagina: tabella, frequenza del ripple 50 Hz', fn: "(setFault('d-open'), +document.querySelector('[data-key=fripple]').dataset.volts)", value: 50, tol: 0 },
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
+    // nuovi (punto 10): il voltmetro è nel circuito
+    { name: 'D3 in corto: 1→2 in V~ ≈ 11,78 V col voltmetro', fn: "measure(1, 2, 'd-short', 'ac')", value: D3_12, tol: 0.03 },
+    { name: 'D3 in corto: senza voltmetro 1→2 sarebbe ≥ 0,1 V più alto', fn: "(xs => { const m = xs.reduce((a, b) => a + b, 0) / xs.length; return Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / xs.length); })(solve('d-short').samples.map(s => s.v[0] - s.v[1])) - measure(1, 2, 'd-short', 'ac') > 0.1", value: true },
+    { name: 'cache: la soluzione dipende dai puntali, non dal verso', fn: "solve('d-short', 1, 2) === solve('d-short', 2, 1) && solve('d-short', 1, 2) !== solve('d-short', 4, 5) && solve('d-short', 1, 2) !== solve('d-short')", value: true },
+    { name: 'pagina: D3 in corto, 1→2 in V~ mostra 11,8 V', fn: "(setFault('d-short'), setProbes(1, 2), setMode('ac'), /11,8\\s*V/.test(document.getElementById('big').textContent) && Math.abs(+document.getElementById('big').dataset.volts - measure(1, 2, 'd-short', 'ac')) < 1e-9)", value: true },
+    { name: 'dentro: niente più «non cambia niente che si veda»', fn: "!/non cambia niente che si veda/.test(document.body.textContent) && /10 MΩ fra il rosso e il nero/.test(document.querySelector('details').textContent)", value: true },
+    // nuovi (punto 1): riquadro, sonda differenziale, avviso del nero fuori massa (massa = punto 5)
+    { name: 'oscilloscopio: riquadro vero e sonda differenziale', fn: "!!document.querySelector('.scope .scope-real') && /Con un oscilloscopio vero/.test(document.querySelector('.scope-real').textContent) && /sonda differenziale/.test(document.querySelector('.scope > p').textContent)", value: true },
+    { name: 'avviso: nero a massa (5) → nascosto', fn: "(setProbes(4, 5), document.getElementById('scope-ground-warn').hidden && scopeGroundOk())", value: true },
+    { name: 'avviso: nero su 3 → visibile, cita il punto 5', fn: "(setProbes(1, 3), !document.getElementById('scope-ground-warn').hidden && /punto 5/.test(document.getElementById('scope-ground-warn').textContent) && !scopeGroundOk())", value: true },
+    // nuovi (punti 14 e 11)
+    { name: 'ripple: V~ efficaci e multimetro true-RMS dichiarati', fn: "/V~ efficaci/.test(document.querySelector('[data-key=vripple]').textContent) && /true-RMS/.test(document.getElementById('mode-help').textContent) && /Vpp/.test(document.querySelector('.repair').textContent)", value: true },
+    { name: 'riparare: quattro coppie, ponte tolto, condensatori scarichi', fn: "(t => /− → ~/.test(t) && /− → l’altro ~/.test(t) && /~ → \\+/.test(t) && /l’altro ~ → \\+/.test(t) && /tolto dal circuito/.test(t) && /condensatori scarichi/.test(t))(document.querySelector('.repair').textContent)", value: true },
   ],
   'transformer.html': [
     // modello della scheda: 230 V, primario 1150 spire e 180 Ω, secondario 0,5 Ω a 60 spire (R ∝ spire²)
@@ -171,6 +262,11 @@ const cards = {
     { name: 'pagina: 60 spire, 24 Ω mostra 11,5 V', fn: `(${setRange('ns', 3)}, ${setRange('rl', 4)}, /11,5\\s*V/.test(document.getElementById('big').textContent) && Math.abs(+document.getElementById('big').dataset.volts - model(60, 24).volts) < 1e-9)`, value: true },
     { name: 'pagina: a vuoto mostra 12,0 V', fn: `(${setRange('ns', 3)}, ${setRange('rl', 0)}, /12,0\\s*V/.test(document.getElementById('big').textContent))`, value: true },
     { name: 'pagina: più spire, più tratti disegnati', fn: `(${setRange('ns', 3)}, +document.getElementById('sec-coil').dataset.turns) < (${setRange('ns', 6)}, +document.getElementById('sec-coil').dataset.turns)`, value: true },
+    // NUOVI (punto 2): oltre 50 V~ a vuoto cambia l'avviso; 240 spire = 230 × 240 ÷ 1150 = 48 V, 575 spire = 115 V
+    { name: 'pagina: 240 spire (48 V), avviso normale', fn: `(${setRange('ns', 6)}, ${setRange('rl', 0)}, document.getElementById('measure-note').dataset.danger === '0' && !document.getElementById('measure-note').classList.contains('danger') && /Si misura qui/.test(document.getElementById('measure-note').textContent))`, value: true },
+    { name: 'pagina: 575 spire (115 V), tensione pericolosa', fn: `(${setRange('ns', 7)}, ${setRange('rl', 4)}, document.getElementById('measure-note').dataset.danger === '1' && document.getElementById('big').classList.contains('danger') && /pericolosa anche se isolata/.test(document.getElementById('measure-note').textContent) && /non da questi volt/.test(document.getElementById('measure-note').textContent) && !/Si misura qui/.test(document.getElementById('measure-note').textContent))`, value: true },
+    { name: 'pagina: 1150 spire (230 V), tensione pericolosa', fn: `(${setRange('ns', 8)}, document.getElementById('measure-note').dataset.danger === '1')`, value: true },
+    { name: 'soglia: 240 spire sotto 50 V, 575 sopra', fn: 'model(240, Infinity).open < 50 && model(575, Infinity).open > 50', value: true },
   ],
   'transformer-faults.html': [
     // 230 V; primario 1150 spire, 220 Ω; secondario 65 spire, 0,9 Ω; carico 24 Ω; voltmetro 10 MΩ
@@ -190,6 +286,13 @@ const cards = {
     { name: 'pagina: tabella, primario aperto OL', fn: "(setFault('p-open'), document.querySelector('[data-key=rp]').dataset.ohms === 'Infinity')", value: true },
     { name: 'pagina: tabella, calore delle spire in corto = heat()', fn: "(setFault('turns-short'), Math.abs(+document.querySelector('[data-key=heat]').dataset.watts - heat('turns-short').watts) < 1e-9)", value: true },
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
+    // NUOVI (punto 1): la massa della pagina è il piedino 4; col nero altrove compare l'avviso
+    { name: 'oscilloscopio: nero sul 4 (massa), niente avviso', fn: "(setProbes(3, 4), window.SCOPE_GROUND === 4 && document.getElementById('scope-ground-warn').hidden)", value: true },
+    { name: 'oscilloscopio: nero sul 6, avviso della massa', fn: "(setProbes(4, 6), !document.getElementById('scope-ground-warn').hidden && /non è sulla massa \\(punto 4\\)/.test(document.getElementById('scope-ground-warn').textContent))", value: true },
+    { name: 'oscilloscopio: riquadro della sonda vera e sonda differenziale', fn: "/sonda differenziale/.test(document.querySelector('.scope').textContent) && document.querySelectorAll('.scope .scope-real li').length === 4", value: true },
+    // NUOVI (punto 3): temperatura in gradi, misurata col termometro; niente mano
+    { name: 'temperatura: 25 °C + 10 °C/W, sano', fn: "heat('ok').celsius - 10 * heat('ok').watts", value: 25, tol: 1e-9 },
+    { name: 'pagina: calore in gradi e col termometro, senza «mano»', fn: "(setFault('turns-short'), (t => /°C/.test(t) && /termometro/.test(t) && !/ci tieni|la mano/.test(t))(document.getElementById('touch').textContent))", value: true },
   ],
   'zener.html': [
     // modello della scheda: zener 5,1 V a 20 mA, ginocchio morbido (NVT 0,05 V, I0 0,5 mA); carico = 5,1 V ÷ corrente scelta
@@ -201,6 +304,8 @@ const cards = {
     { name: 'l’uscita quasi non si muove: 8 → 15 V meno di 0,15 V', fn: 'model(15, 220, 0).vout - model(8, 220, 0).vout < 0.15 && model(8, 220, 0).iz > 0.005', value: true },
     { name: 'pagina: 12 V, 220 Ω, 10 mA mostra 5,10 V', fn: `(${setRange('v', 12)}, ${setRange('r', 3)}, ${setRange('i', 2)}, /5,10\\s*V/.test(document.getElementById('big').textContent) && Math.abs(+document.getElementById('big').dataset.volts - model(12, 220, 0.01).vout) < 1e-9)`, value: true },
     { name: 'pagina: 15 V, 47 Ω → avviso di potenza', fn: `(${setRange('v', 15)}, ${setRange('r', 0)}, ${setRange('i', 0)}, !document.getElementById('warn').hidden && document.getElementById('big').dataset.hot === '1' && Math.abs(+document.getElementById('big').dataset.pz - model(15, 47, 0).pz) < 1e-9)`, value: true },
+    // NUOVO (punto 3)
+    { name: 'testo: niente «scotta», temperatura col termometro', fn: "!/scotta/.test(document.body.textContent) && /termometro/.test(document.body.textContent)", value: true },
   ],
   'zener-faults.html': [
     // 12 V, 220 Ω, zener 5,1 V (a 20 mA), carico 1 kΩ; conti a mano: 31 mA nella R, 5 al carico, 26 allo zener
@@ -208,18 +313,25 @@ const cards = {
     { name: 'sano: resistenza 2→3 ≈ 6,89 V', fn: "measure(2, 3, 'ok', true)", value: 6.89, tol: 0.03 },
     { name: 'zener aperto: partitore 12 × 1000 ÷ 1220', fn: "measure(3, 4, 'z-open', true)", value: 12 * 1000 / 1220, tol: 0.01 },
     { name: 'zener in corto: uscita 0, R prende 12 V', fn: "Math.abs(measure(3, 4, 'z-short', true)) < 0.01 && Math.abs(measure(2, 3, 'z-short', true) - 12) < 0.01", value: true },
-    { name: 'zener in corto: R 0,65 W, scotta', fn: "solve('z-short', true).pr", value: 144 / 220, tol: 0.005 },
+    // SOSTITUISCE 'zener in corto: R 0,65 W, scotta' (stesso conto, nuovo nome): 144 ÷ 220 = 0,65 W
+    { name: 'zener in corto: R 0,65 W, oltre il limite', fn: "solve('z-short', true).pr", value: 144 / 220, tol: 0.005 },
     { name: 'zener girato: ≈ 0,76 V per diritto', fn: "measure(3, 4, 'z-reversed', true)", value: 0.756, tol: 0.03 },
     { name: 'R 2,2 kΩ: zener spento, 12 × 1000 ÷ 3200', fn: "measure(3, 4, 'r-big', true)", value: 3.75, tol: 0.01 },
-    { name: 'R 47 Ω: uscita quasi giusta, zener ≈ 0,73 W', fn: "Math.abs(measure(3, 4, 'r-small', true) - 5.2) < 0.05 && feel(solve('r-small', true).pz) === 'scotta' && feel(solve('ok', true).pz) === 'tiepida'", value: true },
+    // SOSTITUISCE 'R 47 Ω: uscita quasi giusta, zener ≈ 0,73 W' (feel(...) === 'scotta' / 'tiepida'):
+    // R 47 Ω: (12 − 5,2) ÷ 47 ≈ 145 mA, 140 al zener × 5,2 V ≈ 0,73 W > 0,5 W; sano: 26 mA × 5,11 V ≈ 0,13 W = 27 % → «fino al 60 %»
+    { name: 'R 47 Ω: uscita quasi giusta, zener oltre il limite', fn: "Math.abs(measure(3, 4, 'r-small', true) - 5.2) < 0.05 && loadLevel(solve('r-small', true).pz) === 'over' && loadLevel(solve('ok', true).pz) === 'mid' && LOAD_LABELS.over === 'oltre il limite'", value: true },
+    { name: 'fasce: 15 % e 60 % del ½ W', fn: "loadLevel(0.074) === 'low' && loadLevel(0.076) === 'mid' && loadLevel(0.299) === 'mid' && loadLevel(0.301) === 'near' && loadLevel(0.499) === 'near' && loadLevel(0.501) === 'over'", value: true },
     { name: 'interruttore aperto: 12 V sull’interruttore', fn: "measure(1, 2, 'ok', false)", value: 12, tol: 0.01 },
     { name: 'pagina: zener aperto, puntali 3→4 mostra 9,84 V', fn: "(setSwitch(true), setFault('z-open'), setProbes(3, 4), /9,84\\s*V/.test(document.getElementById('big').textContent) && Math.abs(+document.getElementById('big').dataset.volts - measure(3, 4, 'z-open', true)) < 1e-9)", value: true },
     { name: 'pagina: tabella, zener in corto, resistenza 12 V', fn: "(setFault('z-short'), +document.querySelector('[data-key=vr]').dataset.volts)", value: 12, tol: 0.01 },
-    { name: 'pagina: il dito, R 47 Ω, resistenza scotta', fn: "(setFault('r-small'), document.getElementById('heat-r').dataset.feel === 'scotta' && Math.abs(+document.getElementById('heat-r').dataset.watts - solve('r-small', true).pr) < 1e-9)", value: true },
+    // SOSTITUISCE 'pagina: il dito, R 47 Ω, resistenza scotta' (data-feel → data-load): R 47 Ω, (12 − 5,2)² ÷ 47 ≈ 0,98 W
+    { name: 'pagina: potenza, R 47 Ω, resistenza oltre il limite', fn: "(setFault('r-small'), document.getElementById('heat-r').dataset.load === 'over' && document.getElementById('heat-r').classList.contains('over') && /oltre il limite/.test(document.getElementById('heat-r-text').textContent) && Math.abs(+document.getElementById('heat-r').dataset.watts - solve('r-small', true).pr) < 1e-9)", value: true },
+    { name: 'testo: niente dito, titolo sulla potenza, termometro', fn: "!/dito|scotta/.test(document.body.textContent) && document.getElementById('heat-title').textContent === 'Potenza rispetto al limite' && /termometro/.test(document.body.textContent)", value: true },
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
   ],
   'regulator-7805.html': [
-    // modello della scheda: 5 V fissi, caduta minima 2 V, calore = (Vin − Vout) × I, 65 °C/W senza aletta, 16 con
+    // modello della scheda: 5 V fissi, caduta minima 2 V, calore = (Vin − Vout) × I, 65 °C/W senza aletta, 16 con;
+    // il 7805 di queste pagine si spegne a 150 °C e riparte a 130 °C; «serve l’aletta» oltre 100 °C
     { name: '12 V, 100 mA: 0,70 W', fn: 'model(12, 0.1).watts', value: 0.7, tol: 1e-9 },
     { name: '12 V, 100 mA: uscita 5 V, chip 70,5 °C', fn: 'model(12, 0.1).vout === 5 && Math.abs(model(12, 0.1).tj - 70.5) < 1e-9', value: true },
     { name: '6 V: dropout, uscita 4 V', fn: "model(6, 0.1).vout === 4 && model(6, 0.1).state === 'dropout'", value: true },
@@ -227,13 +339,24 @@ const cards = {
     { name: '9 V, 300 mA: 1,2 W, serve l’aletta (103 °C)', fn: "model(9, 0.3).state === 'hot' && Math.abs(model(9, 0.3).tj - 103) < 1e-9", value: true },
     { name: '12 V, 500 mA senza aletta: limite termico', fn: "model(12, 0.5).state === 'thermal' && Math.abs(model(12, 0.5).watts - 3.5) < 1e-9", value: true },
     { name: '12 V, 500 mA con aletta: 81 °C', fn: 'model(12, 0.5, true).tj', value: 81, tol: 1e-9 },
-    { name: 'senza aletta regge 1,54 W', fn: 'model(12, 0.1).pmax', value: 100 / 65, tol: 1e-9 },
+    // sostituisce «senza aletta regge 1,54 W» (era (125 − 25) ÷ 65)
+    { name: 'senza aletta regge 1,92 W = (150 − 25) ÷ 65', fn: 'model(12, 0.1).pmax', value: 125 / 65, tol: 1e-9 },
+    // nuovi (punto 15)
+    { name: '12 V, 250 mA: 138,75 °C, serve l’aletta ma non si spegne', fn: "model(12, 0.25).state === 'hot' && Math.abs(model(12, 0.25).tj - 138.75) < 1e-9", value: true },
+    { name: '12 V, 300 mA: 161,5 °C, oltre 150 → limite termico', fn: "model(12, 0.3).state === 'thermal' && Math.abs(model(12, 0.3).tj - 161.5) < 1e-9", value: true },
+    { name: '12 V, 500 mA: ciclo 130–150, acceso 3,56 s, spento 3,49 s', fn: `Math.abs(model(12, 0.5).tOn - ${CARD.tOn}) < 1e-6 && Math.abs(model(12, 0.5).tOff - ${CARD.tOff}) < 1e-6`, value: true },
+    { name: '12 V, 500 mA: media del ciclo ≈ 140 °C', fn: 'model(12, 0.5).tmean', value: CARD.tmean, tol: 1e-6 },
     { name: 'pagina: 12 V, 100 mA mostra 0,70 W', fn: `(${setRange('v', 12)}, ${setRange('i', 0.1)}, /0,70\\s*W/.test(document.getElementById('big').textContent) && Math.abs(+document.getElementById('big').dataset.watts - model(12, 0.1).watts) < 1e-9)`, value: true },
     { name: 'pagina: 6 V, uscita 4,00 V mostrata', fn: `(${setRange('v', 6)}, ${setRange('i', 0.1)}, +document.getElementById('big').dataset.vout === 4 && /4,00\\s*V/.test(document.getElementById('numbers').textContent) && document.getElementById('big').dataset.state === 'dropout')`, value: true },
     { name: 'pagina: aletta, 12 V, 500 mA → stato ok', fn: `(${setRange('v', 12)}, ${setRange('i', 0.5)}, setSink(true), document.getElementById('big').dataset.state === 'ok' && /3,50\\s*W/.test(document.getElementById('big').textContent))`, value: true },
+    { name: 'pagina: 12 V, 500 mA senza aletta → 130–150 °C, media 140, regge 1,92 W', fn: `(${setRange('v', 12)}, ${setRange('i', 0.5)}, setSink(false), /fra 130 e 150 °C \\(in media 140 °C\\)/.test(document.getElementById('numbers').textContent) && /150 °C/.test(document.getElementById('rule').textContent) && /130 °C/.test(document.getElementById('rule').textContent) && /1,92\\s*W/.test(document.getElementById('rule').textContent))`, value: true },
+    { name: 'pagina: termometro fino a 175 °C, segno «si spegne» a 150', fn: "/175 °C/.test(document.getElementById('tick-labels').textContent) && Math.abs(parseFloat(document.getElementById('limit-line').getAttribute('d').slice(1)) - (30 + 125 / 150 * 272)) < 0.01", value: true },
+    { name: 'pagina: «il 7805 di queste pagine» 150/130, datasheet', fn: "(t => /Il 7805 di queste pagine/.test(t) && /150 °C/.test(t) && /130 °C/.test(t) && /datasheet/.test(t))(document.querySelector('.result').textContent)", value: true },
+    { name: 'pagina: niente dito, si misura (12 V, 250 mA)', fn: `(${setRange('v', 12)}, ${setRange('i', 0.25)}, setSink(false), !/oltre 60 °C|ci tieni il dito/.test(document.body.textContent) && /termometro a contatto/.test(document.getElementById('rule').textContent) && /spento e raffreddato/.test(document.querySelector('.repair').textContent))`, value: true },
   ],
   'regulator-7805-faults.html': [
-    // 12 V con 2 Ω interni, 7805 (5 V, caduta 2 V, 1,6 A, 5 mA di riposo), carico 50 Ω, 65 °C/W
+    // 12 V con 2 Ω interni, 7805 (5 V, caduta 2 V, 1,6 A, 5 mA di riposo), carico 50 Ω;
+    // il 7805 di queste pagine: 65 °C/W, si spegne a 150 °C e riparte a 130 °C, costante di tempo 20 s
     { name: 'sano: uscita 3→4 ≈ 5,00 V', fn: "measure(3, 4, 'ok')", value: 5.0, tol: 0.005 },
     { name: 'sano: ingresso 1→4 = 12 − 2 × 105 mA', fn: "measure(1, 4, 'ok')", value: 12 - 2 * 0.105, tol: 0.003 },
     { name: 'sano: massa 2→4 zero', fn: "measure(2, 4, 'ok')", value: 0, tol: 0.001 },
@@ -242,13 +365,28 @@ const cards = {
     { name: 'ingresso 6 V: uscita ≈ 3,84 V (Vin − 2)', fn: "measure(3, 4, 'vin-low')", value: 3.99 / 1.04, tol: 0.005 },
     { name: 'ingresso 6 V: caduta 2 V', fn: "measure(1, 3, 'vin-low')", value: 2.0, tol: 0.01 },
     { name: 'corto: 1,6 A, ingresso crolla a 8,79 V', fn: "Math.abs(solve('out-short').on.pass - 1.6) < 0.001 && Math.abs(solve('out-short').on.v[0] - 8.79) < 0.01", value: true },
-    { name: 'corto: limite termico, media a 125 °C', fn: "solve('out-short').thermal && temperature('out-short') === 125 && Math.abs(solve('out-short').watts - 100 / 65) < 1e-6", value: true },
+    // sostituisce «corto: limite termico, media a 125 °C»
+    { name: 'corto: limite termico, ciclo 130–150 °C, media ≈ 139,7 °C', fn: `solve('out-short').thermal && Math.abs(temperature('out-short') - ${SHORT.temp}) < 0.05 && Math.abs(solve('out-short').duty - ${SHORT.duty}) < 1e-3`, value: true },
     { name: 'condensatori mancanti: multimetro quasi giusto', fn: "(v => v > 4.9 && v < 5)(measure(3, 4, 'caps-missing'))", value: true },
     { name: 'condensatori mancanti: 0,76 Vpp a 280 kHz', fn: "Math.abs(scope(3, 4, 'caps-missing').pp - 0.765) < 0.01 && scope(3, 4, 'caps-missing').freq === 280e3 && scope(3, 4, 'ok').pp === 0", value: true },
     { name: 'pagina: aperto, puntali 1→3 mostra 12,0 V', fn: "(setFault('reg-open'), setProbes(1, 3), /12,0\\s*V/.test(document.getElementById('big').textContent) && Math.abs(+document.getElementById('big').dataset.volts - measure(1, 3, 'reg-open')) < 1e-9)", value: true },
     { name: 'pagina: tabella, uscita con 6 V', fn: "(setFault('vin-low'), Math.abs(+document.querySelector('[data-key=vout]').dataset.volts - measure(3, 4, 'vin-low')) < 1e-9 && document.querySelector('[data-key=vout]').classList.contains('evidence'))", value: true },
     { name: 'pagina: oscilloscopio sul guasto che oscilla', fn: "(setFault('caps-missing'), setProbes(3, 4), /0,76\\s*V/.test(document.getElementById('pp').textContent) && +document.getElementById('freq').dataset.hz === 280000)", value: true },
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
+    // nuovi (punto 8): stessa evoluzione nel tempo per multimetro e oscilloscopio
+    { name: 'corto: multimetro 1→4 = media pesata sul ciclo ≈ 11,60 V', fn: "measure(1, 4, 'out-short')", value: SHORT.vin, tol: 0.005 },
+    { name: 'corto: scala lenta, media = multimetro entro 0,02 V (1→4 e 3→4)', fn: "[0, 10, 20].every(t0 => Math.abs(scope(1, 4, 'out-short', 'slow', t0).mean - measure(1, 4, 'out-short')) <= 0.02 && Math.abs(scope(3, 4, 'out-short', 'slow', t0).mean - measure(3, 4, 'out-short')) <= 0.02)", value: true },
+    { name: 'corto: scala lenta vede il ciclo, 3,20 Vpp, un giro ogni 4,1 s', fn: `Math.abs(scope(1, 4, 'out-short', 'slow', 0).pp - ${SHORT.v1off - SHORT.v1on}) < 0.005 && Math.abs(1 / scope(1, 4, 'out-short', 'slow', 0).freq - ${SHORT.period}) < 0.01`, value: true },
+    { name: 'corto: scala veloce allo stesso istante (t=0 acceso 8,79 V, t=2 s spento 11,99 V)', fn: `Math.abs(scope(1, 4, 'out-short', 'fast', 0).mean - ${SHORT.v1on}) < 0.005 && Math.abs(scope(1, 4, 'out-short', 'fast', 2).mean - ${SHORT.v1off}) < 0.005 && scope(1, 4, 'out-short', 'fast', 2).pp === 0`, value: true },
+    { name: 'pagina: corto, scala lenta, media mostrata = multimetro', fn: "(setFault('out-short'), setScale('slow'), setProbes(1, 4), Math.abs(+document.getElementById('scope-avg').dataset.volts - +document.getElementById('big').dataset.volts) <= 0.02 && /11,6\\s*V/.test(document.getElementById('scope-avg').textContent) && /11,6\\s*V/.test(document.getElementById('big').textContent) && document.getElementById('scope-svg').dataset.scale === 'slow')", value: true },
+    { name: 'pagina: corto, il danger dice 150 e 130 °C', fn: "(setFault('out-short'), /150 °C/.test(document.getElementById('danger').textContent) && /130 °C/.test(document.getElementById('danger').textContent) && !/125 °C/.test(document.body.textContent))", value: true },
+    // nuovi (punto 1): massa = punto 4 (e il piedino 2, stesso filo)
+    { name: 'oscilloscopio: riquadro vero e sonda differenziale', fn: "!!document.querySelector('.scope .scope-real') && /Con un oscilloscopio vero/.test(document.querySelector('.scope-real').textContent) && /sonda differenziale/.test(document.querySelector('.scope > p').textContent)", value: true },
+    { name: 'avviso: nero su 4 o su 2 → nascosto', fn: "(setProbes(3, 4), document.getElementById('scope-ground-warn').hidden) && (setProbes(3, 2), document.getElementById('scope-ground-warn').hidden && scopeGroundOk())", value: true },
+    { name: 'avviso: nero su 1 → visibile, cita il punto 4', fn: "(setProbes(3, 1), !document.getElementById('scope-ground-warn').hidden && /punto 4/.test(document.getElementById('scope-ground-warn').textContent) && !scopeGroundOk())", value: true },
+    // nuovi (punti 7 e 12)
+    { name: 'oscillazione: un caso, numeri illustrativi', fn: "(setFault('caps-missing'), /Non succede sempre/.test(document.getElementById('fault-explanation').textContent) && /illustrativi/.test(document.getElementById('fault-explanation').textContent) && /illustrative/.test(document.querySelector('details').textContent) && /può/.test(document.querySelector('.repair').textContent))", value: true },
+    { name: 'riparare: carico sospetto, ingresso sotto carico, carico noto 50 Ω', fn: "(t => /primo sospetto/.test(t) && /col carico attaccato/.test(t) && /resistenza di potenza da 50 Ω/.test(t))(document.querySelector('.repair').textContent)", value: true },
   ],
   'fuse.html': [
     // filo = serbatoio di calore: va verso (I / 1,6 In)² con τ = 0,2 s (F) o 2,3 s (T), fonde a 1
@@ -260,6 +398,8 @@ const cards = {
     { name: 'spunto a 1×: il rapido salta, il ritardato no', fn: "tripTime('F', 1, true) < 0.05 && tripTime('T', 1, true) === Infinity", value: true },
     { name: 'pagina: F, 10× mostra 5,2 ms', fn: `(${setRange('rating', 3)}, ${setRange('mult', 7)}, /5,2\\s*ms/.test(document.getElementById('big').textContent) && Math.abs(+document.getElementById('big').dataset.seconds - tripTime('F', 10)) < 1e-12)`, value: true },
     { name: 'pagina: T con spunto a 1× → non salta', fn: `(${setRange('mult', 2)}, document.getElementById('type-t').click(), document.getElementById('inrush').click(), document.getElementById('big').dataset.blown === '0' && /non salta/.test(document.getElementById('big').textContent))`, value: true },
+    // NUOVO (punto 4)
+    { name: 'ricambio: prescritto, potere d’interruzione, AC/DC, dimensioni, serie', fn: "(t => /prescritto/.test(t) && /potere d.interruzione/.test(t) && /continua/.test(t) && /dimensioni/.test(t) && /serie/.test(t) && /curva/.test(t))(document.querySelector('.repair').textContent)", value: true },
   ],
   'fuse-faults.html': [
     // secondario 12 V~ con 0,5 Ω, fusibile 1 A T, ponte di Shockley, 2200 µF, rami 470 · 150 · 68 Ω
@@ -277,6 +417,8 @@ const cards = {
     { name: 'pagina: vecchio, 1→2 in V~ mostra ≈ 12 V', fn: "(setFault('old'), setMode('ac'), setProbes(1, 2), Math.abs(+document.getElementById('big').dataset.volts - measure(1, 2, 'old', 'ac')) < 1e-9 && /^1[12],\\d\\s*V$/.test(document.getElementById('big').textContent.trim()))", value: true },
     { name: 'pagina: tabella, diodo in corto 3→5 in ohm', fn: "(setFault('d-short'), +document.querySelector('[data-key=rd3]').dataset.ohms)", value: 0.01, tol: 0.005 },
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
+    // NUOVO (punto 4)
+    { name: 'ricambio: prescritto, potere d’interruzione, AC/DC, dimensioni, serie', fn: "(t => /prescritto/.test(t) && /potere d.interruzione/.test(t) && /continua/.test(t) && /dimensioni/.test(t) && /serie/.test(t))(document.getElementById('fuse-spare').textContent)", value: true },
   ],
   'ntc-varistor.html': [
     // modello della scheda: 230 V chiusi sul picco, 2,5 Ω di linea, 1 V per diodo; NTC 10 Ω a 25 °C, B 3000 K, 0,5 J/K, 12 mW/K
@@ -289,11 +431,22 @@ const cards = {
     { name: '200 W: la NTC scende a ≈ 0,5 Ω', fn: 'model(470e-6, 200).rEnd', value: 0.54, tol: 0.05 },
     { name: 'NTC calda: il colpo passa (≈ 88 A)', fn: 'model(470e-6, 100).hot', value: 87.5, tol: 2 },
     { name: 'varistore: 2 µA a 325 V (non fa niente)', fn: 'movCurrent(325) * 1e6', value: 2.11, tol: 0.05 },
-    { name: 'colpo 2 kV: tosato a ≈ 796 V, 25 J', fn: '(s => Math.abs(s.vmax - 796) < 6 && Math.abs(s.energy - 25.2) < 1 && !s.exploded)(surge(2))', value: true },
-    { name: 'colpo 6 kV: 126 J, esplode', fn: '(s => Math.abs(s.energy - 125.8) < 3 && s.exploded)(surge(6))', value: true },
+    // SOSTITUISCE 'colpo 2 kV: tosato a ≈ 796 V, 25 J' (!s.exploded → s.valid): conto indipendente, passo 10 ns: 795,8 V, 25,2 J
+    { name: 'colpo 2 kV: tosato a ≈ 796 V, 25 J, nel modello', fn: "(s => Math.abs(s.vmax - 796) < 6 && Math.abs(s.energy - 25.2) < 1 && s.valid && !s.overLimit && s.state === 'tiene')(surge(2))", value: true },
+    // SOSTITUISCE 'colpo 6 kV: 126 J, esplode': oltre 100 J il modello si ferma (conto indipendente: 125,8 J, 100 J superati a 74,6 µs)
+    { name: 'colpo 6 kV: 126 J col varistore intatto, fuori modello', fn: "(s => Math.abs(s.energy - 125.8) < 3 && s.overLimit && !s.valid && s.state === 'fuori modello' && Math.abs(s.crackAt * 1e6 - 74.6) < 2)(surge(6))", value: true },
+    { name: 'colpo 8 kV: picco prima del guasto ≈ 855 V, 181 J ipotetici', fn: "(s => Math.abs(s.vmax - 855.4) < 6 && Math.abs(s.energy - 181.1) < 4 && s.overLimit)(surge(8))", value: true },
+    { name: 'colpo 4 kV: 73 J, al limite ma nel modello', fn: "(s => Math.abs(s.energy - 72.9) < 2 && s.valid && s.state === 'al limite')(surge(4))", value: true },
     { name: 'pagina: #big mostra il picco con la NTC fredda', fn: "(document.getElementById('scen-with').click(), /28\\s*A/.test(document.getElementById('big').textContent) && Math.abs(+document.getElementById('big').dataset.amps - model(470e-6, 100).with) < 1e-9)", value: true },
     { name: 'pagina: senza NTC, 1000 µF → #big = modello', fn: `(${setRange('cap', 4)}, document.getElementById('scen-without').click(), Math.abs(+document.getElementById('big').dataset.amps - model(1000e-6, 100).without) < 1e-9 && /129\\s*A/.test(document.getElementById('big').textContent))`, value: true },
-    { name: 'pagina: colpo 6 kV → esploso, picco = modello', fn: `(${setRange('kv', 6)}, document.getElementById('big2').dataset.exploded === '1' && Math.abs(+document.getElementById('big2').dataset.volts - surge(6).vmax) < 1e-9)`, value: true },
+    // SOSTITUISCE 'pagina: colpo 6 kV → esploso, picco = modello' (data-exploded → data-over-limit, data-state; niente «salvo»)
+    { name: 'pagina: colpo 6 kV → fuori modello, niente «salvo»', fn: `(${setRange('kv', 6)}, document.getElementById('big2').dataset.overLimit === '1' && document.getElementById('big2').dataset.state === 'fuori modello' && Math.abs(+document.getElementById('big2').dataset.volts - surge(6).vmax) < 1e-9 && !document.getElementById('model-limit').hidden && /modello non vale più/.test(document.getElementById('model-limit').textContent) && /in corto/.test(document.getElementById('model-limit').textContent) && /si apre/.test(document.getElementById('model-limit').textContent) && !/salvo/.test(document.body.textContent))`, value: true },
+    { name: 'pagina: colpo 2 kV → nel modello, nessun avviso', fn: `(${setRange('kv', 3)}, document.getElementById('big2').dataset.overLimit === '0' && document.getElementById('model-limit').hidden)`, value: true },
+    // NUOVI (punto 21): ½ C V², 470 µF a 230·√2 − 2 V = 323,3 V → 24,6 J; 1000 µF → 52,3 J
+    { name: 'pagina: 470 µF carico, ½CV² ≈ 24,6 J e link al condensatore', fn: `(${setRange('cap', 3)}, Math.abs(+document.getElementById('cap-energy').dataset.joules - 0.5 * 470e-6 * (230 * Math.SQRT2 - 2) ** 2) < 0.01 && !!document.querySelector('#cap-energy a[href^="capacitor.html"]') && /25 J/.test(document.querySelector('.repair').textContent))`, value: true },
+    { name: 'pagina: 1000 µF, ½CV² ≈ 52 J', fn: `(${setRange('cap', 4)}, +document.getElementById('cap-energy').dataset.joules)`, value: 0.5 * 1000e-6 * (230 * Math.SQRT2 - 2) ** 2, tol: 0.01 },
+    // NUOVO (punto 5)
+    { name: 'ricambio del varistore: VAC, energia, corrente impulsiva, limitazione, termica', fn: "(t => /275 VAC/.test(t) && /energia/.test(t) && /corrente impulsiva/.test(t) && /limitazione/.test(t) && /protezione termica/.test(t))(document.getElementById('mov-spare').textContent)", value: true },
   ],
   'ntc-varistor-faults.html': [
     // spina staccata: fusibile 0,05 Ω, NTC 10 Ω, primario 5 Ω, varistore 10 GΩ in ohm; attaccata: 230 → 13 V, carico 1,5 Ω
@@ -312,6 +465,8 @@ const cards = {
     { name: 'pagina: secondario in V~ = risolutore', fn: "(setFault('ok'), setMode('ac'), setProbes(5, 6), Math.abs(+document.getElementById('big').dataset.volts - solve('ok').vsec) < 1e-9 && /12,5\\d?\\s*V/.test(document.getElementById('big').textContent))", value: true },
     { name: 'pagina: tabella, varistore in corto 3→2', fn: "(setFault('mov-short'), +document.querySelector('[data-key=rmov]').dataset.value)", value: 2.5 * 15 / 17.5, tol: 0.01 },
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
+    // NUOVO (punto 5, rimando)
+    { name: 'ricambio: rimanda alla scheda per il varistore', fn: "!!document.querySelector('.repair a[href^=\"ntc-varistor.html\"]')", value: true },
   ],
   'power-supply-lab.html': [
     // secondario 12 V~ con 0,5 Ω, ponte di Shockley, 1000 µF + 0,1 Ω, 7805 di comportamento, carico 25 Ω + LED spia
@@ -319,17 +474,56 @@ const cards = {
     { name: 'sano: secondario 1→2 ≈ 12 V~', fn: "measure(1, 2, 'ok', 'ac')", value: 12, tol: 0.3 },
     { name: 'sano: ingresso 7805 fra 13 e 15,5 V⎓', fn: "(v => v > 13 && v < 15.5)(measure(3, 5, 'ok', 'dc'))", value: true },
     { name: 'sano: valle sopra 7 V, ripple a 100 Hz', fn: "scopeStats('ok').min > 7 && scopeStats('ok').freq === 100", value: true },
+    { name: 'sano: rampa di scarica = I/C = 0,208/1000 µF', fn: "scopeStats('ok').ramp", value: 0.208, tol: 0.02 },
     { name: 'sano: 7805 fra 50 e 100 °C, niente protezione', fn: "(s => !s.thermal && s.tempOn > 50 && s.tempOn < 100)(solve('ok'))", value: true },
-    { name: 'ESR alta: V⎓ uscita poco sotto 5, picco-picco > 0,5', fn: "(v => v > 4.6 && v < 4.98)(measure(4, 5, 'esr', 'dc')) && scopeStats('esr', 4, 5).pp > 0.5", value: true },
-    { name: 'ESR alta: valle dell’ingresso sotto 7 V', fn: "scopeStats('esr').min < 7", value: true },
+
+    // --- tre guasti dell'elettrolitico (sostituiscono «ESR alta: V⎓ uscita poco sotto 5, picco-picco > 0,5»
+    //     e «ESR alta: valle dell’ingresso sotto 7 V», che erano il guasto unico 100 µF + 5 Ω) ---
+    { name: 'capacità ridotta: valle 3→5 fra 4 e 7 V', fn: "(v => v > 4 && v < 7)(scopeStats('c-low').min)", value: true },
+    { name: 'capacità ridotta: Vpp 3→5 fra 9 e 11', fn: "(v => v > 9 && v < 11)(scopeStats('c-low').pp)", value: true },
+    { name: 'capacità ridotta: rampa 2,08 V/ms (I/C)', fn: "scopeStats('c-low').ramp", value: 2.08, tol: 0.15 },
+    { name: 'capacità ridotta: 100 Hz, uscita V⎓ 4,6–4,98, Vpp uscita > 0,5', fn: "scopeStats('c-low').freq === 100 && (v => v > 4.6 && v < 4.98)(measure(4, 5, 'c-low', 'dc')) && scopeStats('c-low', 4, 5).pp > 0.5", value: true },
+    { name: 'ESR alta: valle 3→5 = 10,8 V, sopra 7', fn: "scopeStats('esr').min", value: 10.84, tol: 0.3 },
+    { name: 'ESR alta: Vpp 3→5 = 4,1', fn: "scopeStats('esr').pp", value: 4.11, tol: 0.2 },
+    { name: 'ESR alta: rampa giusta, 0,208 V/ms', fn: "scopeStats('esr').ramp", value: 0.208, tol: 0.03 },
+    { name: 'ESR alta: 100 Hz, uscita 5,00 V⎓ senza buchi', fn: "scopeStats('esr').freq === 100 && Math.abs(measure(4, 5, 'esr', 'dc') - 5) < 0.05 && scopeStats('esr', 4, 5).pp < 0.05", value: true },
+    { name: 'tutte e due: valle 4–7 V, Vpp 9–11, 100 Hz', fn: "(s => s.min > 4 && s.min < 7 && s.pp > 9 && s.pp < 11 && s.freq === 100)(scopeStats('c-worn'))", value: true },
+    { name: 'tutte e due: rampa 2,07 V/ms, uscita V⎓ 4,6–4,98', fn: "(r => Math.abs(r - 2.07) < 0.15)(scopeStats('c-worn').ramp) && (v => v > 4.6 && v < 4.98)(measure(4, 5, 'c-worn', 'dc'))", value: true },
+    { name: 'separa C da ESR: rampa c-low > 1,5, esr < 0,3', fn: "scopeStats('c-low').ramp > 1.5 && scopeStats('esr').ramp < 0.3", value: true },
+    { name: 'separa ESR da sano: Vpp oltre 2× con la stessa rampa', fn: "scopeStats('esr').pp > 2 * scopeStats('ok').pp && Math.abs(scopeStats('esr').ramp - scopeStats('ok').ramp) < 0.03", value: true },
+    { name: 'separa c-low da c-worn: prova fuori, ESR 0,1 contro 5', fn: "(a => a.c === 100e-6 && a.esr === 0.1)(capTest('c-low')) && (b => b.c === 100e-6 && b.esr === 5)(capTest('c-worn')) && (e => e.c === 1000e-6 && e.esr === 5)(capTest('esr'))", value: true },
+    { name: 'pagina: tutte e due, la prova mostra 100 µF e 5 Ω', fn: "(setFault('c-worn'), document.getElementById('cap-test').click(), (t => /100\\s*µF/.test(t) && /5\\s*Ω/.test(t))(document.getElementById('cap-test-result').textContent))", value: true },
+    // sostituisce «pagina: ESR alta, 4→5 in V⎓ mostra measure» (che cercava 4,86 V col guasto unico)
+    { name: 'pagina: capacità ridotta, 4→5 in V⎓ mostra measure', fn: "(setFault('c-low'), setProbes(4, 5), setMode('dc'), (m => Math.abs(+document.getElementById('big').dataset.volts - m) < 1e-9 && document.getElementById('big').textContent.replace(/\\s/g, ' ') === m.toFixed(2).replace('.', ',') + ' V')(measure(4, 5, 'c-low', 'dc')))", value: true },
+    // sostituisce «pagina: tabella ESR, picco-picco in uscita è un indizio»
+    { name: 'pagina: tabella capacità ridotta, Vpp in uscita e rampa sono indizi', fn: "(setFault('c-low'), (r => +r.dataset.volts > 0.5 && r.classList.contains('evidence'))(document.querySelector('[data-key=ppout]')) && document.querySelector('[data-key=ramp]').classList.contains('evidence'))", value: true },
+    { name: 'pagina: tabella ESR alta, rampa non è un indizio, ripple sì', fn: "(setFault('esr'), !document.querySelector('[data-key=ramp]').classList.contains('changed') && document.querySelector('[data-key=rin]').classList.contains('evidence'))", value: true },
+    { name: 'pagina: ripple scritto in Vpp e in V~ efficaci', fn: "(setFault('esr'), /Vpp/.test(document.getElementById('pp').textContent) && /V~ efficaci/.test(document.querySelector('[data-key=rin]').cells[1].textContent) && /true-RMS/.test(document.getElementById('mode-help').textContent))", value: true },
+
     { name: 'diodo aperto: ripple 1,6–2,6 volte, a 50 Hz', fn: "(k => k > 1.6 && k < 2.6)(measure(3, 5, 'd-open', 'ac') / measure(3, 5, 'ok', 'ac')) && rippleFreq('d-open') === 50", value: true },
     { name: 'diodo aperto: l’uscita tiene i 5 V', fn: "measure(4, 5, 'd-open', 'dc')", value: 5, tol: 0.05 },
     { name: 'carico in corto: uscita ≈ 0', fn: "measure(4, 5, 'short', 'dc')", value: 0, tol: 0.05 },
     { name: 'carico in corto: in limite l’ingresso cala di oltre 2 V', fn: "measure(3, 5, 'short', 'dc', 'on') < measure(3, 5, 'ok', 'dc') - 2", value: true },
     { name: '7805 che scalda: oltre 150 °C, protezione termica', fn: "(s => s.thermal && s.tempOn > 150)(solve('heavy'))", value: true },
     { name: '7805 che scalda: acceso 5 V, spento 0', fn: "Math.abs(measure(4, 5, 'heavy', 'dc', 'on') - 5) < 0.05 && Math.abs(measure(4, 5, 'heavy', 'dc', 'off')) < 0.05", value: true },
-    { name: 'pagina: ESR alta, 4→5 in V⎓ mostra measure', fn: "(setFault('esr'), setProbes(4, 5), setMode('dc'), Math.abs(+document.getElementById('big').dataset.volts - measure(4, 5, 'esr', 'dc')) < 1e-9 && /4,86\\s*V/.test(document.getElementById('big').textContent))", value: true },
-    { name: 'pagina: tabella ESR, picco-picco in uscita è un indizio', fn: "(setFault('esr'), (r => +r.dataset.volts > 0.5 && r.classList.contains('evidence'))(document.querySelector('[data-key=ppout]')))", value: true },
+
+    // --- 7805 sano: caduta prevista, non «diga» (punto 13). 14,18 − 5 = 9,18 V; I = 0,2 + 0,003 + 0,005 A ---
+    { name: '7805 sano: caduta ingresso−uscita 9,18 V', fn: "regDrop('ok').drop", value: 9.18, tol: 0.15 },
+    { name: '7805 sano: potenza = caduta × corrente ≈ 1,91 W', fn: "(r => Math.abs(r.watts - 1.91) < 0.08 && Math.abs(r.watts - r.drop * r.amps) / r.watts < 0.05)(regDrop('ok'))", value: true },
+    { name: 'pagina: niente regola della diga sul 7805 sano', fn: "!/vale anche dentro il 7805/.test(document.body.textContent) && /^9,1\\d V$/.test(document.getElementById('reg-drop').textContent) && /aperto/.test(document.getElementById('reg-open-note').textContent)", value: true },
+    { name: '7805 spento (aperto): uscita 0, ingresso tutto (> 15 V)', fn: "(r => r.vout < 0.05 && r.vin > 15)(regDrop('heavy', 'off'))", value: true },
+
+    // --- soglie del 7805: 150 °C spegne, 130 °C riparte (punto 15) ---
+    { name: 'soglie: il testo dice 150 e 130 °C', fn: "(setFault('heavy'), /150 °C/.test(document.getElementById('danger').textContent) && /130 °C/.test(document.getElementById('danger').textContent))", value: true },
+    { name: 'soglie: in corto il termometro gira fra 130 e 150 °C', fn: "new Promise(res => { setFault('short'); let hi = 0, lo = 1e9, seenOff = false; const id = setInterval(() => { const s = thermalState(); hi = Math.max(hi, s.tj); if (s.phase === 'off') seenOff = true; if (seenOff && s.phase === 'on') lo = Math.min(lo, s.tj); }, 15); setTimeout(() => { clearInterval(id); res(hi > 149 && hi < 156 && lo > 124 && lo < 131.5); }, 3500); })", value: true },
+
+    // --- «Riduci movimento»: heavy e short restano distinguibili (punto 17); serve reducedMotion nella pagina ---
+    { name: 'movimento ridotto: heavy fa vedere 5 V e 0 V in uscita', reducedMotion: 'reduce', fn: "new Promise(res => { setFault('heavy'); setProbes(4, 5); setMode('dc'); const seen = []; const id = setInterval(() => seen.push(+document.getElementById('big').dataset.volts), 50); setTimeout(() => { clearInterval(id); res(thermalState().reduced && seen.some(v => Math.abs(v - 5) < 0.05) && seen.some(v => Math.abs(v) < 0.05)); }, 8000); })", value: true },
+    { name: 'movimento ridotto: short mai sopra 0,1 V in uscita', reducedMotion: 'reduce', fn: "new Promise(res => { setFault('short'); setProbes(4, 5); setMode('dc'); const seen = []; const id = setInterval(() => seen.push(+document.getElementById('big').dataset.volts), 50); setTimeout(() => { clearInterval(id); res(thermalState().reduced && seen.length > 20 && seen.every(v => v < 0.1)); }, 4000); })", value: true },
+
+    // --- oscilloscopio: avviso del nero fuori massa (punto 1); massa = punto 5 ---
+    { name: 'oscilloscopio: nero su 2 → avviso; nero su 5 → niente', fn: "(setProbes(1, 2), !document.getElementById('scope-ground-warn').hidden) && (setProbes(3, 5), document.getElementById('scope-ground-warn').hidden) && !!document.querySelector('.scope .scope-real')", value: true },
+
     { name: 'pagina: tabella, frequenza del ripple 50 Hz', fn: "(setFault('d-open'), +document.querySelector('[data-key=fin]').dataset.volts)", value: 50, tol: 0 },
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
   ],
@@ -342,7 +536,7 @@ const cards = {
     if (only && only !== file) continue;
     for (const c of cases) {
       total++;
-      const p = await b.newPage({ viewport: { width: 380, height: 800 } });
+      const p = await b.newPage({ viewport: { width: 380, height: 800 }, reducedMotion: c.reducedMotion || 'no-preference' });
       const errs = [];
       p.on('pageerror', e => errs.push(e.message));
       await p.goto('file://' + path.join(dir, file));

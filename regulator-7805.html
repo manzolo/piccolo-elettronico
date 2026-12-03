@@ -318,7 +318,7 @@
         <p id="calculation">(12,0 V − 5,00 V) × 0,10 A = 0,70 W</p>
         <p id="numbers">Uscita 5,00 V · chip a circa 70 °C</p>
         <svg class="thermo" id="thermo" viewBox="0 0 320 64" role="img" aria-labelledby="thermo-title">
-          <title id="thermo-title">Termometro del chip, da 25 a 150 gradi: a 125 si spegne</title>
+          <title id="thermo-title">Termometro del chip, da 25 a 175 gradi: a 150 si spegne, a 130 riparte</title>
           <defs>
             <linearGradient id="heat-scale" x1="0" x2="1" y1="0" y2="0">
               <stop offset="0" stop-color="#3f8fa3"/><stop offset=".4" stop-color="#e0a030"/><stop offset=".8" stop-color="#d23a2a"/><stop offset="1" stop-color="#8f1d14"/>
@@ -334,6 +334,7 @@
           <text id="limit-text" class="limit-text" x="0" y="12" text-anchor="middle">si spegne</text>
         </svg>
         <p id="rule"></p>
+        <p class="hint" style="margin-top:8px">Il 7805 di queste pagine: si spegne da solo a <strong>150 °C</strong> e riparte a <strong>130 °C</strong>; nel TO-220 senza aletta fa 65 °C ogni watt. I valori veri cambiano fra marche: guarda il datasheet del tuo.</p>
       </section>
 
       <section class="analogy" aria-labelledby="water-title">
@@ -383,12 +384,12 @@
       <a class="lab-link" href="regulator-7805-faults.html"><span>Guasti col 7805<small>Regolatore aperto, ingresso basso, uscita in corto, condensatori mancanti.</small></span><span aria-hidden="true">→</span></a>
       <aside class="repair" aria-labelledby="repair-title">
         <h2 id="repair-title">Per ripararlo</h2>
-        <p>Nero a massa, poi il rosso su ogni piedino: <strong>1 (IN)</strong> almeno 7 V, <strong>2 (GND)</strong> zero, <strong>3 (OUT)</strong> 5 V. Se l’ingresso è giusto e l’uscita no, il colpevole è il regolatore, oppure il carico in corto: staccalo e rimisura.<br>Se scotta, guarda i watt: (ingresso − 5) × corrente. I due condensatori vicini ai piedini servono: senza, il 7805 può oscillare. Il multimetro legge quasi 5 V; l’oscilloscopio no.</p>
+        <p>Nero a massa, poi il rosso su ogni piedino: <strong>1 (IN)</strong> almeno 7 V, <strong>2 (GND)</strong> zero, <strong>3 (OUT)</strong> 5 V. Se l’ingresso è giusto e l’uscita no, il colpevole è il regolatore, oppure il carico in corto: staccalo e rimisura.<br>Quanto scalda si misura: termometro a contatto o termocamera, non il dito. Toccalo solo a circuito spento e raffreddato. Poi guarda i watt: (ingresso − 5) × corrente.<br>I due condensatori vicini ai piedini servono. Senza, il 7805 può oscillare: non sempre, dipende dal modello, dal carico e da quanto è lontano il filtro (fili lunghi). Se oscilla, il multimetro legge quasi 5 V; l’oscilloscopio no.</p>
       </aside>
     </main>
     <nav class="page-nav" aria-label="Le altre schede">
-      <a href="zener.html" rel="prev"><span>Precedente</span>← Diodo zener</a>
-      <a href="fuse.html" rel="next"><span>Successiva</span>Fusibile →</a>
+      <a href="zener.html" rel="prev"><span>Scheda precedente</span>← Diodo zener</a>
+      <a href="fuse.html" rel="next"><span>Scheda successiva</span>Fusibile →</a>
     </nav>
   </div>
 
@@ -397,7 +398,9 @@
       'use strict';
       // Modello della scheda: 5 V fissi, caduta minima 2 V, carico a corrente costante.
       // Calore = (Vin − Vout) × I. Chip a 25 °C d'ambiente, 65 °C/W senza aletta, 16 °C/W con un'aletta media.
-      const VREG = 5, DROP = 2, TA = 25, TSHUT = 125, RTH_AIR = 65, RTH_SINK = 16, HOT_W = 1;
+      // Il 7805 di queste pagine: si spegne a 150 °C, riparte a 130 °C. Oltre 100 °C consigliamo l'aletta.
+      // Il chip si scalda e si raffredda verso TA + P × Rth con una costante di tempo di 20 s (illustrativa).
+      const VREG = 5, DROP = 2, TA = 25, TSHUT = 150, TRESTART = 130, RTH_AIR = 65, RTH_SINK = 16, T_HOT = 100, TAU = 20;
       function model(vin, amps, sink = false) {
         const dropout = vin - DROP < VREG;
         const vout = Math.max(0, Math.min(VREG, vin - DROP));
@@ -406,10 +409,16 @@
         const tj = TA + watts * rth;
         const pmax = (TSHUT - TA) / rth;
         const thermal = tj > TSHUT;
-        const state = thermal ? 'thermal' : dropout ? 'dropout' : (!sink && watts > HOT_W) ? 'hot' : 'ok';
+        const state = thermal ? 'thermal' : dropout ? 'dropout' : tj > T_HOT ? 'hot' : 'ok';
+        // Ciclo termico: acceso da 130 a 150 °C (verso tj), spento da 150 a 130 °C (verso TA).
+        const tOn = thermal ? TAU * Math.log((tj - TRESTART) / (tj - TSHUT)) : Infinity;
+        const tOff = thermal ? TAU * Math.log((TSHUT - TA) / (TRESTART - TA)) : 0;
+        const duty = thermal ? tOn / (tOn + tOff) : 1;
+        // media della temperatura sul ciclo = TA + Rth × media della potenza
+        const tmean = thermal ? TA + rth * watts * duty : tj;
         // quanto è aperta la saracinesca: conduttanza I ÷ (Vin − Vout), tutta aperta nel dropout
         const open = amps === 0 ? 0 : dropout ? 1 : Math.sqrt(Math.min(1, 2 * amps / (vin - vout)));
-        return { vout, watts, tj, rth, pmax, state, dropout, thermal, duty: thermal ? pmax / watts : 1, open };
+        return { vout, watts, tj, rth, pmax, state, dropout, thermal, duty, tOn, tOff, tmean, open };
       }
       window.model = model;
 
@@ -461,9 +470,9 @@
       }
 
       // ---- colore della temperatura: azzurro freddo, ambra, rosso ----
-      const STOPS = [[25, [63, 143, 163]], [75, [224, 160, 48]], [125, [210, 58, 42]], [150, [143, 29, 20]]];
+      const STOPS = [[25, [63, 143, 163]], [75, [224, 160, 48]], [150, [210, 58, 42]], [175, [143, 29, 20]]];
       function heatColor(t) {
-        t = Math.max(25, Math.min(150, t));
+        t = Math.max(25, Math.min(175, t));
         for (let k = 1; k < STOPS.length; k++) if (t <= STOPS[k][0]) {
           const [t0, c0] = STOPS[k - 1], [t1, c1] = STOPS[k], f = (t - t0) / (t1 - t0);
           return `rgb(${c0.map((c, j) => Math.round(c + f * (c1[j] - c)).toString()).join(' ')})`;
@@ -472,32 +481,32 @@
       }
 
       // ---- termometro ----
-      const TX0 = 30, TX1 = 302, tx = t => TX0 + (Math.max(25, Math.min(150, t)) - 25) / 125 * (TX1 - TX0);
+      const TX0 = 30, TX1 = 302, tx = t => TX0 + (Math.max(25, Math.min(175, t)) - 25) / 150 * (TX1 - TX0);
       (function drawThermoStatic() {
         let d = '';
-        for (const t of [25, 50, 75, 100, 125, 150]) {
+        for (const t of [25, 50, 75, 100, 125, 150, 175]) {
           d += `M${tx(t)} 35 V41 `;
           const label = document.createElementNS(SVGNS, 'text');
-          label.setAttribute('x', tx(t)); label.setAttribute('y', 54); label.setAttribute('text-anchor', t === 150 ? 'end' : 'middle');
-          label.textContent = t === 150 ? '150 °C' : String(t);
+          label.setAttribute('x', tx(t)); label.setAttribute('y', 54); label.setAttribute('text-anchor', t === 175 ? 'end' : 'middle');
+          label.textContent = t === 175 ? '175 °C' : String(t);
           $('tick-labels').appendChild(label);
         }
         $('ticks').setAttribute('d', d);
-        $('limit-line').setAttribute('d', `M${tx(125)} 15 V37`);
-        $('limit-text').setAttribute('x', tx(125));
+        $('limit-line').setAttribute('d', `M${tx(TSHUT)} 15 V37`);
+        $('limit-text').setAttribute('x', tx(TSHUT));
       })();
       function drawThermo(t) {
         $('tube-fill').setAttribute('width', (tx(t) - TX0).toFixed(1));
         $('bulb').setAttribute('fill', heatColor(t));
       }
 
-      // Nel limite termico il chip lavora a scatti: acceso finché tocca 125 °C, spento finché scende a 112 °C.
-      const CYCLE = 4; // secondi sullo schermo per un giro acceso + spento
+      // Nel limite termico il chip lavora a scatti: acceso finché tocca 150 °C, spento finché scende a 130 °C.
+      // Tempo vero: il ciclo dura qualche secondo (costante di tempo illustrativa di 20 s).
       function thermalPhase() {
         if (!info.thermal) return { on: true, temp: info.tj };
-        const f = (clock % CYCLE) / CYCLE, on = f < info.duty;
-        const temp = on ? 112 + 13 * (f / info.duty) : 125 - 13 * ((f - info.duty) / (1 - info.duty));
-        return { on, temp };
+        const t = clock % (info.tOn + info.tOff);
+        if (t < info.tOn) return { on: true, temp: info.tj - (info.tj - TRESTART) * Math.exp(-t / TAU) };
+        return { on: false, temp: TA + (TSHUT - TA) * Math.exp(-(t - info.tOn) / TAU) };
       }
 
       function recompute() {
@@ -515,15 +524,15 @@
         big.dataset.tj = String(info.tj); big.dataset.state = info.state;
         $('calculation').textContent = `(${V(vin, 1)} − ${V(info.vout)}) × ${two.format(amps)} A = ${W(info.watts)}`;
         $('numbers').textContent = info.thermal
-          ? `Uscita ${V(info.vout)} a scatti · chip a 125 °C, poi si spegne`
+          ? `Uscita ${V(info.vout)} a scatti · chip fra 130 e 150 °C (in media ${C(info.tmean)})`
           : `Uscita ${V(info.vout)} · chip a circa ${C(info.tj)}`;
         const rule = $('rule');
-        const pmax = `${one.format(info.pmax)}\u00a0W`;
+        const pmax = `${two.format(info.pmax)}\u00a0W`;
         rule.className = info.state === 'ok' ? '' : 'warn';
         rule.textContent = {
-          ok: amps === 0 ? 'A vuoto non scalda: la saracinesca è chiusa e non passa niente.' : `Va bene così. ${sink ? `Con l’aletta regge fino a ${pmax}.` : 'Fino a circa 1 W non serve l’aletta.'}`,
-          hot: `Serve un’aletta: oltre 1 W il chip scotta (oltre 60 °C non ci tieni il dito). Senza aletta regge al massimo ${pmax}.`,
-          thermal: `Limite termico: arriverebbe a ${C(info.tj)}. A 125 °C si spegne da solo, si raffredda e riparte: l’uscita va e viene. ${sink ? 'Anche con l’aletta' : 'Senza aletta'} regge al massimo ${pmax}.`,
+          ok: amps === 0 ? 'A vuoto non scalda: la saracinesca è chiusa e non passa niente.' : `Va bene così. ${sink ? `Con l’aletta regge fino a ${pmax}.` : 'Fino a circa 1 W (100 °C) non serve l’aletta.'}`,
+          hot: `Il chip arriva a ${C(info.tj)}: non si spegne ancora (succede a 150 °C), ma oltre 100 °C ${sink ? 'serve un’aletta più grande' : 'serve un’aletta'}: resta margine e dura di più. ${sink ? 'Con questa aletta' : 'Senza aletta'} regge al massimo ${pmax}. Quanto scalda davvero si misura con un termometro a contatto o una termocamera.`,
+          thermal: `Limite termico: arriverebbe a ${C(info.tj)}. A 150 °C si spegne da solo, si raffredda e a 130 °C riparte: l’uscita va e viene. ${sink ? 'Anche con l’aletta' : 'Senza aletta'} regge al massimo ${pmax}.`,
           dropout: `Sotto 7 V non ce la fa: la saracinesca è tutta aperta e l’uscita cede. Segue l’ingresso meno 2 V: ${V(info.vout)}.`,
         }[info.state];
         $('drop').textContent = V(vin - info.vout, 1);
