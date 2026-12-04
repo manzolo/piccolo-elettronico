@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Il fotoaccoppiatore: un LED e un fototransistor nella stessa scatola, due masse separate, l’uscita che gira il segnale e il LED che invecchia. Funziona anche offline.">
+  <title>Fotoaccoppiatore · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .subtitle { display: block; margin: 4px 0 12px; color: var(--accent); font-size: 23px; font-weight: 600; }
+    .symbol-note, .hint { color: var(--muted); font-size: 14px; }
+    .symbol-note { margin-top: 6px; }
+    .circuit .base-flow .flow-arrow { stroke-width: 1.8; }
+    .circuit .collector-flow .flow-arrow { stroke-width: 3.8; }
+    .circuit .base-wire { stroke-width: 1.8; }
+    .symbol-arrow { fill: var(--wire); }
+    .shortcuts { display: flex; gap: 10px; margin-top: 10px; }
+    .shortcuts button { flex: 1; min-width: 0; min-height: 44px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--accent); font-weight: 650; cursor: pointer; }
+    .shortcuts button[aria-pressed="true"] { border-color: var(--accent); background: var(--water); }
+    .controls .hint { margin-top: 12px; }
+    .base-reading { margin-top: 8px; font-size: 18px; }
+    #base-current { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .state-message { margin-top: 14px; font-size: 20px; font-weight: 650; line-height: 1.4; }
+    #comparison { margin-top: 8px; font-size: 16px; }
+    .voltage-reading { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+    #collector-voltage { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .voltage-reading span { display: block; color: var(--muted); font-size: 14px; }
+    .analogy svg { margin: 10px 0 14px; }
+    .analogy p + p { margin-top: 10px; }
+    .graph { margin: 0 0 24px; padding: 16px 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .graph h2, .graph .hint { margin-inline: 8px; }
+    .graph .axis { stroke: var(--muted); stroke-width: 1; fill: none; }
+    .graph .grid { stroke: var(--line); stroke-width: 1; }
+    .graph .curve { stroke: var(--current); stroke-width: 3; fill: none; stroke-linejoin: round; }
+    .graph .limit { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .graph text { font-size: 13px; }
+    .graph .zone-label { fill: var(--ink); font-size: 13px; font-weight: 650; }
+    .repair p + p { margin-top: 10px; }
+    .table-wrap { overflow-x: auto; margin: 14px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    thead th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+    tbody th { font-weight: 650; }
+    .trap { margin: 0 0 24px; padding: 18px; border-radius: var(--radius); background: var(--current-soft); }
+    .trap h2 { color: var(--current); }
+    .trap p + p { margin-top: 10px; }
+    .loop-line { fill: none; stroke: var(--current); stroke-width: 2.5; }
+    .graph .grid { stroke: var(--line); }
+    .age-control { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; font-size: 15px; }
+    .age-control input { width: 22px; height: 22px; accent-color: var(--accent); }
+    .voltage-reading output { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  </style>
+<style>.lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}.lab-link small{display:block;font-weight:400;opacity:.9}</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Fotoaccoppiatore</h1>
+        <span class="subtitle">passa la luce, non la corrente</span>
+        <p>Un LED e un fototransistor chiusi nella stessa scatola, al buio. Il LED si accende, il fototransistor vede la luce e conduce. Fra i due c’è solo plastica trasparente: i due circuiti non si toccano.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo e il pezzo vero</figcaption>
+        <svg viewBox="0 0 400 190" role="img" aria-labelledby="symbol-title symbol-description">
+          <title id="symbol-title">Fotoaccoppiatore: un LED e un fototransistor in un rettangolo</title>
+          <desc id="symbol-description">A sinistra il LED, coi piedini 1, anodo, e 2, catodo. A destra il fototransistor, coi piedini 4, collettore, e 3, emettitore. Due frecce vanno dal LED al transistor: la luce. Il pezzo vero è un integrato a quattro piedini, come il PC817, con un pallino accanto al piedino 1.</desc>
+          <rect x="40" y="20" width="200" height="140" rx="6" fill="none" stroke="var(--wire)" stroke-width="2" stroke-dasharray="6 4"/>
+          <path class="wire" d="M14 46 H90 V74 M90 104 V134 H14"/>
+          <path class="wire primary-symbol" d="M76 74 H104 L90 102 Z"/>
+          <path class="wire" d="M76 104 H104"/>
+          <path class="wire" d="M112 80 l26 14 M112 96 l26 14" style="stroke-width:1.6"/>
+          <path class="symbol-arrow" d="M140 95 l-9 -1 l4 -6 Z M140 111 l-9 -1 l4 -6 Z"/>
+          <path class="wire" d="M170 66 V114 M170 78 L198 56 V46 H266 M170 102 L198 124 V134 H266"/>
+          <path class="symbol-arrow" d="M196 122 L184 120 L190 112 Z"/>
+          <text x="10" y="40">1</text><text x="10" y="152">2</text><text x="268" y="40">4</text><text x="268" y="152">3</text>
+          <text x="140" y="180" text-anchor="middle">LED · fototransistor</text>
+          <rect x="300" y="50" width="76" height="70" rx="5" fill="var(--wire)"/>
+          <circle cx="312" cy="62" r="4" fill="var(--surface)"/>
+          <text x="338" y="90" text-anchor="middle" style="fill:var(--surface);font-size:13px;font-weight:700">PC817</text>
+          <path class="wire" d="M316 120 V140 M360 120 V140 M316 50 V30 M360 50 V30"/>
+          <text x="316" y="156" text-anchor="middle" style="font-size:12px">1</text><text x="360" y="156" text-anchor="middle" style="font-size:12px">2</text>
+          <text x="316" y="22" text-anchor="middle" style="font-size:12px">4</text><text x="360" y="22" text-anchor="middle" style="font-size:12px">3</text>
+          <text x="338" y="180" text-anchor="middle" style="font-size:12px">pallino = piedino 1</text>
+        </svg>
+        <p class="symbol-note">Il PC817 ha quattro piedini; altri ne hanno sei, con la base del fototransistor fuori. La numerazione è quella del datasheet: si parte dal pallino e si gira in senso antiorario, guardando il pezzo dall’alto.</p>
+      </figure>
+
+      <section class="experiment" aria-label="Prova il fotoaccoppiatore">
+        <h2 class="section-label">Accendi il LED, guarda l’uscita</h2>
+        <svg class="circuit" viewBox="0 0 360 290" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Due circuiti separati, collegati solo dalla luce</title>
+          <desc id="circuit-description">A sinistra il circuito d’ingresso: il comando regolabile, una resistenza da 330 ohm e il LED, con la sua massa. A destra il circuito d’uscita, con un’altra alimentazione a 5 volt e un’altra massa: una resistenza da 1 kiloohm porta i 5 volt al collettore del fototransistor, che è l’uscita; l’emettitore va alla massa d’uscita. Fra il LED e il fototransistor passa solo la luce.</desc>
+          <rect x="128" y="52" width="112" height="170" rx="8" fill="var(--track)" opacity="0.55"/>
+          <path d="M184 60 V214" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 5"/>
+          <text x="184" y="242" text-anchor="middle" style="font-size:12px;fill:var(--accent)">barriera</text>
+          <path class="wire" d="M40 128 V80 H70 M110 80 H152 V112 M152 140 V210 H40 V160"/>
+          <rect class="wire component" x="70" y="70" width="40" height="20"/>
+          <text class="value" x="90" y="62" text-anchor="middle">330 Ω</text>
+          <circle class="wire" cx="40" cy="144" r="16" fill="var(--surface)"/>
+          <text class="polarity" x="34" y="141" style="font-size:14px">+</text><text class="polarity" x="35" y="157" style="font-size:14px">−</text>
+          <text x="62" y="140" style="font-size:13px">comando</text>
+          <text id="vin-label" class="value" x="62" y="160">0 V</text>
+          <circle id="led-glow" cx="152" cy="126" r="20" fill="var(--current)" opacity="0"/>
+          <path class="wire component" d="M140 113 H164 L152 136 Z"/>
+          <path class="wire" d="M140 139 H164"/>
+          <g id="light-rays" opacity="0">
+            <path d="M166 112 L196 128 M166 126 L196 142 M166 140 L196 156" stroke="var(--current)" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M198 129 l-9 -1 l4 -6 Z M198 143 l-9 -1 l4 -6 Z M198 157 l-9 -1 l4 -6 Z" fill="var(--current)"/>
+          </g>
+          <path class="wire" d="M204 122 V170 M204 134 L226 116 V96 H270 M204 158 L226 176 V210 H320 V168"/>
+          <path class="symbol-arrow" d="M224 174 L212 172 L218 164 Z"/>
+          <path class="wire" d="M270 96 V130 M270 162 V80 M270 80 H320 V140"/>
+          <rect class="wire component" x="260" y="104" width="20" height="40"/>
+          <text class="value" x="288" y="128">1 kΩ</text>
+          <path class="wire" d="M304 140 H336 M311 160 H329"/>
+          <text class="polarity" x="338" y="132">+</text><text class="polarity" x="338" y="184">−</text>
+          <text class="value" x="296" y="196">5 V</text>
+          <circle cx="226" cy="96" r="3.5" fill="var(--wire)"/>
+          <path class="wire" d="M226 96 V60 H250" style="stroke-width:1.6"/>
+          <text x="254" y="56" style="font-size:13px">uscita</text>
+          <text id="vout-label" class="value" x="254" y="76">5 V</text>
+          <path class="wire" d="M40 210 V222 M28 222 H52 M32 227 H48 M36 232 H44 M320 210 V222 M308 222 H332 M312 227 H328 M316 232 H324"/>
+          <text x="40" y="252" text-anchor="middle" style="font-size:12px">massa A</text>
+          <text x="320" y="252" text-anchor="middle" style="font-size:12px">massa B</text>
+          <text x="180" y="280" text-anchor="middle" style="font-size:12px">due masse: nessun filo fra sinistra e destra</text>
+        </svg>
+        <div class="controls">
+          <div class="control">
+            <label for="vin">Tensione del comando <output id="voltage-value" for="vin">0 V</output></label>
+            <input id="vin" type="range" min="0" max="5" step="0.05" value="0" aria-valuetext="0 V" aria-describedby="control-hint">
+            <div class="range-limits" aria-hidden="true"><span>0 V</span><span>5 V</span></div>
+          </div>
+          <div class="shortcuts" role="group" aria-label="Prova tre tensioni">
+            <button type="button" data-voltage="0" aria-pressed="true">0 V</button>
+            <button type="button" data-voltage="1.5" aria-pressed="false">1,5 V</button>
+            <button type="button" data-voltage="5" aria-pressed="false">5 V</button>
+          </div>
+          <label class="age-control" for="aged"><input id="aged" type="checkbox"> LED invecchiato: rende il 30 % invece del 100 %</label>
+          <p id="control-hint" class="hint">Il comando accende il LED. A destra, l’uscita scende quando il fototransistor vede luce: il fotoaccoppiatore <strong>gira</strong> il segnale.</p>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Correnti e uscita" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">Nel LED</h2>
+        <output id="big" for="vin aged" data-amps="0" data-ic="0" data-vout="5" data-state="high">0 mA</output>
+        <p class="base-reading">Nel fototransistor: <output id="ic-current" for="vin aged">0 mA</output></p>
+        <p id="state-message" class="state-message">Uscita alta: il LED è spento, il fototransistor non conduce e la resistenza tira l’uscita a 5 V.</p>
+        <p class="voltage-reading"><output id="vout" for="vin aged">5 V</output><span>all’uscita, misurata dalla massa B</span></p>
+      </section>
+
+      <section class="graph" aria-labelledby="graph-title">
+        <h2 id="graph-title">Quanto scende l’uscita</h2>
+        <svg viewBox="0 0 360 250" role="img" aria-labelledby="plot-title plot-description">
+          <title id="plot-title">Tensione d’uscita al variare del comando, col LED nuovo e invecchiato</title>
+          <desc id="plot-description">Con il LED nuovo l’uscita scende da 5 volt a quasi zero quando il comando supera circa 3 volt. Con il LED invecchiato si ferma a circa 1,6 volt, nella zona in cui la logica non sa se è uno zero o un uno.</desc>
+          <rect x="42" y="128" width="302" height="43.2" fill="var(--current)" opacity="0.1"/>
+          <text x="340" y="153" text-anchor="end" style="font-size:12px">zona incerta</text>
+          <path class="grid" d="M42 20 H344 M42 128 H344 M42 171.2 H344"/>
+          <path class="axis" d="M42 18 V200 H344"/>
+          <text x="34" y="24" text-anchor="end">5</text><text x="34" y="132" text-anchor="end">2</text><text x="34" y="175" text-anchor="end">0,8</text><text x="34" y="204" text-anchor="end">0</text>
+          <text x="42" y="218" text-anchor="middle">0</text><text x="163" y="218" text-anchor="middle">2</text><text x="284" y="218" text-anchor="middle">4</text>
+          <text x="193" y="242" text-anchor="middle">Comando · V</text><text x="46" y="12" style="font-size:12px">Uscita · V</text>
+          <path id="curve-new" class="curve" d=""/>
+          <path id="curve-aged" class="curve" d="" style="stroke-dasharray:6 5;opacity:.7"/>
+          <text id="label-aged" x="336" y="118" text-anchor="end" style="font-size:12px">LED invecchiato</text>
+          <text id="label-new" x="336" y="192" text-anchor="end" style="font-size:12px">LED nuovo</text>
+          <circle id="graph-point" cx="42" cy="20" r="6" fill="var(--current)" stroke="var(--surface)" stroke-width="2"/>
+        </svg>
+        <p class="hint">Per una logica a 5 V, sotto 0,8 V è uno zero e sopra 2 V è un uno; in mezzo non è niente di sicuro. Il rendimento del fotoaccoppiatore si chiama CTR: corrente d’uscita diviso corrente nel LED. Nel PC817 va dal 50 al 600 %, secondo la classe, e cala con gli anni, di più se il LED lavora caldo e con tanta corrente.</p>
+      </section>
+
+      <section class="trap" aria-labelledby="safe-title">
+        <h2 id="safe-title">A cosa serve la barriera</h2>
+        <p>Il fotoaccoppiatore porta un segnale da un circuito a un altro che ha una massa diversa: una scheda a microcontrollore che legge un ingresso a 24 V, o un alimentatore che dal lato della rete deve sapere quanto vale l’uscita.</p>
+        <p><strong>In un alimentatore, il lato del LED o quello del transistor è collegato alla rete a 230 V, e può uccidere.</strong> La barriera protegge solo se il circuito stampato rispetta le distanze: non toccarlo a spina inserita.</p>
+        <p class="hint">E un tester col nero da una parte e il rosso dall’altra non misura niente di utile: le due masse non sono collegate, e il numero che legge galleggia.</p>
+      </section>
+
+      <a class="lab-link" href="optocoupler-faults.html"><span>Guasti col fotoaccoppiatore<small>Il LED aperto o stanco, l’uscita in corto, le misure a cavallo della barriera.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Si misura un lato alla volta, ognuno con la sua massa: <strong>mai un puntale di qua e uno di là</strong>. Dal lato del LED, comando acceso: fra anodo e catodo circa <strong>1,2 V</strong>, il LED conduce. Tutta la tensione del comando sul LED: il LED è interrotto. Zero: il comando non arriva, oppure il LED è in corto.</p>
+        <p>Dal lato dell’uscita, fra collettore ed emettitore: col LED acceso meno di qualche decimo di volt, col LED spento quasi tutta l’alimentazione. Se l’uscita non cambia mai, il fototransistor può essere in corto o interrotto. Se scende solo a metà, a 1 o 2 V, il LED prende poca corrente o rende poco: misura la tensione sulla sua resistenza e fai il conto della corrente.</p>
+      </aside>
+    </main>
+
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="relay.html" rel="prev"><span>Scheda precedente</span>← Relè</a>
+      <a href="potentiometer.html" rel="next"><span>Scheda successiva</span>Potenziometro →</a>
+    </nav>
+  </div>
+  <script>
+    (() => {
+      'use strict';
+      const VT = 0.025852, N = 1.6, IS = 2.5e-15, R = 330, VOUT = 5, RPU = 1000, VK = 0.15;
+      const vf = amps => N * VT * Math.log(amps / IS + 1);
+      // Corrente nel LED: (comando − Vf(I)) / R, per bisezione.
+      const ledCurrent = vin => {
+        let lo = 0, hi = vin / R;
+        for (let i = 0; i < 200; i++) { const mid = (lo + hi) / 2; if (vin - mid * R - vf(mid) > 0) lo = mid; else hi = mid; }
+        return lo;
+      };
+      // Uscita: (5 − V) / 1 kΩ = CTR · I_LED · (1 − e^(−V / 0,15)), per bisezione su V.
+      const outputVolts = iph => {
+        let lo = 0, hi = VOUT;
+        for (let i = 0; i < 200; i++) { const v = (lo + hi) / 2; if ((VOUT - v) / RPU - iph * (1 - Math.exp(-v / VK)) > 0) lo = v; else hi = v; }
+        return (lo + hi) / 2;
+      };
+      window.model = (vin, ctr = 1) => {
+        const iled = ledCurrent(vin);
+        const vout = outputVolts(ctr * iled);
+        const ic = (VOUT - vout) / RPU;
+        const state = vout < 0.8 ? 'low' : vout > 2 ? 'high' : 'uncertain';
+        return { iled, ic, vout, state };
+      };
+
+      const byId = id => document.getElementById(id);
+      const input = byId('vin'), aged = byId('aged'), big = byId('big');
+      const shortcuts = [...document.querySelectorAll('[data-voltage]')];
+      const number = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+      const two = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const formatCurrent = a => a < 1e-6 ? '0 mA' : a < 1e-3 ? `${number.format(a * 1e6)} µA` : `${number.format(a * 1e3)} mA`;
+      const messages = {
+        high: 'Uscita alta: il fototransistor vede poca luce o niente, e la resistenza tira l’uscita a 5 V. Per la logica è un uno.',
+        uncertain: 'Uscita a metà: il fototransistor conduce, ma non abbastanza per tirarla giù del tutto. Per la logica non è né zero né uno.',
+        low: 'Uscita bassa: il LED è acceso, il fototransistor conduce e tira l’uscita quasi a zero. Per la logica è uno zero.'
+      };
+      const px = v => 42 + v / 5 * 302, py = v => 200 - v / 5 * 180;
+      function drawGraph() {
+        for (const [id, ctr] of [['curve-new', 1], ['curve-aged', 0.3]]) {
+          const pts = Array.from({ length: 101 }, (_, i) => { const v = i * 0.05; return `${i ? 'L' : 'M'}${px(v)} ${py(window.model(v, ctr).vout)}`; });
+          byId(id).setAttribute('d', pts.join(' '));
+        }
+      }
+      function update() {
+        const vin = Number(input.value), ctr = aged.checked ? 0.3 : 1;
+        const r = window.model(vin, ctr);
+        const text = `${number.format(vin)} V`;
+        input.setAttribute('aria-valuetext', text);
+        byId('voltage-value').textContent = text;
+        byId('vin-label').textContent = text;
+        big.dataset.amps = String(r.iled); big.dataset.ic = String(r.ic); big.dataset.vout = String(r.vout); big.dataset.state = r.state;
+        big.textContent = formatCurrent(r.iled);
+        byId('ic-current').textContent = formatCurrent(r.ic);
+        byId('state-message').textContent = messages[r.state];
+        byId('vout').textContent = `${two.format(r.vout)} V`;
+        byId('vout-label').textContent = `${two.format(r.vout)} V`;
+        const glow = Math.min(1, r.iled / 0.01) * (aged.checked ? 0.45 : 1);
+        byId('led-glow').setAttribute('opacity', String(glow * 0.6));
+        byId('light-rays').setAttribute('opacity', String(glow));
+        byId('graph-point').setAttribute('cx', String(px(vin)));
+        byId('graph-point').setAttribute('cy', String(py(r.vout)));
+        shortcuts.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.voltage) === vin)));
+      }
+      input.addEventListener('input', update);
+      aged.addEventListener('change', update);
+      shortcuts.forEach(b => b.addEventListener('click', () => { input.value = b.dataset.voltage; input.dispatchEvent(new Event('input', { bubbles: true })); }));
+      drawGraph();
+      update();
+    })();
+  </script>
+</body>
+</html>

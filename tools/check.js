@@ -163,6 +163,75 @@ const cards = {
     { name: 'grafico: il salto disegnato a 8,5 V, dove scatta il punto', fn: `(${setRange('vcoil', 8.5)}, (x => Math.abs(x - 213.13) < 0.5 && /H213 V50/.test(document.querySelector('.loop-line').getAttribute('d')))(+document.getElementById('loop-point').getAttribute('cx')))`, value: true },
     { name: 'pagina: a 6 V da 12 spiega la memoria', fn: `(${setRange('vcoil', 12)}, ${setRange('vcoil', 6)}, /perché lo era già/.test(document.getElementById('memory-message').textContent))`, value: true },
   ],
+  // Fotoaccoppiatore: LED di Shockley (IS 2,5e-15 A, N 1,6) con 330 Ω; uscita con 1 kΩ verso 5 V,
+  // fototransistor CTR × I_LED × (1 − e^(−V/0,15)). Conto indipendente in Python (bisezione):
+  //   5 V → 11,497 mA, uscita 0,0837 V (invecchiato, CTR 0,3: 1,551 V); 2 V → 2,593 mA, uscita 2,407 V;
+  //   1,2 V → 0,402 mA, uscita 4,598 V.
+  'optocoupler.html': [
+    { name: '5 V → LED 11,5 mA, uscita bassa', js: [setRange('vin', 5)], amps: 0.011497, attrs: { state: 'low' } },
+    { name: '5 V → uscita 0,0837 V', fn: `(${setRange('vin', 5)}, +document.getElementById('big').dataset.vout)`, value: 0.0837, tol: 0.0002 },
+    { name: '5 V, LED invecchiato → uscita 1,551 V, incerta', fn: `(${setRange('vin', 5)}, (a => (a.checked = true, a.dispatchEvent(new Event('change'))))(document.getElementById('aged')), document.getElementById('big').dataset.state === 'uncertain' && Math.abs(+document.getElementById('big').dataset.vout - 1.551) < 0.002)`, value: true },
+    { name: '2 V → LED 2,59 mA, uscita 2,407 V, alta', fn: `(${setRange('vin', 2)}, (d => Math.abs(+d.amps - 0.0025927) < 2e-6 && Math.abs(+d.vout - 2.4073) < 0.002 && d.state === 'high')(document.getElementById('big').dataset))`, value: true },
+    { name: '1,2 V → 0,40 mA, uscita 4,598 V', fn: `(${setRange('vin', 1.2)}, (d => Math.abs(+d.amps - 0.0004021) < 1e-6 && Math.abs(+d.vout - 4.5979) < 0.002)(document.getElementById('big').dataset))`, value: true },
+    { name: '0 V → niente corrente, uscita 5 V', js: [setRange('vin', 0)], amps: 0, attrs: { state: 'high' } },
+    { name: 'grafico: il punto sta sulla curva, scala 0–5 V', fn: `(${setRange('vin', 5)}, Math.abs(+document.getElementById('graph-point').getAttribute('cy') - (200 - 0.0837 / 5 * 180)) < 0.05)`, value: true },
+  ],
+  // Laboratorio del fotoaccoppiatore: lato A comando 5 V con 25 Ω, 330 Ω (guasto 3,3 kΩ), LED come sopra;
+  // lato B 5 V, 1 kΩ, fototransistor come sopra (invecchiato: CTR 0,3). Due masse separate. Python,
+  // voltmetro da 10 MΩ fra i puntali:
+  //   sano: comando 4,7326, R 3,5296, LED 1,2030, uscita 0,0921, 1 kΩ 4,9079;
+  //   LED aperto: LED 4,9998, uscita 4,9995; R grande: R 3,8593, LED 1,1115, uscita 3,8301;
+  //   invecchiato: uscita 1,7911; resistenza da 1 kΩ aperta: su di lei 5,0000, uscita 0.
+  'optocoupler-faults.html': [
+    { name: 'sano: LED 1,203 V, R 3,530 V', fn: "Math.abs(measure(2, 3, 'ok', true) - 1.2030) < 0.0005 && Math.abs(measure(1, 2, 'ok', true) - 3.5296) < 0.0005", value: true },
+    { name: 'sano: uscita 0,0921 V', fn: "measure(5, 6, 'ok', true)", value: 0.0921, tol: 0.0003 },
+    { name: 'sano, comando aperto: lato A a zero, uscita 4,9995 V', fn: "Math.abs(measure(1, 3, 'ok', false)) < 1e-6 && Math.abs(measure(5, 6, 'ok', false) - 4.9995) < 0.0003", value: true },
+    { name: 'LED aperto: tutto il comando sul LED, uscita alta', fn: "Math.abs(measure(2, 3, 'led-open', true) - 4.9998) < 0.0005 && Math.abs(measure(5, 6, 'led-open', true) - 4.9995) < 0.0005", value: true },
+    { name: 'R grande: LED 1,1115 V, uscita 3,830 V', fn: "Math.abs(measure(2, 3, 'r-big', true) - 1.1115) < 0.0005 && Math.abs(measure(5, 6, 'r-big', true) - 3.8301) < 0.001", value: true },
+    { name: 'invecchiato: lato A come sano, uscita 1,791 V', fn: "Math.abs(measure(2, 3, 'led-weak', true) - measure(2, 3, 'ok', true)) < 1e-9 && Math.abs(measure(5, 6, 'led-weak', true) - 1.7911) < 0.001", value: true },
+    { name: 'fototransistor in corto, comando aperto: uscita 0, 1 kΩ a 5 V', fn: "Math.abs(measure(5, 6, 'out-short', false)) < 0.001 && Math.abs(measure(4, 5, 'out-short', false) - 4.9999) < 0.0005", value: true },
+    { name: 'fototransistor aperto: uscita 4,9995 V col LED acceso', fn: "measure(5, 6, 'out-open', true)", value: 4.9995, tol: 0.0003 },
+    { name: '1 kΩ aperta: 5 V su di lei, uscita 0', fn: "Math.abs(measure(4, 5, 'pu-open', true) - 5) < 0.001 && Math.abs(measure(5, 6, 'pu-open', true)) < 0.001", value: true },
+    { name: 'un puntale per parte: nessun numero', fn: "[[1,4],[2,6],[3,6],[5,1]].every(([r, b]) => Number.isNaN(measure(r, b, 'ok', true)))", value: true },
+    { name: 'pagina: un puntale per parte, il display lo dice', fn: "(setFault('ok'), setProbes(2, 6), document.getElementById('big').dataset.volts === 'NaN' && /masse sono separate/.test(document.getElementById('probe-reading').textContent))", value: true },
+    { name: 'pagina: tabella, invecchiato, uscita evidenziata e lato A no', fn: "(setFault('led-weak'), document.querySelector('[data-key=vout]').classList.contains('evidence') && !document.querySelector('[data-key=vled]').classList.contains('changed'))", value: true },
+    { name: 'quiz: il LED nella scatola non si vede', fn: "(document.getElementById('quiz').click(), document.getElementById('led-glow').getAttribute('opacity') === '0' && document.getElementById('logic-label').textContent === '' && !document.getElementById('observed').hidden && /scatola/.test(document.getElementById('observed').textContent))", value: true },
+    { name: 'risolutore: converge in ogni caso e con ogni coppia di puntali', fn: "(() => { for (const on of [true, false]) for (const f of ['ok','led-open','r-big','led-weak','out-short','out-open','pu-open']) for (let r = 1; r <= 6; r++) for (let b = 1; b <= 6; b++) measure(r, b, f, on); return true; })()", value: true },
+    { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
+  ],
+  // Potenziometro da 10 kΩ fra 5 V e massa, carico fra cursore e massa, tester da 10 MΩ sempre in parallelo.
+  // Conto indipendente in Python: senza carico 50 % → 2,4994 V; 1 kΩ: 25 % → 0,4348, 50 % → 0,7142;
+  // 10 kΩ: 50 % → 1,9996, 75 % → 3,1574; 100 kΩ: 50 % → 2,4384.
+  'potentiometer.html': [
+    { name: '50 %, senza carico → 2,4994 V', fn: `(${setRange('pos', 50)}, +document.getElementById('big').dataset.volts)`, value: 2.4994, tol: 0.0003 },
+    { name: '50 %, carico 10 kΩ → 1,9996 V', fn: `(${setRange('pos', 50)}, document.querySelector('[data-load="10000"]').click(), +document.getElementById('big').dataset.volts)`, value: 1.9996, tol: 0.0003 },
+    { name: '25 %, carico 1 kΩ → 0,4348 V, 1,02 V sotto il valore senza carico', fn: `(${setRange('pos', 25)}, document.querySelector('[data-load="1000"]').click(), (d => Math.abs(+d.volts - 0.4348) < 0.0003 && Math.abs(+d.unloaded - 1.2498) < 0.0003)(document.getElementById('big').dataset))`, value: true },
+    { name: '75 %, carico 10 kΩ → 3,1574 V', fn: `(${setRange('pos', 75)}, document.querySelector('[data-load="10000"]').click(), +document.getElementById('big').dataset.volts)`, value: 3.1574, tol: 0.0003 },
+    { name: '50 %, carico 100 kΩ → 2,4384 V', fn: `(${setRange('pos', 50)}, document.querySelector('[data-load="100000"]').click(), +document.getElementById('big').dataset.volts)`, value: 2.4384, tol: 0.0003 },
+    { name: 'fine corsa: 0 e 5 V anche col carico da 1 kΩ', fn: "Math.abs(model(0, 1000).vout) < 1e-4 && Math.abs(model(1, 1000).vout - 5) < 1e-4", value: true },
+    { name: 'grafico: il punto sta sulla curva', fn: `(${setRange('pos', 50)}, document.querySelector('[data-load="1000"]').click(), Math.abs(+document.getElementById('graph-point').getAttribute('cy') - (200 - 0.7142 / 5 * 180)) < 0.05)`, value: true },
+  ],
+  // Laboratorio del potenziometro: 5 V fra 1 e 3, pista 10 kΩ (trimmer sbagliato 100 kΩ), cursore 0,01 Ω, carico 10 kΩ.
+  // Pista interrotta al 70 % o al 30 %. Python (analisi nodale a mano, tester da 10 MΩ):
+  //   50 %: sano 1,9996; taglio verso 1 → 0; taglio verso 3 → 3,3322; cursore staccato → 0 (1 → 2: 4,9950);
+  //   trimmer 100 kΩ → 0,7138; 80 %: sano 3,4478, taglio verso 1 → 4,1660; 20 %: taglio verso 3 → 0.
+  'potentiometer-faults.html': [
+    { name: 'sano, 50 %: uscita 1,9996 V', fn: "measure(2, 3, 'ok', 0.5)", value: 1.9996, tol: 0.0003 },
+    { name: 'sano, 80 %: uscita 3,4478 V, sopra 1,5515 V', fn: "Math.abs(measure(2, 3, 'ok', 0.8) - 3.4478) < 0.0003 && Math.abs(measure(1, 2, 'ok', 0.8) - 1.5515) < 0.0003", value: true },
+    { name: 'taglio verso 1: zero al 50 %, 4,166 V all’80 %', fn: "Math.abs(measure(2, 3, 'track-open-top', 0.5)) < 0.001 && Math.abs(measure(2, 3, 'track-open-top', 0.8) - 4.1660) < 0.0005", value: true },
+    { name: 'taglio verso 3: 3,332 V al 50 %, zero al 20 %', fn: "Math.abs(measure(2, 3, 'track-open-bottom', 0.5) - 3.3322) < 0.0005 && Math.abs(measure(2, 3, 'track-open-bottom', 0.2)) < 0.001", value: true },
+    { name: 'cursore staccato: zero ovunque, 4,995 V fra 1 e 2', fn: "[0, 0.5, 1].every(p => Math.abs(measure(2, 3, 'wiper-open', p)) < 0.001) && Math.abs(measure(1, 2, 'wiper-open', 0.5) - 4.9950) < 0.0005", value: true },
+    { name: 'trimmer da 100 kΩ: 0,7138 V al 50 %, 5 V a fine corsa', fn: "Math.abs(measure(2, 3, 'wrong-value', 0.5) - 0.7138) < 0.0005 && Math.abs(measure(2, 3, 'wrong-value', 1) - 5) < 0.001", value: true },
+    { name: 'cursore che gracchia: a riposo uguale al sano', fn: "[0.2, 0.5, 0.8].every(p => Math.abs(measure(2, 3, 'wiper-noisy', p) - measure(2, 3, 'ok', p)) < 1e-9)", value: true },
+    { name: 'giro: il sano sale liscio da 0 a 5 V', fn: "(s => Math.abs(s[0]) < 1e-3 && Math.abs(s[200] - 5) < 1e-3 && s.every((v, i) => !i || v >= s[i - 1] - 1e-9))(sweep('ok'))", value: true },
+    { name: 'giro: il cursore che gracchia ha buchi a zero', fn: "(s => s.filter((v, i) => i > 20 && i < 180 && v < 0.05).length >= 5)(sweep('wiper-noisy'))", value: true },
+    { name: 'giro: taglio verso 1, zero fino al 70 % e poi su', fn: "(s => s.slice(0, 140).every(v => v < 0.01) && s[140] > 3.5)(sweep('track-open-top'))", value: true },
+    { name: 'pagina: il giro disegna la traccia e il sano per confronto', fn: "(setFault('wiper-noisy'), runSweep(), sweptSamples().length === 201 && document.getElementById('scope-ghost').getAttribute('d').length > 100)", value: true },
+    { name: 'pagina: tabella, trimmer sbagliato, uscita evidenziata', fn: "(setFault('wrong-value'), setPosition(0.5), document.querySelector('[data-key=vout]').classList.contains('evidence') && !document.querySelector('[data-key=vsup]').classList.contains('changed'))", value: true },
+    { name: 'quiz: niente traccia del sano, la riga di quello che si vede', fn: "(document.getElementById('quiz').click(), runSweep(), document.getElementById('scope-ghost').getAttribute('d') === '' && /manopola gira/.test(document.getElementById('observed').textContent))", value: true },
+    { name: 'quiz: il giro conta come misura', fn: "(document.getElementById('quiz').click(), runSweep(), document.querySelectorAll('#measurement-log li').length === 2 && /Giro della manopola/.test(document.getElementById('measurement-log').textContent))", value: true },
+    { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
+  ],
   // Laboratorio del relè: comando 5 V con 25 Ω, 1 kΩ di base, NPN di Ebers–Moll (IS 1e-14 A, guadagno 100),
   // bobina 400 Ω col diodo (IS 1e-9 A, N 1,8), contatto 0,05 Ω (bruciato 5 Ω), lampada 24 Ω.
   // Valori attesi da un conto indipendente in Python (Newton con jacobiano numerico, voltmetro da 10 MΩ fra i puntali):

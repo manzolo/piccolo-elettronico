@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Un laboratorio offline: un potenziometro sotto carico, la manopola da girare e un oscilloscopio. Rompi un pezzo, misura e trova il guasto.">
+  <title>Guasti col potenziometro · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+      /* Estensioni del laboratorio; i componenti comuni sono quelli di Resistenza. */
+    :root { --probe-red: #b52e30; --probe-black: #253743; }
+    @media (prefers-color-scheme: dark) {
+      :root { --probe-red: #ff8587; --probe-black: #cad7e2; }
+    }
+    [hidden] { display: none !important; }
+    button, select { font: inherit; color: var(--ink); }
+    button, select { min-height: 44px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+    button { padding: 8px 12px; cursor: pointer; touch-action: manipulation; }
+    button:hover { border-color: var(--accent); }
+    button:focus-visible, select:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    select { display: block; width: 100%; min-width: 0; padding: 10px 28px 10px 8px; font-size: 14px; }
+    .bench { position: relative; margin-bottom: 24px; }
+    .experiment > .section-label { padding-inline: 16px; }
+    .circuit { padding: 0; }
+    .circuit text { font-size: 13px; }
+    .circuit .value { font-size: 14px; }
+    .node { cursor: pointer; touch-action: manipulation; }
+    .node circle { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+    .node text { fill: var(--ink); font-size: 17px; font-weight: 750; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .node.red circle { stroke: var(--probe-red); stroke-width: 4; }
+    .node.black circle { stroke: var(--probe-black); stroke-width: 4; }
+    .node.red.black circle { stroke: var(--probe-red); stroke-dasharray: 6 4; }
+    .switch-hit { cursor: pointer; }
+    .controls { padding-inline: 16px; }
+    .control label { margin-bottom: 5px; }
+    .switch-button { width: 100%; margin-bottom: 14px; font-weight: 650; }
+    .switch-button[aria-pressed="true"] { background: var(--repair-bg); border-color: var(--accent); }
+    .help { margin: 0 0 10px; font-size: 15px; }
+    .probe-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+    .probe-row button { padding: 6px 0; min-width: 0; font-weight: 700; }
+    .probe-label { font-size: 14px; margin: 10px 0 5px; }
+    .red-label { color: var(--probe-red); }
+    .black-label { color: var(--probe-black); }
+    [data-red][aria-pressed="true"] { background: var(--current-soft); border: 2px solid var(--probe-red); }
+    [data-black][aria-pressed="true"] { background: var(--repair-bg); border: 2px solid var(--probe-black); }
+    .small { font-size: 14px; color: var(--muted); }
+    #next-probe { margin-top: 10px; }
+    .meter { border: 2px solid var(--line); position: relative; }
+    .meter-top, .ports { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .meter-top { font-size: 14px; }
+    .meter-top strong { font-size: 21px; }
+    .meter #big { font-size: clamp(44px, 13vw, 56px); white-space: nowrap; }
+    .ports { margin-top: 15px; font-size: 12px; }
+    .jack { display: inline-block; vertical-align: middle; width: 15px; height: 15px; border: 3px solid var(--surface); border-radius: 50%; box-shadow: 0 0 0 2px currentColor; margin: 3px 6px; background: currentColor; }
+    #leads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; }
+    .lead { fill: none; stroke: var(--probe-cable-stroke, currentColor); stroke-width: var(--probe-cable-width, 2.6px); stroke-linecap: round; stroke-linejoin: round; }
+    .red-lead { color: var(--probe-red); }
+    .black-lead { color: var(--probe-black); }
+    .probe-cable-outline { --probe-cable-stroke: var(--wire); --probe-cable-width: 3.8px; opacity: .65; }
+    .probe-body, .probe-guard { fill: currentColor; stroke: var(--wire); stroke-width: .6; stroke-linejoin: round; }
+    .probe-metal { fill: url(#probe-metal); stroke: var(--wire); stroke-width: .45; stroke-linejoin: round; }
+    .probe-shine { fill: url(#probe-shine); stroke: none; }
+    .probe-ribs { fill: none; stroke: var(--surface); stroke-width: .65; stroke-linecap: round; opacity: .45; }
+    .probe-boot, .probe-boot-outline { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; }
+    .probe-boot-outline { stroke: var(--wire); stroke-width: 4.4; }
+    .measurements { padding: 18px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 14px; margin-top: 10px; }
+    th, td { padding: 10px 4px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+    thead th { color: var(--muted); font-size: 12px; }
+    th:first-child { width: 46%; text-align: left; }
+    tbody th { font-weight: 550; }
+    tbody th span { display: block; font-size: 12px; color: var(--muted); }
+    tr.changed { background: var(--current-soft); }
+    tr.evidence th { box-shadow: inset 3px 0 var(--current); padding-left: 9px; }
+    .legend { margin-top: 10px; font-size: 12px; color: var(--muted); }
+    #fault-explanation { margin-top: 14px; font-size: 15px; }
+    .golden-rule { font-size: 22px; font-weight: 700; line-height: 1.4; margin: 12px 0; }
+    .repair ol { padding-left: 20px; margin: 0; font-size: 15px; }
+    .repair li + li { margin-top: 6px; }
+    .quiz-section { margin: 24px 0; padding: 18px 16px; border: 1px solid var(--line); border-radius: var(--radius); }
+    .primary { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 650; }
+    #quiz { width: 100%; margin-top: 12px; }
+    #quiz-panel > * + * { margin-top: 12px; }
+    #measurement-log { padding-left: 22px; max-height: 220px; overflow-y: auto; font-size: 14px; }
+    #measurement-log li { padding: 5px 2px; }
+    #measurement-log .evidence { background: var(--current-soft); border-left: 3px solid var(--current); }
+    .quiz-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    #quiz-result { font-weight: 650; }
+    details { margin-top: 22px; font-size: 14px; color: var(--muted); }
+    summary { cursor: pointer; min-height: 44px; color: var(--accent); }
+  </style>
+
+<style>
+  .probe-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .scope { margin: 20px 0; padding: 16px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .scope-grid { fill: none; stroke: var(--line); stroke-width: 1; }
+    #scope-trace { fill: none; stroke: var(--current); stroke-width: 2; stroke-linejoin: round; }
+    .scope svg text { font-size: 12px; }
+    .scope .control { margin-top: 12px; }
+    :root { --screen: #0f1a1d; --screen-grid: rgba(150, 205, 200, .13); --trace: #ffa65f; --glow: rgba(255, 166, 95, .55); }
+    .scope-screen { fill: var(--screen); }
+    .scope .grid { stroke: var(--screen-grid); stroke-width: 1; fill: none; }
+    .scope svg text { fill: #a9c4c6; font-size: 11px; }
+    #scope-ghost { fill: none; stroke: var(--trace); stroke-width: 2.2; opacity: .22; stroke-linejoin: round; }
+    #scope-trace { stroke: var(--trace); stroke-width: 2.6; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--glow)); }
+    #scope-pen { fill: #fff3e6; filter: drop-shadow(0 0 5px var(--trace)); }
+    .scope-readout { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .scope-readout div { padding: 8px 10px; border-radius: 10px; background: var(--current-soft); }
+    .scope-readout small { display: block; color: var(--muted); font-size: 12px; }
+    .scope-readout output { font-size: 21px; font-weight: 750; color: var(--current); font-variant-numeric: tabular-nums; }
+    .scope-real { margin: 14px 0 0; padding: 14px 16px; border: 2px solid var(--probe-black); border-radius: var(--radius); background: var(--surface); }
+    .scope-real h3 { margin: 0 0 6px; font-size: 16px; }
+    .scope-real ul { margin: 0; padding-left: 20px; font-size: 15px; }
+    .scope-real li + li { margin-top: 4px; }
+    #scope-ground-warn { margin-top: 10px; padding: 8px 10px; border-left: 4px solid var(--probe-black); background: var(--current-soft); font-size: 14px; }
+</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar"><a href="index.html">← Indice</a><span>Il piccolo elettronico</span></header>
+    <main>
+      <div class="intro">
+        <h1>Guasti col potenziometro</h1>
+        <p>Un potenziometro da 10 kΩ fra 5 V e massa; il cursore porta una fetta della tensione a un carico da 10 kΩ, per esempio l’ingresso di un amplificatore. Rompi un pezzo, gira la manopola, misura, trova il colpevole.</p>
+      </div>
+
+      <div class="bench" id="bench">
+        <section class="experiment" aria-label="Laboratorio dei guasti">
+          <h2 class="section-label">Segui il circuito · la manopola e il cursore</h2>
+          <svg id="circuit" class="circuit" viewBox="0 0 340 440" role="group" aria-labelledby="circuit-title circuit-description">
+            <title id="circuit-title">Un potenziometro da 10 kiloohm fra 5 volt e massa, col cursore su un carico</title>
+            <desc id="circuit-description">A sinistra l’alimentatore da 5 volt. Il più va al piedino 1 del potenziometro, il meno al piedino 3, che è la massa. Il cursore, piedino 2, è l’uscita: da lì una resistenza da 10 kiloohm, il carico, va a massa. I tre cerchi sono punti di misura: 1 il più, 2 il cursore, 3 la massa.</desc>
+            <path class="wire" d="M50 202 V50 H170 V90 M170 350 V400 H50 V238 M170 400 H290 V330 M290 260 V220"/>
+            <circle class="wire" cx="50" cy="220" r="18" fill="var(--surface)"/>
+            <text class="polarity" x="44" y="216" style="font-size:14px">+</text><text class="polarity" x="45" y="233" style="font-size:14px">−</text>
+            <text class="value" x="78" y="225">5 V</text>
+            <rect class="wire component" x="158" y="90" width="24" height="260"/>
+            <text class="value" x="150" y="112" text-anchor="end">10 kΩ</text>
+            <text x="150" y="130" text-anchor="end" style="font-size:12px">piedino 1</text>
+            <text x="150" y="346" text-anchor="end" style="font-size:12px">piedino 3</text>
+            <path id="wiper-wire" class="wire" d="M196 220 H230 V220 H290"/>
+            <path id="wiper-arrow" class="symbol-arrow" d="M184 220 L196 214 L196 226 Z"/>
+            <rect class="wire component" x="280" y="260" width="20" height="70"/>
+            <text class="value" x="276" y="300" text-anchor="end">10 kΩ</text>
+            <text x="276" y="316" text-anchor="end" style="font-size:12px">carico</text>
+            <path class="wire" d="M50 400 V410 M38 410 H62 M42 415 H58 M46 420 H54"/>
+            <g class="node" data-node="1" role="button" tabindex="0" aria-label="Punto 1: più 5 volt, piedino 1"><circle cx="110" cy="50" r="20"/><text x="110" y="50">1</text></g>
+            <text x="110" y="22" text-anchor="middle">+ 5 V</text>
+            <g class="node" data-node="2" role="button" tabindex="0" aria-label="Punto 2: cursore, l'uscita"><circle cx="290" cy="196" r="20"/><text x="290" y="196">2</text></g>
+            <text x="290" y="164" text-anchor="middle">cursore</text>
+            <g class="node" data-node="3" role="button" tabindex="0" aria-label="Punto 3: massa, piedino 3"><circle cx="110" cy="400" r="20"/><text x="110" y="400">3</text></g>
+            <text x="84" y="438" text-anchor="end">massa</text>
+          </svg>
+          <div class="controls">
+            <div class="control">
+              <label for="knob">La manopola <output id="knob-value" for="knob">50 %</output></label>
+              <input id="knob" type="range" min="0" max="100" step="1" value="50" aria-valuetext="50 %">
+              <div class="range-limits" aria-hidden="true"><span>0 % · verso il 3</span><span>100 % · verso l’1</span></div>
+            </div>
+            <div class="control" id="fault-control">
+              <label for="fault">Il pezzo da rompere</label>
+              <select id="fault">
+                <option value="ok">Tutto sano</option>
+                <option value="track-open-top">Pista interrotta verso il piedino 1 (al 70 %)</option>
+                <option value="track-open-bottom">Pista interrotta verso il piedino 3 (al 30 %)</option>
+                <option value="wiper-noisy">Cursore che gracchia</option>
+                <option value="wiper-open">Cursore staccato</option>
+                <option value="wrong-value">Trimmer da 100 kΩ al posto di 10 kΩ</option>
+              </select>
+            </div>
+            <p class="help" style="margin-top:16px">Tocca un punto per il puntale rosso, poi uno per il nero.</p>
+            <div class="probe-label red-label" id="red-label">Puntale rosso · <span id="red-name">2 · cursore</span></div>
+            <div class="probe-row" id="red-buttons" role="group" aria-labelledby="red-label"></div>
+            <div class="probe-label black-label" id="black-label">Puntale nero · <span id="black-name">3 · massa</span></div>
+            <div class="probe-row" id="black-buttons" role="group" aria-labelledby="black-label"></div>
+            <p id="next-probe" class="small" aria-live="polite">Prossimo tocco nel circuito: rosso.</p>
+          </div>
+        </section>
+        <section class="result meter" aria-label="Multimetro in volt continui">
+          <div class="meter-top"><h2 class="section-label">Multimetro</h2><strong>V⎓</strong></div>
+          <output id="big" data-volts="0" data-amps="0" aria-live="polite" aria-atomic="true">0,00 V</output>
+          <p id="probe-reading" class="small">Rosso 2 − nero 3</p>
+          <p class="small">Il segno − indica i puntali invertiti.</p>
+          <div class="ports"><span class="red-label"><i class="jack" id="red-jack"></i>V · rosso</span><span class="small">10 MΩ</span><span class="black-label">COM · nero<i class="jack" id="black-jack"></i></span></div>
+        </section>
+        <svg id="leads" viewBox="0 0 320 1000" aria-hidden="true">
+          <defs>
+            <linearGradient id="probe-metal" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="var(--wire)"/>
+              <stop offset=".45" stop-color="var(--surface)"/>
+              <stop offset="1" stop-color="var(--wire)"/>
+            </linearGradient>
+            <linearGradient id="probe-shine" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+              <stop offset=".3" stop-color="#fff" stop-opacity=".3"/>
+              <stop offset=".65" stop-color="#fff" stop-opacity="0"/>
+              <stop offset="1" stop-color="#000" stop-opacity=".16"/>
+            </linearGradient>
+            <!-- Punta in (0,0), coda in (-23,34); il nero specchia la stessa sagoma. -->
+            <g id="probe-shape">
+              <path class="probe-boot-outline" d="M-17.9 26.5 Q-21 34 -23 34"/>
+              <path class="probe-boot" d="M-17.9 26.5 Q-21 34 -23 34"/>
+              <g transform="rotate(34.077195)">
+                <path class="probe-metal" d="M0 0 L1.15 5 L1.15 12 L-1.15 12 L-1.15 5 Z"/>
+                <path class="probe-body" d="M-2.1 10.5 Q-2.5 10.5 -2.7 12 L-3.5 17 Q-3.8 23 -2.7 30 Q-2.5 32.5 0 33 Q2.5 32.5 2.7 30 Q3.8 23 3.5 17 L2.7 12 Q2.5 10.5 2.1 10.5 Z"/>
+                <path class="probe-shine" d="M-2.1 10.5 Q-2.5 10.5 -2.7 12 L-3.5 17 Q-3.8 23 -2.7 30 Q-2.5 32.5 0 33 Q2.5 32.5 2.7 30 Q3.8 23 3.5 17 L2.7 12 Q2.5 10.5 2.1 10.5 Z"/>
+                <rect class="probe-guard" x="-5.2" y="12.5" width="10.4" height="3" rx="1.3"/>
+                <rect class="probe-shine" x="-5.2" y="12.5" width="10.4" height="3" rx="1.3"/>
+                <path class="probe-ribs" d="M-2.5 25 Q0 25.8 2.5 25 M-2.3 27.5 Q0 28.3 2.3 27.5 M-2 30 Q0 30.8 2 30"/>
+              </g>
+            </g>
+          </defs>
+          <!-- Le copie seguono il d aggiornato da drawLeads, senza altro JS. -->
+          <use href="#red-lead" class="probe-cable-outline"/>
+          <path id="red-lead" class="lead red-lead"/>
+          <use href="#black-lead" class="probe-cable-outline"/>
+          <path id="black-lead" class="lead black-lead"/>
+          <g id="red-probe" class="red-lead"><use href="#probe-shape"/></g>
+          <g id="black-probe" class="black-lead"><use href="#probe-shape" transform="scale(-1 1)"/></g>
+        </svg>
+      </div>
+
+      <section class="scope" aria-labelledby="scope-title">
+        <h2 id="scope-title">L’oscilloscopio sull’uscita, mentre giri</h2>
+        <p class="small">La sonda sta sul cursore (2), il coccodrillo sulla massa (3). Il pulsante gira la manopola da un capo all’altro in due secondi: la traccia è l’uscita nel tempo, cioè lungo tutta la corsa.</p>
+        <svg viewBox="0 0 320 200" role="img" aria-labelledby="scope-svg-title scope-description">
+          <title id="scope-svg-title">Oscilloscopio: l’uscita mentre la manopola gira da 0 a 100 %</title>
+          <desc id="scope-description">Nessuna traccia: premi il pulsante per girare la manopola.</desc>
+          <rect class="scope-screen" x="2" y="2" width="316" height="196" rx="12"/>
+          <path class="grid" d="M50 20 V172 M115 20 V172 M180 20 V172 M245 20 V172 M310 20 V172 M50 20 H310 M50 58 H310 M50 96 H310 M50 134 H310 M50 172 H310"/>
+          <text x="45" y="24" text-anchor="end">5 V</text>
+          <text x="45" y="100" text-anchor="end">2,5</text>
+          <text x="45" y="176" text-anchor="end">0</text>
+          <path id="scope-ghost"/>
+          <path id="scope-trace" fill="none"/>
+          <circle id="scope-pen" r="3.4" cx="50" cy="172"/>
+          <text x="50" y="190">0 %</text><text x="180" y="190" text-anchor="middle">1 s · 50 %</text><text x="310" y="190" text-anchor="end">2 s · 100 %</text>
+        </svg>
+        <button type="button" id="sweep" class="primary" style="width:100%;margin-top:10px">Gira la manopola da 0 a 100 %</button>
+        <p id="scope-note" class="small" style="margin-top:8px">La traccia chiara, quando c’è, è il circuito sano.</p>
+        <aside class="scope-real" aria-labelledby="scope-real-title">
+          <h3 id="scope-real-title">Con un oscilloscopio vero</h3>
+          <ul>
+            <li>Il coccodrillo della sonda è collegato alla terra della presa, attraverso lo strumento: va solo su un punto di massa.</li>
+            <li>Qui va bene: l’alimentatore da 5 V è separato dalla rete. Mai il coccodrillo su un circuito attaccato alla rete.</li>
+            <li>Base dei tempi lenta, mezzo secondo o un secondo per divisione, e manopola girata piano. I buchi del cursore durano pochi millisecondi: se lo strumento ha il «peak detect», accendilo, così non li salta.</li>
+          </ul>
+        </aside>
+      </section>
+
+      <p class="small" id="observed" aria-live="polite"></p>
+      <p class="small" id="current-reading" aria-live="polite"></p>
+      <section class="quiz-section" aria-labelledby="quiz-title">
+        <h2 id="quiz-title">Indovina il guasto</h2>
+        <p class="small">Un pezzo misterioso, oppure tutto sano. Misura, gira la manopola, guarda anche l’oscilloscopio.</p>
+        <button type="button" id="quiz" class="primary">Indovina il guasto</button>
+        <div id="quiz-panel" hidden>
+          <p id="quiz-count" aria-live="polite">0 misure</p>
+          <p class="small">La lettura iniziale conta. Aggiungi una misura scegliendo il nero, spostando la manopola, oppure col giro sull’oscilloscopio.</p>
+          <ol id="measurement-log" aria-label="Le tue misure"></ol>
+          <div id="guess-control"><label for="guess">Il colpevole è…</label><select id="guess"></select></div>
+          <button type="button" id="verify" class="primary">Verifica</button>
+          <p id="quiz-result" role="status" hidden></p>
+          <div id="quiz-evidence" hidden></div>
+          <div class="quiz-actions"><button type="button" id="again" hidden>Un altro</button><button type="button" id="exit-quiz">Torna al laboratorio</button></div>
+        </div>
+      </section>
+
+      <section class="measurements" id="key-table" aria-labelledby="key-title">
+        <h2 id="key-title">Le misure chiave</h2>
+        <p class="small" id="table-context">Manopola al 50 %. Nero sul secondo punto.</p>
+        <table>
+          <thead><tr><th scope="col">Dove misuri</th><th scope="col">Ora</th><th scope="col">Da sano</th></tr></thead>
+          <tbody>
+            <tr data-key="vsup" data-volts="0"><th scope="row">Alimentazione<span>1 → 3</span></th><td></td><td></td></tr>
+            <tr data-key="vout" data-volts="0"><th scope="row">Uscita<span>2 → 3</span></th><td></td><td></td></tr>
+            <tr data-key="vtop" data-volts="0"><th scope="row">Pista sopra il cursore<span>1 → 2</span></th><td></td><td></td></tr>
+          </tbody>
+        </table>
+        <p class="legend">Fondo arancio: cambia di almeno 0,05 V. Barra sul bordo: scarto di almeno 0,30 V, un indizio forte.</p>
+        <p id="fault-explanation"></p>
+        <p class="small" style="margin-top:12px">Ogni riga è una misura separata, fatta con la manopola dov’è adesso. Anche il confronto sano usa la stessa posizione.</p>
+      </section>
+
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Tre punti, e una manopola</h2>
+        <p>Con tre punti soli le misure sono poche: l’alimentazione, l’uscita, e la pista sopra il cursore, che fa il resto fino a 5 V. Quello che manca lo dà la manopola. Un potenziometro sano risponde liscio da un capo all’altro; uno rotto si incolla, salta o gracchia.</p>
+        <p class="golden-rule">«Prima di misurare, gira.»</p>
+        <p class="small" style="margin-top:10px">Il cursore e il carico fanno un partitore che dipende da tutti e due: un trimmer da 100 kΩ al posto di 10 kΩ, senza carico, darebbe la stessa tensione; col carico no.</p>
+      </section>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <ol>
+          <li>C’è l’alimentazione? Rosso su 1, nero su 3: 5 V.</li>
+          <li>Gira la manopola piano col rosso su 2: l’uscita deve salire liscia da 0 a 5 V. Se resta a zero e poi salta, o resta sempre a zero, il potenziometro è rotto.</li>
+          <li>Un cursore che gracchia a riposo sembra sano: guardalo con l’oscilloscopio mentre lo giri.</li>
+          <li>A circuito spento e col potenziometro staccato almeno da un lato: ohm fra 1 e 3, la pista intera, il valore scritto sul corpo. Poi fra 2 e 1, girando: il numero deve cambiare liscio, senza OL.</li>
+          <li>Leggi la sigla: 103 è 10 kΩ, 104 è 100 kΩ.</li>
+        </ol>
+      </aside>
+      <details>
+        <summary>Cosa c’è dentro questo laboratorio</summary>
+        <p>Ogni misura risolve di nuovo il circuito, compreso il voltmetro da 10 MΩ fra i puntali. La pista è divisa dal cursore in due resistenze: sopra (1 − posizione) × 10 kΩ, sotto posizione × 10 kΩ, più 0,01 Ω di contatto agli estremi. Il cursore tocca la pista con 0,01 Ω. I pezzi interrotti valgono una resistenza enorme.</p>
+        <p style="margin-top:8px">L’oscilloscopio ha 1 MΩ d’ingresso. Il cursore che gracchia a riposo è sano; nel giro, in alcuni punti della corsa, il contatto si apre o sale a qualche kΩ: i punti sono sempre gli stessi, per poter ripetere la prova.</p>
+      </details>
+      <noscript><p>Attiva JavaScript per risolvere il circuito e usare il multimetro. La pagina funziona anche senza connessione.</p></noscript>
+    </main>
+    <nav class="page-nav" aria-label="La scheda e l’indice">
+      <a href="potentiometer.html" rel="prev"><span>La sua scheda</span>← Potenziometro</a>
+      <a href="index.html"><span>Tutte le schede</span>Indice →</a>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      const V = 5, RLOAD = 10e3, METER = 1e7, SCOPE = 1e6, END = .01, OPEN = 1e12, GMIN = 1e-12;
+      const faultNames = ['ok', 'track-open-top', 'track-open-bottom', 'wiper-noisy', 'wiper-open', 'wrong-value'];
+      const nodeLabels = ['+ 5 V', 'cursore', 'massa'];
+      const breaks = {'track-open-top': .7, 'track-open-bottom': .3};
+      const checkFault = fault => { if (!faultNames.includes(fault)) throw new RangeError('Guasto sconosciuto.'); };
+      const checkProbe = n => { if (!Number.isInteger(n) || n < 1 || n > 3) throw new RangeError('Il punto deve essere fra 1 e 3.'); };
+      const checkPosition = p => { if (!(p >= 0 && p <= 1)) throw new RangeError('La posizione va da 0 a 1.'); };
+
+      // Modello puro, lineare: due incognite, la presa sulla pista (W) e l'uscita (punto 2).
+      // Lo strumento (10 MΩ il tester, 1 MΩ l'oscilloscopio) è una conduttanza vera fra i puntali.
+      function solve(fault = 'ok', p = .5, red = null, black = null, wiperOhms = null, meterOhms = METER) {
+        checkFault(fault); checkPosition(p);
+        if (red !== null) checkProbe(red);
+        if (black !== null) checkProbe(black);
+        const track = fault === 'wrong-value' ? 100e3 : 10e3;
+        let top = track * (1 - p) + END, bottom = track * p + END;
+        if (fault in breaks) { if (p < breaks[fault]) top = OPEN; else bottom = OPEN; }
+        const wiper = wiperOhms ?? (fault === 'wiper-open' ? OPEN : END);
+        // Il tester fra l'uscita e il più, oppure fra l'uscita e la massa; fra 1 e 3 sta sull'alimentatore e non cambia niente.
+        const pair = red !== null && black !== null ? [red, black].sort().join('') : '';
+        const toTop = pair === '12' ? 1 / meterOhms : 0, toGround = pair === '23' ? 1 / meterOhms : 0;
+        const gt = 1 / top, gb = 1 / bottom, gw = 1 / wiper, gl = 1 / RLOAD;
+        const a11 = gt + gb + gw + GMIN, a12 = -gw, c1 = V * gt;
+        const a21 = -gw, a22 = gw + gl + toTop + toGround + GMIN, c2 = V * toTop;
+        const det = a11 * a22 - a12 * a21;
+        const w = (c1 * a22 - a12 * c2) / det, out = (a11 * c2 - a21 * c1) / det;
+        return {v: [V, out, 0], tap: w, iload: out / RLOAD, isupply: (V - w) / top};
+      }
+      window.solve = solve;
+      window.model = solve;
+      window.measure = (red, black, fault = 'ok', p = .5) => {
+        checkProbe(red); checkProbe(black);
+        const v = solve(fault, p, red, black).v;
+        return v[red - 1] - v[black - 1];
+      };
+      // Il cursore che gracchia: in alcuni punti della corsa il contatto si apre o sale a qualche kΩ.
+      // Generatore congruenziale con seme fisso: i punti sono sempre gli stessi.
+      const noisyContact = (() => {
+        let seed = 7;
+        const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+        return Array.from({length: 201}, () => { const u = random(), x = random(); return u < .1 ? OPEN : u < .22 ? 2e3 + x * 2e4 : END; });
+      })();
+      // Il giro della manopola sull'oscilloscopio: 201 campioni dell'uscita (2 → 3), da 0 a 100 %.
+      window.sweep = (fault = 'ok') => {
+        checkFault(fault);
+        return noisyContact.map((contact, i) => solve(fault, i / 200, 2, 3, fault === 'wiper-noisy' ? contact : null, SCOPE).v[1]);
+      };
+
+      const $ = id => document.getElementById(id);
+      const voltFormat = new Intl.NumberFormat('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      const number = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 1});
+      const volts = value => `${voltFormat.format(Math.abs(value) < .005 ? 0 : value).replace('-', '−')} V`;
+      const current = amps => {
+        const a = Math.abs(amps);
+        if (a < 1e-7) return '0 µA (praticamente niente)';
+        return a < .001 ? `${number.format(a * 1e6)} µA` : `${number.format(a * 1e3)} mA`;
+      };
+      const faultLabels = Object.fromEntries([...$('fault').options].map(option => [option.value, option.textContent]));
+      const keys = [['vsup', 1, 3], ['vout', 2, 3], ['vtop', 1, 2]];
+      let fault = 'ok', position = .5, red = 2, black = 3, nextProbe = 'red';
+      let quizActive = false, quizRevealed = false, records = [], swept = null;
+      window.quizFault = null;
+      const percent = p => `${number.format(p * 100)} %`;
+
+      function explain() {
+        const p = position, out = window.measure(2, 3, fault, p), healthy = window.measure(2, 3, 'ok', p);
+        switch (fault) {
+          case 'ok': return `Manopola al ${percent(p)}: il carico da 10 kΩ sta in parallelo alla parte bassa della pista, e l’uscita è ${volts(out)}, un po’ meno del ${percent(p)} di 5 V. Gira la manopola: sale liscia da 0 a 5 V.`;
+          case 'track-open-top': return p < .7
+            ? `L’uscita è a zero: il cursore è sotto il taglio e non vede più il piedino 1; il carico lo tiene a massa. La pista sopra il cursore ha quasi tutti i 5 V. Gira la manopola oltre il 70 %: l’uscita salta su.`
+            : `Oltre il 70 % il cursore è sopra il taglio: vede solo il piedino 1, e l’uscita è ${volts(out)} invece di ${volts(healthy)}. Sotto il 70 % resta a zero.`;
+          case 'track-open-bottom': return p < .3
+            ? `Sotto il 30 % il cursore è sotto il taglio: è staccato dal piedino 1 e l’uscita è a zero, come da sano a fine corsa. Gira oltre il 30 %: salta su.`
+            : `Il cursore è sopra il taglio: non vede più il piedino 3, solo il piedino 1 e il carico. L’uscita è ${volts(out)} invece di ${volts(healthy)}, troppo alta. Sotto il 30 % cade a zero.`;
+          case 'wiper-noisy': return 'A riposo il cursore fa contatto e le misure sono quelle del sano. Il difetto si vede mentre giri: l’oscilloscopio mostra dei buchi, dove il contatto si apre e il carico tira l’uscita a zero. In una radio è il fruscio del volume.';
+          case 'wiper-open': return 'Il cursore non tocca la pista: l’uscita è a zero in qualunque posizione, tenuta giù dal carico. La pista sopra (1 → 2) ha tutti i 5 V. Al banco, a circuito spento: fra 2 e 1, e fra 2 e 3, OL.';
+          case 'wrong-value': return `Il trimmer è da 100 kΩ: senza carico darebbe la stessa tensione, ma il carico da 10 kΩ ora è molto più piccolo della pista e la piega tutta. Al ${percent(p)} l’uscita è ${volts(out)} invece di ${volts(healthy)}. La sigla sul corpo dice 104 invece di 103.`;
+        }
+        return '';
+      }
+      function updateTable() {
+        for (const [key, r, b] of keys) {
+          const value = window.measure(r, b, fault, position), healthy = window.measure(r, b, 'ok', position);
+          const row = document.querySelector(`[data-key="${key}"]`);
+          row.dataset.volts = String(value); row.dataset.healthy = String(healthy);
+          row.classList.toggle('changed', Math.abs(value - healthy) >= .05);
+          row.classList.toggle('evidence', Math.abs(value - healthy) >= .3);
+          row.cells[1].textContent = volts(value); row.cells[2].textContent = volts(healthy);
+        }
+        $('table-context').textContent = `Manopola al ${percent(position)}. Nero sul secondo punto.`;
+        $('fault-explanation').textContent = explain();
+      }
+      function drawLeads() {
+        const bounds = $('bench').getBoundingClientRect();
+        $('leads').setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
+        for (const [color, point, direction] of [['red', red, -1], ['black', black, 1]]) {
+          const node = document.querySelector(`[data-node="${point}"] circle`).getBoundingClientRect();
+          const jack = $(`${color}-jack`).getBoundingClientRect();
+          const x = node.x + node.width / 2 - bounds.x, y = node.y + node.height / 2 - bounds.y;
+          const startX = jack.x + jack.width / 2 - bounds.x, startY = jack.y + jack.height / 2 - bounds.y;
+          const edge = direction < 0 ? 6 : bounds.width - 6;
+          $(`${color}-lead`).setAttribute('d', `M${startX} ${startY} Q${edge} ${startY + 10} ${edge} ${startY - 30} V${y + 60} Q${edge} ${y + 34} ${x + direction * 23} ${y + 34}`);
+          $(`${color}-probe`).setAttribute('transform', `translate(${x} ${y})`);
+        }
+      }
+      const SX = i => 50 + i / 200 * 260, SY = v => 172 - v / 5 * 152;
+      const tracePath = (samples, count = samples.length) => samples.slice(0, count).map((v, i) => `${i ? 'L' : 'M'}${SX(i).toFixed(1)} ${SY(v).toFixed(1)}`).join(' ');
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let sweepFrame = null;
+      function clearScope() {
+        if (sweepFrame !== null) cancelAnimationFrame(sweepFrame);
+        sweepFrame = null; swept = null;
+        $('scope-trace').setAttribute('d', ''); $('scope-ghost').setAttribute('d', '');
+        $('scope-pen').setAttribute('cx', '50'); $('scope-pen').setAttribute('cy', '172');
+        $('scope-description').textContent = 'Nessuna traccia: premi il pulsante per girare la manopola.';
+      }
+      function describeSweep(samples) {
+        const drops = samples.filter((v, i) => i > 0 && i < 200 && v < samples[i - 1] - .3).length;
+        const first = samples.findIndex(v => v > .3);
+        return `Uscita da ${volts(samples[0])} a ${volts(samples[200])}; ${first < 0 ? 'sempre a zero' : `si stacca da zero al ${percent(first / 200)}`}; ${drops ? `${drops} cadute improvvise` : 'nessuna caduta improvvisa'}.`;
+      }
+      function runSweep() {
+        clearScope();
+        const samples = window.sweep(fault);
+        swept = samples;
+        $('scope-ghost').setAttribute('d', quizActive && !quizRevealed ? '' : tracePath(window.sweep('ok')));
+        $('scope-description').textContent = describeSweep(samples);
+        const finish = () => {
+          sweepFrame = null;
+          $('scope-trace').setAttribute('d', tracePath(samples));
+          $('scope-pen').setAttribute('cx', String(SX(200))); $('scope-pen').setAttribute('cy', String(SY(samples[200])));
+        };
+        if (motionPreference.matches || document.hidden) finish();
+        else {
+          const start = performance.now();
+          const step = now => {
+            const count = Math.min(201, Math.floor((now - start) / 2000 * 201) + 1);
+            $('scope-trace').setAttribute('d', tracePath(samples, count));
+            $('scope-pen').setAttribute('cx', String(SX(count - 1))); $('scope-pen').setAttribute('cy', String(SY(samples[count - 1])));
+            if (count < 201) sweepFrame = requestAnimationFrame(step); else finish();
+          };
+          sweepFrame = requestAnimationFrame(step);
+        }
+        if (quizActive && !quizRevealed) {
+          records.push({sweep: true, text: describeSweep(samples)});
+          renderLog();
+        }
+      }
+      function update() {
+        const value = window.measure(red, black, fault, position);
+        const state = solve(fault, position, red, black);
+        $('big').textContent = volts(value); $('big').dataset.volts = String(value);
+        $('big').dataset.amps = String(red === black ? 0 : value / METER);
+        $('probe-reading').textContent = `Rosso ${red} − nero ${black}`;
+        $('red-name').textContent = `${red} · ${nodeLabels[red - 1]}`;
+        $('black-name').textContent = `${black} · ${nodeLabels[black - 1]}`;
+        $('next-probe').textContent = `Prossimo tocco nel circuito: ${nextProbe === 'red' ? 'rosso' : 'nero'}.`;
+        $('knob').value = String(Math.round(position * 100));
+        $('knob').setAttribute('aria-valuetext', percent(position));
+        $('knob-value').textContent = percent(position);
+        $('fault').value = fault;
+        // Il cursore nel disegno: y da 347 (0 %, piedino 3) a 93 (100 %, piedino 1).
+        const y = 347 - position * 254;
+        $('wiper-arrow').setAttribute('d', `M184 ${y} L196 ${y - 6} L196 ${y + 6} Z`);
+        $('wiper-wire').setAttribute('d', `M196 ${y} H230 V220 H290`);
+        document.querySelectorAll('[data-red]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.red) === red)));
+        document.querySelectorAll('[data-black]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.black) === black)));
+        document.querySelectorAll('[data-node]').forEach(node => {
+          node.classList.toggle('red', Number(node.dataset.node) === red);
+          node.classList.toggle('black', Number(node.dataset.node) === black);
+        });
+        const hidden = quizActive && !quizRevealed;
+        $('observed').textContent = hidden ? 'Il potenziometro sembra intatto: la manopola gira come sempre. Servono le misure.' : '';
+        $('current-reading').hidden = hidden;
+        $('current-reading').textContent = `Corrente nel carico: ${current(state.iload)}. Dall’alimentatore nella pista sopra il cursore: ${current(state.isupply)}.`;
+        $('key-table').hidden = hidden;
+        $('fault-control').hidden = hidden;
+        $('scope-note').textContent = hidden ? 'Nel quiz la traccia del circuito sano non c’è.' : 'La traccia chiara è il circuito sano, per confronto.';
+        if (!hidden) updateTable();
+        drawLeads();
+      }
+      function renderLog() {
+        $('quiz-count').textContent = `${records.length} ${records.length === 1 ? 'misura' : 'misure'}`;
+        $('measurement-log').replaceChildren();
+        records.forEach(record => {
+          const li = document.createElement('li');
+          if (record.sweep) { li.textContent = `Giro della manopola: ${record.text}`; $('measurement-log').appendChild(li); return; }
+          const evidence = Math.abs(record.value - record.healthy) >= .3;
+          li.textContent = `Rosso ${record.red}, nero ${record.black}: ${volts(record.value)} · manopola al ${percent(record.position)}`;
+          if (quizRevealed && evidence) { li.classList.add('evidence'); li.textContent += ` · da sano ${volts(record.healthy)}`; }
+          li.dataset.volts = String(record.value);
+          $('measurement-log').appendChild(li);
+        });
+      }
+      function recordMeasurement() {
+        if (!quizActive || quizRevealed) return;
+        records.push({red, black, position, value: Number($('big').dataset.volts), healthy: window.measure(red, black, 'ok', position)});
+        renderLog();
+      }
+      window.setProbes = (r, b) => { checkProbe(r); checkProbe(b); red = r; black = b; nextProbe = 'red'; update(); recordMeasurement(); };
+      window.setPosition = p => { checkPosition(p); const changed = p !== position; position = p; update(); if (changed) recordMeasurement(); };
+      window.runSweep = runSweep;
+      window.sweptSamples = () => swept;
+      function leaveQuiz() { quizActive = false; quizRevealed = false; window.quizFault = null; $('quiz-panel').hidden = true; $('quiz').hidden = false; }
+      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; clearScope(); update(); };
+      function selectProbe(color, point) {
+        if (color === 'red') { red = point; nextProbe = 'black'; update(); }
+        else { black = point; nextProbe = 'red'; update(); recordMeasurement(); }
+      }
+      function activateWithKeyboard(element, action) {
+        element.addEventListener('click', action);
+        element.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); action(); } });
+      }
+      for (let n = 1; n <= 3; n++) for (const color of ['red', 'black']) {
+        const button = document.createElement('button'); button.type = 'button'; button.textContent = n;
+        button.dataset[color] = n; button.setAttribute('aria-label', `${color === 'red' ? 'Rosso' : 'Nero'} su ${n}: ${nodeLabels[n - 1]}`);
+        button.addEventListener('click', () => selectProbe(color, n)); $(`${color}-buttons`).appendChild(button);
+      }
+      document.querySelectorAll('[data-node]').forEach(node => activateWithKeyboard(node, () => selectProbe(nextProbe, Number(node.dataset.node))));
+      // La manopola si registra nel quiz quando la lasci, non a ogni passo.
+      $('knob').addEventListener('input', () => { position = Number($('knob').value) / 100; update(); });
+      $('knob').addEventListener('change', () => recordMeasurement());
+      $('sweep').addEventListener('click', runSweep);
+      $('fault').addEventListener('input', () => window.setFault($('fault').value));
+      $('guess').innerHTML = $('fault').innerHTML;
+      function startQuiz() {
+        quizActive = true; quizRevealed = false; records = [];
+        fault = faultNames[Math.floor(Math.random() * faultNames.length)]; window.quizFault = fault;
+        position = .5; red = 2; black = 3; nextProbe = 'red';
+        clearScope();
+        $('quiz').hidden = true; $('quiz-panel').hidden = false; $('quiz-result').hidden = true;
+        $('again').hidden = true; $('verify').hidden = false; $('guess-control').hidden = false; $('guess').value = 'ok';
+        $('quiz-evidence').hidden = true;
+        update(); recordMeasurement();
+        $('big').scrollIntoView({block: 'center', behavior: 'instant'});
+      }
+      $('quiz').addEventListener('click', startQuiz); $('again').addEventListener('click', startQuiz);
+      window.quizVerdict = (guess, truth) => guess === truth ? 'Giusto!' : 'Non è questo.';
+      $('verify').addEventListener('click', () => {
+        quizRevealed = true;
+        const hints = {
+          ok: ' Nessuno scarto: il circuito è sano.',
+          'track-open-top': ' La prova: l’uscita resta a zero fino al 70 % e poi salta su.',
+          'track-open-bottom': ' La prova: a metà corsa l’uscita è troppo alta, e sotto il 30 % cade a zero.',
+          'wiper-noisy': ' A riposo non si vede: serviva il giro sull’oscilloscopio, coi suoi buchi.',
+          'wiper-open': ' La prova: l’uscita resta a zero in qualunque posizione.',
+          'wrong-value': ' La prova: l’uscita è troppo bassa a metà corsa ma arriva lo stesso a 0 e a 5 V.'
+        };
+        $('quiz-result').textContent = `${window.quizVerdict($('guess').value, fault)} ${faultLabels[fault]}. Le barre arancioni segnalano le letture che si scostano da sano di almeno 0,30 V.${hints[fault] || ''}`;
+        $('quiz-result').hidden = false; $('again').hidden = false; $('verify').hidden = true; $('guess-control').hidden = true;
+        update(); renderLog();
+        if (swept) $('scope-ghost').setAttribute('d', tracePath(window.sweep('ok')));
+        const evidence = [];
+        for (const p of [.2, .5, .8]) for (const [key, r, b] of keys) {
+          const value = window.measure(r, b, fault, p), healthy = window.measure(r, b, 'ok', p);
+          if (Math.abs(value - healthy) >= .3) evidence.push({key, r, b, p, value, healthy, difference: Math.abs(value - healthy)});
+        }
+        evidence.sort((a, b) => b.difference - a.difference);
+        $('quiz-evidence').replaceChildren();
+        const title = document.createElement('p');
+        title.textContent = evidence.length ? 'Le prove più nette · tocca per ripeterle' : 'Nessuna misura ferma lo tradisce: tocca per girare la manopola sull’oscilloscopio';
+        $('quiz-evidence').appendChild(title);
+        for (const proof of evidence.slice(0, 3)) {
+          const button = document.createElement('button'); button.type = 'button';
+          button.style.cssText = 'width:100%;margin-top:8px;text-align:left;background:var(--current-soft)';
+          button.textContent = `${proof.r} → ${proof.b}, manopola al ${percent(proof.p)}: ${volts(proof.value)} · da sano ${volts(proof.healthy)}`;
+          button.addEventListener('click', () => { window.setProbes(proof.r, proof.b); window.setPosition(proof.p); });
+          $('quiz-evidence').appendChild(button);
+        }
+        if (fault !== 'ok') {
+          const button = document.createElement('button'); button.type = 'button';
+          button.style.cssText = 'width:100%;margin-top:8px;text-align:left;background:var(--current-soft)';
+          button.textContent = 'Il giro sull’oscilloscopio, col sano per confronto';
+          button.addEventListener('click', runSweep);
+          $('quiz-evidence').appendChild(button);
+        }
+        $('quiz-evidence').hidden = false;
+      });
+      $('exit-quiz').addEventListener('click', () => { leaveQuiz(); update(); });
+      window.addEventListener('resize', drawLeads);
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(drawLeads).observe($('bench'));
+      update();
+    })();
+  </script>
+</body>
+</html>

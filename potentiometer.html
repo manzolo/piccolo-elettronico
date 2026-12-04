@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Il potenziometro: un partitore regolabile a tre piedini, il carico che piega la retta, l’uso a due piedini come resistenza variabile. Funziona anche offline.">
+  <title>Potenziometro · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .subtitle { display: block; margin: 4px 0 12px; color: var(--accent); font-size: 23px; font-weight: 600; }
+    .symbol-note, .hint { color: var(--muted); font-size: 14px; }
+    .symbol-note { margin-top: 6px; }
+    .circuit .base-flow .flow-arrow { stroke-width: 1.8; }
+    .circuit .collector-flow .flow-arrow { stroke-width: 3.8; }
+    .circuit .base-wire { stroke-width: 1.8; }
+    .symbol-arrow { fill: var(--wire); }
+    .shortcuts { display: flex; gap: 10px; margin-top: 10px; }
+    .shortcuts button { flex: 1; min-width: 0; min-height: 44px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--accent); font-weight: 650; cursor: pointer; }
+    .shortcuts button[aria-pressed="true"] { border-color: var(--accent); background: var(--water); }
+    .controls .hint { margin-top: 12px; }
+    .base-reading { margin-top: 8px; font-size: 18px; }
+    #base-current { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .state-message { margin-top: 14px; font-size: 20px; font-weight: 650; line-height: 1.4; }
+    #comparison { margin-top: 8px; font-size: 16px; }
+    .voltage-reading { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+    #collector-voltage { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .voltage-reading span { display: block; color: var(--muted); font-size: 14px; }
+    .analogy svg { margin: 10px 0 14px; }
+    .analogy p + p { margin-top: 10px; }
+    .graph { margin: 0 0 24px; padding: 16px 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .graph h2, .graph .hint { margin-inline: 8px; }
+    .graph .axis { stroke: var(--muted); stroke-width: 1; fill: none; }
+    .graph .grid { stroke: var(--line); stroke-width: 1; }
+    .graph .curve { stroke: var(--current); stroke-width: 3; fill: none; stroke-linejoin: round; }
+    .graph .limit { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .graph text { font-size: 13px; }
+    .graph .zone-label { fill: var(--ink); font-size: 13px; font-weight: 650; }
+    .repair p + p { margin-top: 10px; }
+    .table-wrap { overflow-x: auto; margin: 14px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    thead th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+    tbody th { font-weight: 650; }
+    .trap { margin: 0 0 24px; padding: 18px; border-radius: var(--radius); background: var(--current-soft); }
+    .trap h2 { color: var(--current); }
+    .trap p + p { margin-top: 10px; }
+    .loop-line { fill: none; stroke: var(--current); stroke-width: 2.5; }
+    .graph .grid { stroke: var(--line); }
+    .age-control { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; font-size: 15px; }
+    .age-control input { width: 22px; height: 22px; accent-color: var(--accent); }
+    .voltage-reading output { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  </style>
+<style>.lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}.lab-link small{display:block;font-weight:400;opacity:.9}.load-buttons button{white-space:nowrap;font-size:14px;padding:6px 2px}</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Potenziometro</h1>
+        <span class="subtitle">un partitore che si gira con la mano</span>
+        <p>Una pista di carbone fra due piedini e un cursore che ci striscia sopra: il terzo piedino. Girando la manopola, il cursore prende una fetta della tensione che sta ai capi della pista. È la manopola del volume, del contrasto, della luminosità.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo e il pezzo vero</figcaption>
+        <svg viewBox="0 0 400 180" role="img" aria-labelledby="symbol-title symbol-description">
+          <title id="symbol-title">Potenziometro: una resistenza con una freccia che la tocca</title>
+          <desc id="symbol-description">Il simbolo è una resistenza con una freccia di lato, il cursore. I piedini 1 e 3 sono gli estremi della pista, il 2 è il cursore. Il pezzo vero ha una manopola e tre piedini in fila, col cursore in mezzo; il trimmer è la versione piccola, da regolare col cacciavite.</desc>
+          <path class="wire" d="M60 20 V50 M60 130 V160 M120 90 H82"/>
+          <rect class="wire component" x="48" y="50" width="24" height="80"/>
+          <path class="symbol-arrow" d="M74 90 L86 84 L86 96 Z"/>
+          <text x="40" y="24" text-anchor="end">1</text><text x="40" y="164" text-anchor="end">3</text><text x="128" y="95">2 · cursore</text>
+          <circle cx="270" cy="70" r="44" fill="none" stroke="var(--wire)" stroke-width="2"/>
+          <circle cx="270" cy="70" r="20" fill="var(--wire)"/>
+          <path d="M270 70 L270 52" stroke="var(--surface)" stroke-width="4" stroke-linecap="round"/>
+          <path class="wire" d="M246 114 V150 M270 114 V150 M294 114 V150"/>
+          <text x="246" y="168" text-anchor="middle" style="font-size:12px">1</text><text x="270" y="168" text-anchor="middle" style="font-size:12px">2</text><text x="294" y="168" text-anchor="middle" style="font-size:12px">3</text>
+          <rect x="344" y="56" width="34" height="30" rx="3" fill="var(--wire)"/>
+          <circle cx="361" cy="71" r="9" fill="var(--surface)"/><path d="M355 71 H367" stroke="var(--wire)" stroke-width="2.5"/>
+          <path class="wire" d="M350 86 V104 M361 86 V104 M372 86 V104"/>
+          <text x="361" y="124" text-anchor="middle" style="font-size:12px">trimmer</text>
+        </svg>
+        <p class="symbol-note">Sul corpo c’è il valore della pista intera, per esempio <strong>10K</strong> o <strong>B10K</strong>. La lettera dice come cresce: B lineare, A logaritmico, per il volume. Il trimmer porta spesso un codice a tre cifre: <strong>103</strong> vuol dire 10 e tre zeri, 10 kΩ.</p>
+      </figure>
+
+      <section class="experiment" aria-label="Prova il potenziometro">
+        <h2 class="section-label">Gira la manopola, guarda l’uscita</h2>
+        <svg class="circuit" viewBox="0 0 360 290" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Un potenziometro da 10 kiloohm fra 5 volt e massa</title>
+          <desc id="circuit-description">Una pila da 5 volt alimenta le due estremità di un potenziometro da 10 kiloohm. Il cursore è l’uscita; fra l’uscita e la massa si può attaccare un carico.</desc>
+          <path class="wire" d="M40 128 V40 H180 V60 M180 240 V260 H40 V160"/>
+          <circle class="wire" cx="40" cy="144" r="16" fill="var(--surface)"/>
+          <text class="polarity" x="34" y="141" style="font-size:14px">+</text><text class="polarity" x="35" y="157" style="font-size:14px">−</text>
+          <text class="value" x="62" y="150">5 V</text>
+          <rect class="wire component" x="168" y="60" width="24" height="180"/>
+          <rect id="track-low" x="171" y="150" width="18" height="87" fill="var(--current)" opacity="0.35"/>
+          <text class="value" x="150" y="56" text-anchor="end">10 kΩ</text>
+          <text x="160" y="76" text-anchor="end" style="font-size:12px">1</text><text x="160" y="240" text-anchor="end" style="font-size:12px">3</text>
+          <path id="wiper-wire" class="wire" d="M196 150 H250 V150 H290"/>
+          <path id="wiper-arrow" class="symbol-arrow" d="M194 150 L206 144 L206 156 Z"/>
+          <g id="load-group">
+            <path class="wire" d="M290 150 V170 M290 230 V260 H180"/>
+            <rect class="wire component" x="280" y="170" width="20" height="60"/>
+            <text id="load-label" class="value" x="308" y="205">10 kΩ</text>
+            <text x="308" y="222" style="font-size:12px">carico</text>
+          </g>
+          <circle cx="290" cy="150" r="3.5" fill="var(--wire)"/>
+          <text x="262" y="122" style="font-size:13px">uscita · 2</text>
+          <text id="vout-label" class="value" x="262" y="140">2,50 V</text>
+          <path class="wire" d="M40 260 V270 M28 270 H52 M32 275 H48 M36 280 H44"/>
+        </svg>
+        <div class="controls">
+          <div class="control">
+            <label for="pos">Posizione del cursore <output id="pos-value" for="pos">50 %</output></label>
+            <input id="pos" type="range" min="0" max="100" step="1" value="50" aria-valuetext="50 %" aria-describedby="control-hint">
+            <div class="range-limits" aria-hidden="true"><span>0 % · in basso</span><span>100 % · in alto</span></div>
+          </div>
+          <p class="hint" style="margin-top:14px">Il carico fra uscita e massa</p>
+          <div class="shortcuts load-buttons" role="group" aria-label="Scegli il carico">
+            <button type="button" data-load="0" aria-pressed="true">niente</button>
+            <button type="button" data-load="100000" aria-pressed="false">100 kΩ</button>
+            <button type="button" data-load="10000" aria-pressed="false">10 kΩ</button>
+            <button type="button" data-load="1000" aria-pressed="false">1 kΩ</button>
+          </div>
+          <p id="control-hint" class="hint">Senza carico l’uscita è proporzionale alla posizione: a metà, metà dei 5 V. Il tester da 10 MΩ c’è sempre, ma pesa pochissimo.</p>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Tensione all’uscita" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">All’uscita, dalla massa</h2>
+        <output id="big" for="pos" data-volts="0" data-unloaded="0" data-amps="0" data-load="0">0 V</output>
+        <p class="base-reading">Senza carico sarebbe: <output id="unloaded" for="pos">0 V</output></p>
+        <p id="load-message" class="state-message"></p>
+      </section>
+
+      <section class="graph" aria-labelledby="graph-title">
+        <h2 id="graph-title">Quanto il carico piega la retta</h2>
+        <svg viewBox="0 0 360 250" role="img" aria-labelledby="plot-title plot-description">
+          <title id="plot-title">Tensione d’uscita al variare della posizione, senza carico e col carico scelto</title>
+          <desc id="plot-description">Senza carico l’uscita cresce in linea retta da 0 a 5 volt. Con un carico la curva si abbassa, di più a metà corsa e quanto più il carico è piccolo; agli estremi torna 0 e 5 volt.</desc>
+          <path class="grid" d="M42 20 H344 M42 110 H344 M193 18 V200"/>
+          <path class="axis" d="M42 18 V200 H344"/>
+          <text x="34" y="24" text-anchor="end">5</text><text x="34" y="114" text-anchor="end">2,5</text><text x="34" y="204" text-anchor="end">0</text>
+          <text x="42" y="218" text-anchor="middle">0</text><text x="193" y="218" text-anchor="middle">50</text><text x="344" y="218" text-anchor="end">100</text>
+          <text x="193" y="242" text-anchor="middle">Posizione · %</text><text x="46" y="12" style="font-size:12px">Uscita · V</text>
+          <path id="curve-free" class="curve" d="" style="stroke-dasharray:6 5;opacity:.6"/>
+          <path id="curve-load" class="curve" d=""/>
+          <text x="60" y="40" style="font-size:12px">tratteggio: senza carico</text>
+          <circle id="graph-point" cx="193" cy="110" r="6" fill="var(--current)" stroke="var(--surface)" stroke-width="2"/>
+        </svg>
+        <p class="hint">Il carico sta in parallelo alla parte bassa della pista e la rende più piccola. Regola pratica: un carico almeno dieci volte più grande del potenziometro lo sente appena; uno uguale o più piccolo piega tutto.</p>
+      </section>
+
+      <section class="trap" aria-labelledby="two-title">
+        <h2 id="two-title">A due piedini: una resistenza variabile</h2>
+        <p>Usando solo il cursore e un estremo, il potenziometro diventa una resistenza che va da zero a 10 kΩ. È così che si regola la corrente di un LED, o la velocità di un motorino.</p>
+        <p><strong>A fine corsa la resistenza è zero.</strong> Se il potenziometro era l’unica cosa che limitava la corrente, il LED o il pezzo dopo si rompe. Si mette sempre una resistenza fissa in serie, che tenga il minimo.</p>
+        <p class="hint">E conviene collegare il terzo piedino al cursore: se il cursore si stacca, resta in circuito la pista intera, non un circuito aperto.</p>
+      </section>
+
+      <a class="lab-link" href="potentiometer-faults.html"><span>Guasti col potenziometro<small>La pista interrotta, il cursore che gracchia o si stacca, il trimmer col valore sbagliato.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>A circuito spento, l’ohmmetro fra i piedini 1 e 3 legge la pista intera: il valore scritto sul corpo, con la sua tolleranza. <strong>OL</strong>: la pista è interrotta. Poi fra il cursore e un estremo, girando piano: il numero deve salire e scendere liscio, senza salti e senza tornare a OL.</p>
+        <p>Nel circuito un cursore sporco a riposo sembra sano: il difetto si vede mentre lo giri, come il fruscio nel volume di una radio vecchia. Un po’ di spray per contatti, girando avanti e indietro, a volte lo salva; una pista consumata no.</p>
+      </aside>
+    </main>
+
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="optocoupler.html" rel="prev"><span>Scheda precedente</span>← Fotoaccoppiatore</a>
+      <a href="index.html" rel="next"><span>Successiva · fine delle schede</span>Indice →</a>
+    </nav>
+  </div>
+  <script>
+    (() => {
+      'use strict';
+      const R = 10e3, V = 5, METER = 1e7, END = 0.01;
+      const parallel = (...rs) => 1 / rs.filter(Boolean).reduce((sum, r) => sum + 1 / r, 0);
+      // Partitore: sopra (1 − p)·R, sotto p·R in parallelo al carico e al tester da 10 MΩ.
+      // END è la resistenza minima dei contatti agli estremi, perché a fine corsa non sia zero esatto.
+      window.model = (p, load = 0) => {
+        const top = R * (1 - p) + END, bottom = R * p + END;
+        const low = parallel(bottom, load || 0, METER);
+        const vout = V * low / (top + low);
+        const free = V * parallel(bottom, METER) / (top + parallel(bottom, METER));
+        return { vout, unloaded: free, iload: load ? vout / load : 0 };
+      };
+
+      const byId = id => document.getElementById(id);
+      const input = byId('pos'), big = byId('big');
+      const loads = [...document.querySelectorAll('[data-load]')];
+      const two = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const number = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+      const volts = v => `${two.format(Math.abs(v) < 0.005 ? 0 : v)} V`;
+      const loadName = load => load >= 1000 ? `${number.format(load / 1000)} kΩ` : `${load} Ω`;
+      let load = 0;
+      const px = p => 42 + p * 302, py = v => 200 - v / 5 * 180;
+      function curve(l) {
+        return Array.from({ length: 101 }, (_, i) => `${i ? 'L' : 'M'}${px(i / 100)} ${py(window.model(i / 100, l).vout)}`).join(' ');
+      }
+      function update() {
+        const p = Number(input.value) / 100;
+        const r = window.model(p, load);
+        const text = `${number.format(p * 100)} %`;
+        input.setAttribute('aria-valuetext', text);
+        byId('pos-value').textContent = text;
+        big.dataset.volts = String(r.vout); big.dataset.unloaded = String(r.unloaded);
+        big.dataset.amps = String(r.iload); big.dataset.load = String(load);
+        big.textContent = volts(r.vout);
+        byId('unloaded').textContent = volts(r.unloaded);
+        byId('vout-label').textContent = volts(r.vout);
+        const drop = r.unloaded - r.vout;
+        byId('load-message').textContent = !load
+          ? 'Nessun carico: l’uscita segue la manopola in linea retta.'
+          : drop < 0.05
+            ? `Il carico da ${loadName(load)} pesa poco: l’uscita cala di ${volts(drop)}.`
+            : `Il carico da ${loadName(load)} tira giù l’uscita di ${volts(drop)}: ci passano ${number.format(r.iload * 1e3)} mA, e la parte bassa della pista sembra più piccola.`;
+        // Il cursore: y da 237 (in basso, 0 %) a 63 (in alto, 100 %).
+        const y = 237 - p * 174;
+        byId('wiper-arrow').setAttribute('d', `M194 ${y} L206 ${y - 6} L206 ${y + 6} Z`);
+        byId('wiper-wire').setAttribute('d', `M206 ${y} H250 V150 H290`);
+        byId('track-low').setAttribute('y', String(y)); byId('track-low').setAttribute('height', String(Math.max(0, 237 - y)));
+        byId('load-group').style.opacity = load ? '1' : '0.2';
+        byId('load-label').textContent = load ? loadName(load) : 'nessuno';
+        byId('curve-load').setAttribute('d', curve(load));
+        byId('graph-point').setAttribute('cx', String(px(p)));
+        byId('graph-point').setAttribute('cy', String(py(r.vout)));
+        loads.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.load) === load)));
+      }
+      input.addEventListener('input', update);
+      loads.forEach(b => b.addEventListener('click', () => { load = Number(b.dataset.load); update(); }));
+      byId('curve-free').setAttribute('d', curve(0));
+      update();
+    })();
+  </script>
+</body>
+</html>

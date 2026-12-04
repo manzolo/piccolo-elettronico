@@ -16,11 +16,13 @@ Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si a
   troppo larghi (31) ora falliscono con l'errore che lasciavano passare.
 - **Terza revisione breve (Codex): «pronto per la sezione 3».** Restavano due frasi categoriche (7805 e zener),
   corrette subito dopo. Revisioni chiuse.
-- **Sezione 3, Comandare: in corso.** Fatti e pubblicati MOSFET, PNP e relè (scheda e laboratorio dei guasti), disegnati
-  da Claude. Revisione critica di Codex su questi tre (sotto): 14 punti, tutti verificati e corretti.
+- **Sezione 3, Comandare: in corso.** Fatti e pubblicati MOSFET, PNP, relè, fotoaccoppiatore e potenziometro (scheda e
+  laboratorio dei guasti), disegnati da Claude. Il fotoaccoppiatore ha due masse e il tester non legge con un puntale
+  per parte; il potenziometro ha la manopola e un oscilloscopio che fa il giro della corsa. Revisione critica di Codex su questi tre (sotto): 14 punti, tutti verificati e corretti.
 - **Puntali nuovi** (Codex, 2026-12-04): punta metallica, paradito, impugnatura e passacavo, copiati in tutti i 16
   laboratori.
-- **Prossimo: fotoaccoppiatore, poi potenziometro, poi il laboratorio di sezione (relè comandato dall'NPN).**
+- **Prossimo: il laboratorio di sezione (relè comandato dall'NPN), poi la revisione di Codex su fotoaccoppiatore,
+  potenziometro e laboratorio di sezione.**
 
 ## Revisione della sezione 3 (2026-12-04)
 
@@ -182,8 +184,8 @@ Come un segnale piccolo accende una cosa grossa. È il seguito del transistor.
 | ✅ | MOSFET a canale N: comandato a tensione, la soglia, la resistenza da acceso | gate aperto (appeso: si accende da solo), drain‑source in corto, resistenza verso massa sul gate mancante |
 | ✅ | Transistor PNP: l'NPN capovolto, comanda dal lato del + | come l'NPN, a specchio |
 | ✅ | Relè: un interruttore mosso da una bobina, col diodo | bobina aperta, contatti bruciati, diodo mancante (il transistor muore) |
-| ⬜ | Fotoaccoppiatore: un LED e un fototransistor chiusi insieme, l'isolamento | LED aperto, uscita in corto |
-| ⬜ | Potenziometro e trimmer: il partitore regolabile | pista interrotta, cursore che gracchia (salti nella lettura) |
+| ✅ | Fotoaccoppiatore: un LED e un fototransistor chiusi insieme, l'isolamento, il LED che invecchia | LED aperto, resistenza troppo grande, LED invecchiato, uscita in corto o aperta, resistenza di pull‑up aperta; mai un puntale di qua e uno di là |
+| ✅ | Potenziometro e trimmer: il partitore regolabile, il carico che lo piega, l'uso a due piedini | pista interrotta (due punti), cursore che gracchia (si vede solo all'oscilloscopio), cursore staccato, trimmer da 100 kΩ |
 
 **Laboratorio di sezione**: un relè comandato da un transistor (o da un MOSFET), con un carico sul contatto.
 
