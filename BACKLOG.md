@@ -34,7 +34,8 @@ Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si a
   rami e D3 in corto disegnato (fusibile); watt e temperatura del chip, termometro, diga, causa del salto (alimentatore);
   colore dell'aletta, onde di calore, gradi, causa del salto (7805); temperatura stimata e nucleo arrossato (trasformatore);
   pannello «potenza rispetto al limite» e onde (zener). Un caso noto per pagina.
-- **Prossimo: la sezione 4.** PDF e file unico della sezione 3 inviati il 2026-12-04.
+- **Sezione 4, Il tempo e i segnali: in corso** (dalla notte del 2026-12-05, in background; il piano è sotto, nella sezione 4).
+  PDF e file unico della sezione 3 inviati il 2026-12-04.
 
 ## Seconda revisione della sezione 3 (2026-12-04)
 
@@ -246,6 +247,53 @@ Quello che si vede solo con l'oscilloscopio.
 | ⬜ | Buzzer e altoparlante | bobina aperta, cono bloccato |
 
 **Laboratorio di sezione**: il lampeggiatore con il 555 visto con l'oscilloscopio.
+
+#### Piano di lavoro (scritto la notte del 2026-12-05; Andrea dorme, decisioni prese da Claude, da rivedere)
+
+Andrea ha chiesto di farla tutta in background, senza conferme. Le scelte sotto sono mie: dove c'era un dubbio ho
+preso la strada più semplice e l'ho scritta qui.
+
+**Regole che valgono per ogni pagina** (le stesse della sezione 3, più quelle imparate il 2026-12-04):
+- scheda animata + laboratorio dei guasti, file autonomi offline, telefono prima di tutto, tema chiaro e scuro,
+  «Riduci movimento», multimetro da 10 MΩ, puntali nuovi;
+- **il multimetro sui segnali che cambiano**: sotto 2–3 Hz il numero salta (si mostra fra cosa salta), sopra fa la
+  media; la forma la dice solo l'oscilloscopio, con la base dei tempi lenta e veloce;
+- **quiz senza indizi**: frecce, luci interne, watt, temperature e analogie tacciono fino a «Verifica»; restano gli
+  strumenti e quello che si vede o si sente al banco (LED, lampada, motore che gira, suono); la pagina passa il
+  confronto guasto per guasto prima del commit;
+- casi noti in `tools/check.js` con i conti fatti a parte (Python), controprova su una copia rotta;
+  `tools/layout.js` pulito; un commit per scheda chiusa.
+
+**Le schede, nell'ordine:**
+1. **Timer 555** (`timer-555.html`, `timer-555-faults.html`). NE555 astabile a 9 V, R1 10 kΩ, R2 68 kΩ, C 10 µF,
+   LED con 470 Ω sull'uscita: alto 0,693·(R1+R2)·C = 0,54 s, basso 0,693·R2·C = 0,47 s, circa 1 Hz. Il condensatore
+   va su e giù fra 3 V e 6 V (un terzo e due terzi). Scheda: R2 e C regolabili, due tracce (condensatore e uscita).
+   Guasti: condensatore staccato (restano i picofarad dei fili: oscilla a centinaia di kHz e il LED sembra acceso a
+   metà, **non** «non oscilla»), condensatore in corto (uscita ferma alta), R1 aperta (uscita ferma alta, ma il
+   piedino 7 a 0 V invece che a 7,8 V), R2 da 680 kΩ (un lampeggio ogni 10 s), reset a massa (uscita ferma bassa),
+   LED girato.
+2. **PWM** (`pwm.html`, `pwm-faults.html`). Un 555 con potenziometro e due diodi (duty dal 5 al 95 %, frequenza
+   ferma) comanda il MOSFET della sezione 3 e un motorino a 12 V col diodo. Il tester sul motore legge la media,
+   D × 12 V; l'oscilloscopio mostra l'onda quadra. Guasti: cursore staccato (duty bloccato), diodo sul motore
+   mancante (picchi a ogni spegnimento), condensatore 100 volte più grande (pochi Hz: il motore va a scatti),
+   resistenza di gate aperta, MOSFET in corto.
+3. **Amplificatore operazionale** (`op-amp.html`, `op-amp-faults.html`). LM358 a 12 V singola: comparatore (LED che
+   si accende oltre una soglia) e non invertente G = 1 + Rf/Rg. Guasti: retroazione aperta (uscita incollata in alto),
+   Rg aperta (guadagno 1), alimentazione mancante, Rf sbagliata, ingresso staccato.
+4. **Quarzo** (`crystal.html`, `crystal-faults.html`). Oscillatore Pierce con una porta 74HC04, quarzo da 16 MHz,
+   condensatori da 22 pF, 1 MΩ di polarizzazione. Il tester legge circa metà alimentazione sia che oscilli sia che no:
+   serve l'oscilloscopio con la sonda ×10 (la ×1 lo può fermare). Guasti: quarzo morto, condensatori sbagliati,
+   resistenza da 1 MΩ aperta.
+5. **Buzzer e altoparlante** (`buzzer-speaker.html`, `buzzer-speaker-faults.html`). Buzzer attivo (vuole continua)
+   e passivo/altoparlante (vuole un'onda), con il suono vero nel browser su richiesta. Guasti: bobina aperta, cono
+   bloccato, buzzer attivo girato, passivo alimentato in continua.
+6. **Laboratorio di sezione** (`blinker-lab.html`): il lampeggiatore col 555 che accende un LED e fa suonare un buzzer
+   attraverso un transistor; multimetro e oscilloscopio a due canali; guasti dalle schede sopra.
+
+**Chi fa cosa:** Claude fa 555, PWM e laboratorio di sezione; operazionale, quarzo e buzzer li fanno in parallelo
+tre copie di Claude (stesse regole, senza commit), che Claude rivede, collega (indice, navigazione, `build.js`,
+casi) e committa. Alla fine: revisione critica di Codex in sola lettura, correzioni, PDF e file unico su Telegram,
+questo backlog e la scheda del gemello.
 
 ### 5. Il digitale ⬜
 
