@@ -323,7 +323,7 @@
 
       <section class="trap" aria-labelledby="trap-title">
         <h2 id="trap-title">La trappola del comando a 5 V</h2>
-        <p>Un comando a 5 V, come quello di una scheda a microcontrollore, ha due stati: 0 V e 5 V. Per un PNP con l’emettitore a 12 V sono 12 V e 7 V <strong>sotto</strong> l’emettitore: tutti e due accendono. La lampada non si spegne mai.</p>
+        <p>Un comando a 5 V, come quello di una scheda a microcontrollore, ha due stati: 0 V e 5 V. Per un PNP con l’emettitore a 12 V, il comando sta 12 V oppure 7 V <strong>sotto</strong> l’emettitore: in tutti e due i casi tira giù la base attraverso la resistenza, e il PNP si accende. La base resta circa 0,7 V sotto l’emettitore; il resto se lo prende la resistenza. La lampada non si spegne mai.</p>
         <p>Per spegnerlo la base deve tornare fin quasi ai 12 V. Di solito ci pensa un NPN piccolo: quando conduce tira giù la base del PNP, quando è spento una resistenza la riporta a 12 V.</p>
         <p class="hint">E c’è di più: quando il comando è a 5 V, la corrente che esce dalla base del PNP entra nel piedino del comando, al contrario di come dovrebbe. Può rovinarlo.</p>
       </section>

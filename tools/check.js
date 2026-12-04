@@ -74,6 +74,12 @@ const cards = {
     { name: '5 V → 0,99 A, Vds 0,169 V, 0,167 W', js: [setRange('vgs', 5)], amps: 0.9859, attrs: { state: 'on' }, num: { vds: 0.169, p: 0.167 } },
     { name: '10 V → 0,995 A, Vds 0,062 V', js: [setRange('vgs', 10)], amps: 0.9948, attrs: { state: 'on' }, num: { vds: 0.0624 } },
     { name: 'pagina: a 2,7 V il calore dice «scotta»', fn: `(${setRange('vgs', 2.7)}, document.getElementById('heat').dataset.level === 'burn' && /Scotta/.test(document.getElementById('heat-message').textContent) && /3 W/.test(document.getElementById('heat-watts').textContent))`, value: true },
+    // Punto 13: valori esatti. 2,7 V: ov 0,7, I = 0,49 A, Vds = 12 − 12 × 0,49 = 6,12 V, P = 2,9988 W.
+    // 5 V: ov 3, Vds = (73 − √(73² − 4 × 12 × 12)) / 24 = 0,169083 V, I = 0,985910 A, P = 0,166701 W.
+    { name: 'esatti: 2,7 V → Vds 6,12 V e 2,9988 W; 5 V → Vds 0,169083 V e 0,166701 W', fn: "(a => (b => Math.abs(a.vds - 6.12) < 1e-9 && Math.abs(a.p - 2.9988) < 1e-9 && Math.abs(b.vds - 0.169083) < 1e-6 && Math.abs(b.p - 0.166701) < 1e-6)(model(5)))(model(2.7))", value: true },
+    // Punto 11: con «Riduci movimento» le frecce del gate spariscono dopo mezzo secondo.
+    { name: 'movimento ridotto: le frecce del gate spariscono dopo 0,5 s', reducedMotion: 'reduce', fn: `new Promise(done => { ${setRange('vgs', 5)}; const g = document.getElementById('gate-arrows'); const during = g.style.opacity === '1'; setTimeout(() => done(during && g.style.opacity === '0'), 700); })`, value: true },
+    { name: 'pagina: nessuna rottura data per certa a 150 °C', fn: `(${setRange('vgs', 2.7)}, !/150 °C/.test(document.getElementById('heat-message').textContent))`, value: true },
     { name: 'pagina: nel gate 0 µA', fn: `(${setRange('vgs', 5)}, document.getElementById('gate-current').textContent.trim() === '0 µA')`, value: true },
   ],
   // Laboratorio del MOSFET: comando 5 V con 25 Ω, R di gate 100 Ω, 10 kΩ verso massa, lampada 24 Ω a 12 V.
@@ -89,7 +95,8 @@ const cards = {
     { name: 'R di gate aperta: sulla R ≈ 4,995 V, gate 0', fn: "Math.abs(measure(2, 3, 'rg-open', true) - 4.995) < 0.002 && Math.abs(measure(3, 5, 'rg-open', true)) < 0.01", value: true },
     { name: 'gate bucato: comando cala a 4,0 V', fn: "measure(2, 5, 'gs-short', true)", value: 4.0, tol: 0.01 },
     { name: 'R di gate aperta: comando resta 5 V', fn: "measure(2, 5, 'rg-open', true)", value: 5.0, tol: 0.01 },
-    { name: 'D–S in corto, comando aperto: drain–source ≈ 0', fn: "measure(4, 5, 'ds-short', false)", value: 0.005, tol: 0.01 },
+    // 12 × 0,01 / 24,01 = 4,998 mV (revisione della sezione 3, punto 13: tolleranza stretta).
+    { name: 'D–S in corto, comando aperto: drain–source ≈ 5 mV', fn: "measure(4, 5, 'ds-short', false)", value: 0.0049979, tol: 0.00005 },
     { name: 'D–S aperto: tutta la tensione sul MOSFET', fn: "measure(4, 5, 'ds-open', true)", value: 12.0, tol: 0.01 },
     { name: 'lampada aperta: 12 V sulla lampada, 0 sul MOSFET', fn: "Math.abs(measure(1, 4, 'lamp-open', true) - 12) < 0.01 && Math.abs(measure(4, 5, 'lamp-open', true)) < 0.01", value: true },
     { name: 'comando morto: comando 0, drain 12 V', fn: "Math.abs(measure(2, 5, 'switch-dead', true)) < 0.01 && Math.abs(measure(4, 5, 'switch-dead', true) - 12) < 0.01", value: true },
@@ -110,7 +117,8 @@ const cards = {
     { name: '0,80 V → saturo, Ic 98 mA, Vce 0,2 V', js: [setRange('veb', 0.8)], amps: 0.09833, attrs: { state: 'saturated' }, num: { vce: 0.2 } },
     { name: 'base da massa: 0,70 V → 11,30 V', fn: `(${setRange('veb', 0.7)}, +document.getElementById('big').dataset.vb)`, value: 11.3, tol: 1e-9 },
     { name: 'pagina: 0,70 V → «11,30 V» sulla base, nel risultato e nello schema', fn: `(${setRange('veb', 0.7)}, document.getElementById('base-ground').textContent.trim() === '11,30 V' && document.getElementById('base-ground-label').textContent.trim() === '11,30 V')`, value: true },
-    { name: 'pagina: la trappola dei 5 V dice che tutti e due gli stati accendono', fn: "(t => /12 V e 7 V/.test(t) && /tutti e due accendono/.test(t))(document.querySelector('.trap').textContent.replace(/\\s+/g, ' '))", value: true },
+    // Revisione della sezione 3, punto 3: è il comando a stare 7 V sotto, la base resta a circa 0,7 V.
+    { name: 'pagina: la trappola dei 5 V distingue comando, base e resistenza', fn: "(t => /comando sta 12 V oppure 7 V sotto/.test(t) && /base resta circa 0,7 V sotto/.test(t) && !/tiene la base 7 V/.test(t))(document.querySelector('.trap').textContent.replace(/\\s+/g, ' '))", value: true },
   ],
   // Laboratorio del PNP: emettitore a 12 V, 10 kΩ fra emettitore e base, 1 kΩ dalla base al comando,
   // comando verso massa con 25 Ω, lampada 24 Ω. Ebers–Moll: IS 1e-14 A, guadagno 100.
@@ -152,6 +160,7 @@ const cards = {
     { name: '12 V poi 3,9 V → si stacca', js: [setRange('vcoil', 12), setRange('vcoil', 3.9)], amps: 0.00975, attrs: { state: 'released' } },
     { name: 'da 0: 8,4 V a riposo, 8,5 V aggancia', fn: `(${setRange('vcoil', 8.4)}, document.getElementById('big').dataset.state === 'released') && (${setRange('vcoil', 8.5)}, document.getElementById('big').dataset.state === 'engaged')`, value: true },
     { name: 'pagina: agganciato accende NA e spegne NC', fn: `(${setRange('vcoil', 12)}, document.getElementById('na-fill').getAttribute('opacity') === '1' && document.getElementById('nc-fill').getAttribute('opacity') === '0')`, value: true },
+    { name: 'grafico: il salto disegnato a 8,5 V, dove scatta il punto', fn: `(${setRange('vcoil', 8.5)}, (x => Math.abs(x - 213.13) < 0.5 && /H213 V50/.test(document.querySelector('.loop-line').getAttribute('d')))(+document.getElementById('loop-point').getAttribute('cx')))`, value: true },
     { name: 'pagina: a 6 V da 12 spiega la memoria', fn: `(${setRange('vcoil', 12)}, ${setRange('vcoil', 6)}, /perché lo era già/.test(document.getElementById('memory-message').textContent))`, value: true },
   ],
   // Laboratorio del relè: comando 5 V con 25 Ω, 1 kΩ di base, NPN di Ebers–Moll (IS 1e-14 A, guadagno 100),
@@ -178,6 +187,10 @@ const cards = {
     { name: 'pagina: un guasto nuovo ripara il transistor', fn: "(setFault('diode-missing'), setSwitch(false), setFault('diode-missing'), !transistorKilled() && relayEngaged() && document.getElementById('switch').dataset.on === '1')", value: true },
     { name: 'pagina: tabella, contatti bruciati, contatto evidenziato', fn: "(setFault('contact-burnt'), document.querySelector('[data-key=vcontact]').classList.contains('evidence') && !document.querySelector('[data-key=vcoil]').classList.contains('changed'))", value: true },
     { name: 'risolutore: converge in ogni caso e con ogni coppia di puntali', fn: "(() => { for (const on of [true, false]) for (const k of [false, true]) for (const f of ['ok','rb-open','coil-open','diode-missing','diode-reversed','contact-burnt','contact-stuck']) for (let r = 1; r <= 6; r++) for (let b = 1; b <= 6; b++) measure(r, b, f, on, k); return true; })()", value: true },
+    // Revisione della sezione 3, punti 1, 10 e 12.
+    { name: 'diodo girato: all’apertura nessun «il diodo ha fermato il colpo»', fn: "(setFault('diode-reversed'), setSwitch(false), !/fermato il colpo/.test(document.getElementById('kick-note').textContent))", value: true },
+    { name: 'un guasto nuovo cancella il testo del colpo vecchio', fn: "(setFault('diode-missing'), setSwitch(false), setFault('ok'), document.getElementById('kick-note').textContent === '' && document.getElementById('kick-note').hidden)", value: true },
+    { name: 'quiz: la riga di quello che si vede resta, col relè e la lampada', fn: "(document.getElementById('quiz').click(), (o => !o.hidden && /Lampada (accesa|spenta)/.test(o.textContent) && /relè/.test(o.textContent))(document.getElementById('observed')))", value: true },
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
   ],
   'resistor.html': [

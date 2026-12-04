@@ -2,7 +2,7 @@
 
 Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si aggiorna a ogni sezione chiusa.
 
-## Stato (2026-12-03)
+## Stato (2026-12-04)
 
 - **Sezione 1, I pezzi di base: fatta e pubblicata.** Sei schede e sei laboratori dei guasti.
 - **Sezione 2, L'alimentazione: fatta e pubblicata.** Sei schede, sei laboratori dei guasti e il laboratorio di
@@ -16,7 +16,31 @@ Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si a
   troppo larghi (31) ora falliscono con l'errore che lasciavano passare.
 - **Terza revisione breve (Codex): «pronto per la sezione 3».** Restavano due frasi categoriche (7805 e zener),
   corrette subito dopo. Revisioni chiuse.
-- **Prossimo: sezione 3, Comandare.**
+- **Sezione 3, Comandare: in corso.** Fatti e pubblicati MOSFET, PNP e relè (scheda e laboratorio dei guasti), disegnati
+  da Claude. Revisione critica di Codex su questi tre (sotto): 14 punti, tutti verificati e corretti.
+- **Puntali nuovi** (Codex, 2026-12-04): punta metallica, paradito, impugnatura e passacavo, copiati in tutti i 16
+  laboratori.
+- **Prossimo: fotoaccoppiatore, poi potenziometro, poi il laboratorio di sezione (relè comandato dall'NPN).**
+
+## Revisione della sezione 3 (2026-12-04)
+
+Fatta da Codex in sola lettura su MOSFET, PNP e relè, verificata punto per punto da Claude. Ogni correzione ha il suo
+caso noto, che fallisce sulla versione di prima.
+
+- ✅ 1. Relè, diodo girato: all'apertura diceva «il diodo ha fermato il colpo».
+- ✅ 2. Relè: «il diodo non si misura» insegnava una diagnosi distruttiva; al banco si guarda e si prova a circuito spento.
+- ✅ 3. PNP: «tiene la base 7 V sotto l'emettitore»: è il comando a stare 7 V sotto, la base resta a circa 0,7 V.
+- ✅ 4. MOSFET: «passa i 150 °C e si rompe» dedotto dalla sola potenza; ora è un rischio, senza numeri inventati.
+- ✅ 5. MOSFET: la prova del corto drain–source vuole il gate collegato al source e il pezzo staccato.
+- ✅ 6. Regola della diga troppo generale: vale nel ramo che dovrebbe condurre; un carico acceso ha la tensione anche da sano.
+- ✅ 7. Relè: «pochi millivolt sul contatto» dice qualcosa solo se nel carico passa corrente.
+- ✅ 8. Relè: la bobina interrotta col diodo in parallelo; in ohm segna OL solo col diodo staccato.
+- ✅ 9. Grafico del relè: il salto era disegnato a 9,9 V invece di 8,5.
+- ✅ 10. Laboratorio del relè: il testo del colpo restava da un guasto all'altro, anche nel quiz.
+- ✅ 11. MOSFET con «Riduci movimento»: le frecce del gate non sparivano più.
+- ✅ 12. Quiz dei tre laboratori: lampada e relè si vedevano solo dal disegno; ora c'è anche una riga di testo.
+- ✅ 13. Casi noti del MOSFET troppo larghi: ora valori esatti.
+- ✅ 14. Icona del relè nell'indice: il collegamento tratteggiato coperto da una linea piena.
 
 ## Seconda revisione (2026-12-03)
 
@@ -149,15 +173,15 @@ le misure si fanno dal secondario in giù.
 
 Al banco va d'accordo con la strada del raddrizzatore e degli elettrolitici (tappa 06, strade B ed E del quaderno).
 
-### 3. Comandare ⬜
+### 3. Comandare 🔶
 
 Come un segnale piccolo accende una cosa grossa. È il seguito del transistor.
 
 | | Scheda | Laboratorio dei guasti |
 |---|---|---|
-| ⬜ | MOSFET a canale N: comandato a tensione, la soglia, la resistenza da acceso | gate aperto (appeso: si accende da solo), drain‑source in corto, resistenza verso massa sul gate mancante |
-| ⬜ | Transistor PNP: l'NPN capovolto, comanda dal lato del + | come l'NPN, a specchio |
-| ⬜ | Relè: un interruttore mosso da una bobina, col diodo | bobina aperta, contatti bruciati, diodo mancante (il transistor muore) |
+| ✅ | MOSFET a canale N: comandato a tensione, la soglia, la resistenza da acceso | gate aperto (appeso: si accende da solo), drain‑source in corto, resistenza verso massa sul gate mancante |
+| ✅ | Transistor PNP: l'NPN capovolto, comanda dal lato del + | come l'NPN, a specchio |
+| ✅ | Relè: un interruttore mosso da una bobina, col diodo | bobina aperta, contatti bruciati, diodo mancante (il transistor muore) |
 | ⬜ | Fotoaccoppiatore: un LED e un fototransistor chiusi insieme, l'isolamento | LED aperto, uscita in corto |
 | ⬜ | Potenziometro e trimmer: il partitore regolabile | pista interrotta, cursore che gracchia (salti nella lettura) |
 

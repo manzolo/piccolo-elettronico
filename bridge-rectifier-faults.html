@@ -183,10 +183,16 @@
     .ports { margin-top: 15px; font-size: 12px; }
     .jack { display: inline-block; vertical-align: middle; width: 15px; height: 15px; border: 3px solid var(--surface); border-radius: 50%; box-shadow: 0 0 0 2px currentColor; margin: 3px 6px; background: currentColor; }
     #leads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; }
-    .lead { fill: none; stroke-width: 2; opacity: .8; }
-    .red-lead { stroke: var(--probe-red); }
-    .black-lead { stroke: var(--probe-black); }
-    .probe-body { stroke-width: 7; stroke-linecap: round; }
+    .lead { fill: none; stroke: var(--probe-cable-stroke, currentColor); stroke-width: var(--probe-cable-width, 2.6px); stroke-linecap: round; stroke-linejoin: round; }
+    .red-lead { color: var(--probe-red); }
+    .black-lead { color: var(--probe-black); }
+    .probe-cable-outline { --probe-cable-stroke: var(--wire); --probe-cable-width: 3.8px; opacity: .65; }
+    .probe-body, .probe-guard { fill: currentColor; stroke: var(--wire); stroke-width: .6; stroke-linejoin: round; }
+    .probe-metal { fill: url(#probe-metal); stroke: var(--wire); stroke-width: .45; stroke-linejoin: round; }
+    .probe-shine { fill: url(#probe-shine); stroke: none; }
+    .probe-ribs { fill: none; stroke: var(--surface); stroke-width: .65; stroke-linecap: round; opacity: .45; }
+    .probe-boot, .probe-boot-outline { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; }
+    .probe-boot-outline { stroke: var(--wire); stroke-width: 4.4; }
     .measurements { padding: 18px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
     table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 14px; margin-top: 10px; }
     th, td { padding: 10px 4px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
@@ -340,9 +346,39 @@
           <div class="ports"><span class="red-label"><i class="jack" id="red-jack"></i>V · rosso</span><span class="small">10 MΩ</span><span class="black-label">COM · nero<i class="jack" id="black-jack"></i></span></div>
         </section>
         <svg id="leads" viewBox="0 0 320 1000" aria-hidden="true">
-          <path id="red-lead" class="lead red-lead"/><path id="black-lead" class="lead black-lead"/>
-          <g id="red-probe" class="red-lead"><path d="M-23 34 L-8 12" class="probe-body"/><path d="M-8 12 L0 0" stroke-width="2"/></g>
-          <g id="black-probe" class="black-lead"><path d="M23 34 L8 12" class="probe-body"/><path d="M8 12 L0 0" stroke-width="2"/></g>
+          <defs>
+            <linearGradient id="probe-metal" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="var(--wire)"/>
+              <stop offset=".45" stop-color="var(--surface)"/>
+              <stop offset="1" stop-color="var(--wire)"/>
+            </linearGradient>
+            <linearGradient id="probe-shine" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+              <stop offset=".3" stop-color="#fff" stop-opacity=".3"/>
+              <stop offset=".65" stop-color="#fff" stop-opacity="0"/>
+              <stop offset="1" stop-color="#000" stop-opacity=".16"/>
+            </linearGradient>
+            <!-- Punta in (0,0), coda in (-23,34); il nero specchia la stessa sagoma. -->
+            <g id="probe-shape">
+              <path class="probe-boot-outline" d="M-17.9 26.5 Q-21 34 -23 34"/>
+              <path class="probe-boot" d="M-17.9 26.5 Q-21 34 -23 34"/>
+              <g transform="rotate(34.077195)">
+                <path class="probe-metal" d="M0 0 L1.15 5 L1.15 12 L-1.15 12 L-1.15 5 Z"/>
+                <path class="probe-body" d="M-2.1 10.5 Q-2.5 10.5 -2.7 12 L-3.5 17 Q-3.8 23 -2.7 30 Q-2.5 32.5 0 33 Q2.5 32.5 2.7 30 Q3.8 23 3.5 17 L2.7 12 Q2.5 10.5 2.1 10.5 Z"/>
+                <path class="probe-shine" d="M-2.1 10.5 Q-2.5 10.5 -2.7 12 L-3.5 17 Q-3.8 23 -2.7 30 Q-2.5 32.5 0 33 Q2.5 32.5 2.7 30 Q3.8 23 3.5 17 L2.7 12 Q2.5 10.5 2.1 10.5 Z"/>
+                <rect class="probe-guard" x="-5.2" y="12.5" width="10.4" height="3" rx="1.3"/>
+                <rect class="probe-shine" x="-5.2" y="12.5" width="10.4" height="3" rx="1.3"/>
+                <path class="probe-ribs" d="M-2.5 25 Q0 25.8 2.5 25 M-2.3 27.5 Q0 28.3 2.3 27.5 M-2 30 Q0 30.8 2 30"/>
+              </g>
+            </g>
+          </defs>
+          <!-- Le copie seguono il d aggiornato da drawLeads, senza altro JS. -->
+          <use href="#red-lead" class="probe-cable-outline"/>
+          <path id="red-lead" class="lead red-lead"/>
+          <use href="#black-lead" class="probe-cable-outline"/>
+          <path id="black-lead" class="lead black-lead"/>
+          <g id="red-probe" class="red-lead"><use href="#probe-shape"/></g>
+          <g id="black-probe" class="black-lead"><use href="#probe-shape" transform="scale(-1 1)"/></g>
         </svg>
       </div>
 

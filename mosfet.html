@@ -358,7 +358,7 @@
         <h2 id="repair-title">Per ripararlo</h2>
         <p>Circuito acceso, multimetro in <strong>volt DC</strong>. Misura fra gate e source: deve esserci la tensione del comando quando il carico deve essere acceso, e circa <strong>0 V</strong> quando deve essere spento. Poi misura fra drain e source: da acceso pochi decimi di volt o meno; da spento tutta l’alimentazione.</p>
         <p>Comando giusto ma tensione fra drain e source di qualche volt, e il MOSFET che scotta: è a metà strada. Succede quando il gate riceve troppo poco, per esempio 3,3 V su un MOSFET che ne vuole 10.</p>
-        <p>A circuito spento, la prova diodi fra source (rosso) e drain (nero) legge il diodo interno, circa 0,5 V. Zero in tutti e due i sensi: drain e source in corto, è il guasto più comune. Il gate teme l’elettricità statica: toccalo dopo aver toccato la massa.</p>
+        <p>A circuito spento, e col gate collegato al source perché il MOSFET sia spento davvero, la prova diodi fra source (rosso) e drain (nero) legge il diodo interno, circa 0,5 V; al contrario, niente. Zero in tutti e due i sensi fa sospettare drain e source in corto, il guasto più comune. Per esserne sicuro staccalo dal circuito: altri pezzi in parallelo possono falsare la lettura. Il gate teme l’elettricità statica: toccalo dopo aver toccato la massa.</p>
       </aside>
     </main>
 
@@ -419,9 +419,9 @@
       const heatLevel = watts => watts < 0.25 ? 'cold' : watts < 1 ? 'warm' : watts < 2 ? 'hot' : 'burn';
       const heatMessages = {
         cold: 'Freddo: quasi niente calore.',
-        warm: 'Tiepido: senza aletta regge.',
-        hot: 'Caldo: senza aletta è al limite. Un TO-220 nudo regge circa 1 W.',
-        burn: 'Scotta: senza aletta in pochi secondi passa i 150 °C e si rompe.'
+        warm: 'Tiepido: un TO-220 senza aletta di solito lo sopporta.',
+        hot: 'Caldo: senza aletta è al limite. Un TO-220 nudo, in aria ferma, sopporta uno o due watt, secondo il modello e la stanza.',
+        burn: 'Scotta: senza aletta si surriscalda e rischia di rompersi. Serve un’aletta, o un comando che lo accenda del tutto.'
       };
 
       const speedFor = amps => amps < 0.0000001 ? 0 : Math.min(190, 14 * Math.sqrt(amps * 1000) / 3);
@@ -442,7 +442,7 @@
       const drainFlow = makeFlow('drain-path', 'drain-arrows', 13, 5, '3.8');
       const gateFlow = makeFlow('gate-path', 'gate-arrows', 5, 4, '1.8');
       const flows = [drainFlow, gateFlow];
-      let lastTime = null, frameId = null, pulseUntil = 0;
+      let lastTime = null, frameId = null, pulseUntil = 0, pulseTimer = null;
 
       function drawArrows() {
         flows.forEach(flow => flow.arrows.forEach((arrow, index) => {
@@ -546,6 +546,9 @@
           gateFlow.speed = 90;
           gateFlow.group.style.opacity = '1';
           pulseUntil = performance.now() + 500;
+          // Il colpetto finisce anche se le frecce sono ferme («Riduci movimento»).
+          clearTimeout(pulseTimer);
+          pulseTimer = setTimeout(() => { gateFlow.speed = 0; gateFlow.group.style.opacity = '0'; syncAnimation(); }, 500);
         }
         previous = volts;
         syncAnimation();
