@@ -240,7 +240,7 @@ Quello che si vede solo con l'oscilloscopio.
 
 | | Scheda | Laboratorio dei guasti |
 |---|---|---|
-| ⬜ | Timer 555: il lampeggiatore, la frequenza da R e C | condensatore aperto (non oscilla), resistenza sbagliata (frequenza sbagliata) |
+| ✅ | Timer 555: il lampeggiatore, la frequenza da R e C | condensatore staccato (oscilla a 200 kHz, LED a metà luce), in corto, secco; R1 aperta; R2 sbagliata; reset a massa; LED girato |
 | ⬜ | PWM: un'onda quadra che regola luce e motori con quanto resta accesa (il 555 che comanda il MOSFET della sezione 3) | potenziometro del duty staccato (duty bloccato), diodo sul motore mancante, frequenza troppo bassa (il LED sfarfalla) |
 | ⬜ | Amplificatore operazionale: confronta e amplifica, il guadagno dalle resistenze | retroazione aperta (uscita incollata al +), alimentazione mancante |
 | ⬜ | Quarzo: il diapason del circuito digitale | quarzo morto (niente clock), condensatori di carico sbagliati |

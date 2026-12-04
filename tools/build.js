@@ -49,6 +49,12 @@ for (const f of ['mosfet', 'pnp', 'relay', 'optocoupler', 'potentiometer']) {
   if (fs.existsSync(path.join(dir, f + '-faults.html'))) snaps.push({ file: f + '-faults.html', js: [firstFault], wait: 1500 });
 }
 if (fs.existsSync(path.join(dir, 'relay-lab.html'))) snaps.push({ file: 'relay-lab.html', js: [firstFault], wait: 1500 });
+// Sezione 4, Il tempo e i segnali: come la sezione 2.
+for (const f of ['timer-555', 'pwm', 'op-amp', 'crystal', 'buzzer-speaker']) {
+  if (fs.existsSync(path.join(dir, f + '.html'))) snaps.push({ file: f + '.html', js: [], wait: 1500 });
+  if (fs.existsSync(path.join(dir, f + '-faults.html'))) snaps.push({ file: f + '-faults.html', js: [firstFault], wait: 1500 });
+}
+if (fs.existsSync(path.join(dir, 'blinker-lab.html'))) snaps.push({ file: 'blinker-lab.html', js: [firstFault], wait: 1500 });
 
 // Pagina «la tabella dei guasti», con le letture calcolate dal risolutore della pagina stessa.
 async function faultTable(b) {

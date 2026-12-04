@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Il timer 555: un condensatore che si carica fino a due terzi e si scarica fino a un terzo, un LED che lampeggia, il tempo da R e C. Funziona anche offline.">
+  <title>Timer 555 · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .subtitle { display: block; margin: 4px 0 12px; color: var(--accent); font-size: 23px; font-weight: 600; }
+    .symbol-note, .hint { color: var(--muted); font-size: 14px; }
+    .symbol-note { margin-top: 6px; }
+    .circuit .base-flow .flow-arrow { stroke-width: 1.8; }
+    .circuit .collector-flow .flow-arrow { stroke-width: 3.8; }
+    .circuit .base-wire { stroke-width: 1.8; }
+    .symbol-arrow { fill: var(--wire); }
+    .shortcuts { display: flex; gap: 10px; margin-top: 10px; }
+    .shortcuts button { flex: 1; min-width: 0; min-height: 44px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--accent); font-weight: 650; cursor: pointer; }
+    .shortcuts button[aria-pressed="true"] { border-color: var(--accent); background: var(--water); }
+    .controls .hint { margin-top: 12px; }
+    .base-reading { margin-top: 8px; font-size: 18px; }
+    #base-current { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .state-message { margin-top: 14px; font-size: 20px; font-weight: 650; line-height: 1.4; }
+    #comparison { margin-top: 8px; font-size: 16px; }
+    .voltage-reading { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+    #collector-voltage { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .voltage-reading span { display: block; color: var(--muted); font-size: 14px; }
+    .analogy svg { margin: 10px 0 14px; }
+    .analogy p + p { margin-top: 10px; }
+    .graph { margin: 0 0 24px; padding: 16px 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .graph h2, .graph .hint { margin-inline: 8px; }
+    .graph .axis { stroke: var(--muted); stroke-width: 1; fill: none; }
+    .graph .grid { stroke: var(--line); stroke-width: 1; }
+    .graph .curve { stroke: var(--current); stroke-width: 3; fill: none; stroke-linejoin: round; }
+    .graph .limit { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .graph text { font-size: 13px; }
+    .graph .zone-label { fill: var(--ink); font-size: 13px; font-weight: 650; }
+    .repair p + p { margin-top: 10px; }
+    .table-wrap { overflow-x: auto; margin: 14px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    thead th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+    tbody th { font-weight: 650; }
+    .trap { margin: 0 0 24px; padding: 18px; border-radius: var(--radius); background: var(--current-soft); }
+    .trap h2 { color: var(--current); }
+    .trap p + p { margin-top: 10px; }
+    .loop-line { fill: none; stroke: var(--current); stroke-width: 2.5; }
+    .graph .grid { stroke: var(--line); }
+    .age-control { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; font-size: 15px; }
+    .age-control input { width: 22px; height: 22px; accent-color: var(--accent); }
+    .voltage-reading output { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    /* Il 555 */
+    :root { --led: #ed3b2e; --cap: #28616b; }
+    @media (prefers-color-scheme: dark) { :root { --led: #ff6b5e; --cap: #8bcbd5; } }
+    .pin-name { font-size: 12px; fill: var(--ink); }
+    .chip { fill: var(--surface); stroke: var(--wire); stroke-width: 2.5; }
+    .chip-name { fill: var(--ink); font-size: 18px; font-weight: 750; }
+    .pin-num { font-size: 11px; fill: var(--muted); }
+    .circuit .path.active { stroke: var(--current); }
+    .circuit .component.active { stroke: var(--current); }
+    .tank { fill: var(--surface); stroke: var(--accent); stroke-width: 1.5; }
+    .tank-level { fill: var(--water); stroke: none; }
+    .tank-mark { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 2; }
+    .led-body { fill: var(--surface); stroke: var(--wire); stroke-width: 2.5; stroke-linejoin: round; }
+    .led-body.lit { fill: var(--led); stroke: var(--led); }
+    .phase-line { margin: 0 18px 12px; min-height: 3.1em; color: var(--ink); font-size: 15px; }
+    .scope .screen { fill: var(--paper); stroke: var(--line); }
+    .trace-cap { fill: none; stroke: var(--cap); stroke-width: 2.5; stroke-linejoin: round; }
+    .trace-out { fill: none; stroke: var(--current); stroke-width: 2.5; stroke-linejoin: round; opacity: .85; }
+    .legend { margin: 6px 8px 8px; font-size: 13px; color: var(--muted); }
+    .key { display: inline-block; width: 18px; height: 4px; margin: 0 6px 3px 0; border-radius: 2px; vertical-align: middle; }
+    .key + .key, .legend .key-out { margin-left: 10px; }
+    .key-cap { background: var(--cap); } .key-out { background: var(--current); }
+    .meter-box { margin: 0 0 24px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .meter-reading output { color: var(--current); font-size: 40px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    #big { font-size: 48px; }
+  </style>
+<style>.lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}.lab-link small{display:block;font-weight:400;opacity:.9}.cap-buttons button{white-space:nowrap;font-size:14px;padding:6px 2px}</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Timer 555</h1>
+        <span class="subtitle">il metronomo dei circuiti</span>
+        <p>Un integrato a otto piedini che conta il tempo con un condensatore. Lo riempie piano attraverso le resistenze, e quando è pieno a due terzi lo svuota fino a un terzo. Poi ricomincia. Intanto la sua uscita va su e giù: accende un LED, fa suonare un cicalino, comanda un transistor.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il pezzo e i suoi piedini</figcaption>
+        <svg viewBox="0 0 400 200" role="img" aria-labelledby="symbol-title symbol-description">
+          <title id="symbol-title">Il 555: un integrato a otto piedini</title>
+          <desc id="symbol-description">Visto dall’alto, la tacca a sinistra. In basso da sinistra i piedini 1 massa, 2 trigger, 3 uscita, 4 reset; in alto da destra 5 controllo, 6 soglia, 7 scarica, 8 alimentazione.</desc>
+          <rect x="110" y="60" width="180" height="80" rx="8" fill="var(--wire)"/>
+          <path d="M110 88 A12 12 0 0 1 110 112" fill="var(--surface)"/>
+          <text x="200" y="106" text-anchor="middle" style="fill:var(--surface);font-size:18px;font-weight:700">NE555</text>
+          <g class="pins">
+            <path class="wire" d="M140 140 V160 M180 140 V160 M220 140 V160 M260 140 V160 M140 40 V60 M180 40 V60 M220 40 V60 M260 40 V60"/>
+          </g>
+          <text x="140" y="178" text-anchor="middle" class="pin-name">1 · GND</text>
+          <text x="180" y="196" text-anchor="middle" class="pin-name">2 · TRIG</text>
+          <text x="220" y="178" text-anchor="middle" class="pin-name">3 · OUT</text>
+          <text x="260" y="196" text-anchor="middle" class="pin-name">4 · RESET</text>
+          <text x="260" y="32" text-anchor="middle" class="pin-name">5 · CTRL</text>
+          <text x="220" y="16" text-anchor="middle" class="pin-name">6 · THR</text>
+          <text x="180" y="32" text-anchor="middle" class="pin-name">7 · DIS</text>
+          <text x="140" y="16" text-anchor="middle" class="pin-name">8 · VCC</text>
+        </svg>
+        <p class="symbol-note">Dentro ci sono due confronti, a <strong>un terzo</strong> e a <strong>due terzi</strong> della tensione di alimentazione, un interruttore che ricorda chi ha scattato per ultimo e un transistor che scarica il condensatore dal piedino 7. Il 4, reset, va tenuto alto: a massa ferma tutto. Il 5 si lascia con un condensatorino da 10 nF verso massa.</p>
+      </figure>
+
+      <section class="experiment" aria-label="Prova il 555">
+        <h2 class="section-label">Il lampeggiatore: cambia R2 e C</h2>
+        <svg class="circuit" viewBox="0 0 360 330" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Un 555 che fa lampeggiare un LED, alimentato a 9 volt</title>
+          <desc id="circuit-description">Dal più dei 9 volt, R1 da 10 kiloohm arriva al piedino 7; da lì R2 arriva ai piedini 6 e 2, dove sta il condensatore verso massa. Il condensatore si carica attraverso R1 e R2 e si scarica attraverso R2 nel piedino 7. L’uscita, piedino 3, accende un LED con una resistenza da 470 ohm.</desc>
+          <path class="wire" d="M30 128 V30 H330 M30 160 V300 H330"/>
+          <circle class="wire" cx="30" cy="144" r="16" fill="var(--surface)"/>
+          <text class="polarity" x="24" y="141" style="font-size:14px">+</text><text class="polarity" x="25" y="157" style="font-size:14px">−</text>
+          <text class="value" x="38" y="196">9 V</text>
+          <path id="path-r1" class="wire path" d="M90 30 V50 M90 100 V120"/>
+          <rect id="r1" class="wire component" x="80" y="50" width="20" height="50"/>
+          <text class="value" x="106" y="72">R1</text><text x="106" y="90" style="font-size:12px">10 kΩ</text>
+          <path id="path-r2" class="wire path" d="M90 120 V135 M90 185 V205"/>
+          <rect id="r2" class="wire component" x="80" y="135" width="20" height="50"/>
+          <text class="value" x="106" y="157">R2</text><text id="r2-label" x="106" y="175" style="font-size:12px">68 kΩ</text>
+          <path id="path-dis" class="wire path" d="M90 120 H150"/>
+          <circle cx="90" cy="120" r="3.5" fill="var(--wire)"/>
+          <path id="path-cap" class="wire path" d="M90 205 V232 M90 244 V300"/>
+          <circle cx="90" cy="205" r="3.5" fill="var(--wire)"/>
+          <path class="wire" d="M72 232 H108 M72 244 H108"/>
+          <rect class="tank" x="40" y="222" width="12" height="48" rx="2"/>
+          <rect id="tank-level" class="tank-level" x="40" y="246" width="12" height="24" rx="2"/>
+          <path class="tank-mark" d="M37 254 H55 M37 238 H55"/>
+          <text x="58" y="258" style="font-size:10px">3</text><text x="58" y="242" style="font-size:10px">6</text>
+          <text class="value" x="112" y="246">C</text><text id="c-label" x="112" y="262" style="font-size:12px">10 µF</text>
+          <path class="wire" d="M90 205 H130 V190 H150 M130 205 V214 H150"/>
+          <rect class="chip" x="150" y="90" width="100" height="140" rx="6"/>
+          <text x="200" y="166" text-anchor="middle" class="chip-name">555</text>
+          <text x="156" y="124" class="pin-num">7</text><text x="156" y="194" class="pin-num">6</text><text x="156" y="218" class="pin-num">2</text>
+          <text x="176" y="104" class="pin-num">8</text><text x="216" y="104" class="pin-num">4</text>
+          <text x="196" y="224" class="pin-num">1</text><text x="227" y="224" class="pin-num">5</text>
+          <text x="236" y="156" class="pin-num">3</text>
+          <path class="wire" d="M180 30 V90 M220 30 V90 M200 230 V300 M232 230 V262 M224 262 H240 M224 268 H240 M232 268 V300"/>
+          <text x="244" y="270" style="font-size:11px">10 nF</text>
+          <path id="path-out" class="wire path" d="M250 160 H300 V180 M300 220 V236 M300 254 V300"/>
+          <rect class="wire component" x="290" y="180" width="20" height="40"/>
+          <text class="value" x="316" y="198" style="font-size:13px">470</text><text x="316" y="212" style="font-size:11px">Ω</text>
+          <g id="led">
+            <circle id="led-glow" cx="300" cy="245" r="20" fill="var(--led)" opacity="0"/>
+            <path id="led-body" class="led-body" d="M290 236 H310 L300 254 Z"/>
+            <path class="wire" d="M290 254 H310 M312 240 L320 234 M314 248 L322 242"/>
+          </g>
+          <text x="262" y="152" style="font-size:12px">uscita</text>
+          <circle cx="90" cy="30" r="3.5" fill="var(--wire)"/><circle cx="180" cy="30" r="3.5" fill="var(--wire)"/><circle cx="220" cy="30" r="3.5" fill="var(--wire)"/>
+          <circle cx="90" cy="300" r="3.5" fill="var(--wire)"/><circle cx="200" cy="300" r="3.5" fill="var(--wire)"/><circle cx="232" cy="300" r="3.5" fill="var(--wire)"/>
+          <path class="wire" d="M180 300 V310 M168 310 H192 M172 315 H188 M176 320 H184"/>
+        </svg>
+        <p id="phase-line" class="phase-line" aria-live="off">Il condensatore si carica attraverso R1 e R2: l’uscita è alta, il LED acceso.</p>
+        <div class="controls">
+          <div class="control">
+            <label for="r2-range">R2 <output id="r2-value" for="r2-range">68 kΩ</output></label>
+            <input id="r2-range" type="range" min="10" max="150" step="1" value="68" aria-valuetext="68 kΩ">
+            <div class="range-limits" aria-hidden="true"><span>10 kΩ</span><span>150 kΩ</span></div>
+          </div>
+          <p class="hint" style="margin-top:14px">Il condensatore C</p>
+          <div class="shortcuts cap-buttons" role="group" aria-label="Scegli il condensatore">
+            <button type="button" data-cap="0.0000001" aria-pressed="false">0,1 µF</button>
+            <button type="button" data-cap="0.000001" aria-pressed="false">1 µF</button>
+            <button type="button" data-cap="0.00001" aria-pressed="true">10 µF</button>
+            <button type="button" data-cap="0.000047" aria-pressed="false">47 µF</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Il tempo del 555" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">Quante volte al secondo</h2>
+        <output id="big" data-hz="0" data-high="0" data-low="0" data-duty="0">0 Hz</output>
+        <p id="times" class="base-reading">acceso 0,54 s · spento 0,47 s</p>
+        <p id="eye" class="state-message"></p>
+        <p id="calculation" class="hint"></p>
+      </section>
+
+      <section class="graph scope" aria-labelledby="scope-title">
+        <h2 id="scope-title">All’oscilloscopio: il condensatore e l’uscita</h2>
+        <svg viewBox="0 0 360 230" role="img" aria-labelledby="scope-svg-title scope-description">
+          <title id="scope-svg-title">Due tracce nel tempo: la tensione del condensatore e quella dell’uscita</title>
+          <desc id="scope-description">Il condensatore sale da 3 a 6 volt mentre l’uscita è alta, poi scende da 6 a 3 volt mentre l’uscita è bassa.</desc>
+          <rect class="screen" x="42" y="14" width="302" height="180" rx="4"/>
+          <path class="grid" d="M42 50 H344 M42 86 H344 M42 122 H344 M42 158 H344 M102.4 14 V194 M162.8 14 V194 M223.2 14 V194 M283.6 14 V194"/>
+          <path class="limit" d="M42 140 H344 M42 86 H344"/>
+          <text x="36" y="18" text-anchor="end">10 V</text><text x="36" y="90" text-anchor="end">6</text><text x="36" y="144" text-anchor="end">3</text><text x="36" y="198" text-anchor="end">0</text>
+          <path id="trace-out" class="trace-out" d=""/>
+          <path id="trace-cap" class="trace-cap" d=""/>
+          <text x="42" y="212" id="scope-left">0</text><text x="344" y="212" text-anchor="end" id="scope-right">4 s</text>
+          <text x="193" y="226" text-anchor="middle" id="scope-mode" style="font-size:12px"></text>
+        </svg>
+        <p class="legend"><span class="key key-cap"></span>condensatore (piedini 2 e 6) <span class="key key-out"></span>uscita (piedino 3)</p>
+        <p class="hint">Le righe tratteggiate sono un terzo e due terzi di 9 V: 3 e 6 V. Il condensatore non va mai a zero né in cima: rimbalza fra le due.</p>
+      </section>
+
+      <section class="meter-box" aria-labelledby="meter-title">
+        <h2 id="meter-title">E il tester sul condensatore?</h2>
+        <p class="meter-reading"><output id="meter" data-volts="0">0 V</output></p>
+        <p id="meter-note" class="hint"></p>
+      </section>
+
+      <section class="analogy" aria-labelledby="analogy-title">
+        <h2 id="analogy-title">Come una vasca con due segni</h2>
+        <p>Il condensatore è una vasca. Un rubinetto stretto, R1 più R2, la riempie. Quando l’acqua arriva al segno alto, due terzi, il 555 apre lo scarico; lo scarico passa solo da R2, e quando il livello scende al segno basso, un terzo, lo richiude. Poi la vasca si riempie di nuovo.</p>
+        <p>Più grande la vasca o più stretto il rubinetto, più lento il giro. Il tempo non dipende dalla tensione: a 5 V o a 12 V i segni si spostano insieme con lei.</p>
+      </section>
+
+      <section class="trap" aria-labelledby="trap-title">
+        <h2 id="trap-title">Il conto, e perché l’acceso dura di più</h2>
+        <p>Acceso: 0,693 × (R1 + R2) × C. Spento: 0,693 × R2 × C. Il 0,693 viene dal salire da un terzo a due terzi, che è sempre la stessa fetta della curva di carica.</p>
+        <p>La carica passa da R1 e R2, la scarica solo da R2: <strong>l’acceso dura sempre un po’ di più dello spento</strong>. Con R1 piccola quasi si pareggiano. Per andare sotto la metà serve un trucco con due diodi: è la scheda del PWM.</p>
+        <p>R1 non si mette a zero: durante la scarica collegherebbe il +9 V direttamente al piedino 7, chiuso a massa, e il transistor interno ci rimette. Di solito si sta sopra 1 kΩ circa.</p>
+      </section>
+
+      <a class="lab-link" href="timer-555-faults.html"><span>Guasti col 555<small>Il condensatore staccato o in corto, R1 aperta, R2 sbagliata, il reset a massa, il LED girato.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Prima l’alimentazione sui piedini: 8 rispetto a 1, poi il 4, che deve stare alto come l’8. Se il 4 è basso, il 555 è fermo apposta.</p>
+        <p>Poi il condensatore, sui piedini 2 e 6: se il circuito è lento, il tester lo vede salire e scendere fra 3 e 6 V. Se è veloce, il tester fa la media e sembra fermo: lì serve l’oscilloscopio. Un 555 che scalda senza carico, o con l’uscita ferma qualunque cosa succeda ai piedini 2 e 6, si cambia: costa poco, meglio montarlo su zoccolo.</p>
+      </aside>
+    </main>
+
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="potentiometer.html" rel="prev"><span>Scheda precedente</span>← Potenziometro</a>
+      <a href="pwm.html" rel="next"><span>Scheda successiva</span>PWM →</a>
+    </nav>
+  </div>
+  <script>
+    (() => {
+      'use strict';
+      // NE555 astabile a 9 V. Soglie a un terzo e due terzi (il partitore interno, con il piedino 5 libero).
+      const VCC = 9, R1 = 10e3, LN2 = Math.log(2);
+      const V_HIGH = VCC - 1.6, V_LOW = 0.1, LED_VF = 2.0, R_LED = 470;
+      // Tempi: acceso 0,693·(R1+R2)·C, spento 0,693·R2·C.
+      window.timing = (r2, c) => {
+        const high = LN2 * (R1 + r2) * c, low = LN2 * r2 * c;
+        return { high, low, period: high + low, hz: 1 / (high + low), duty: high / (high + low) };
+      };
+      // Tensione del condensatore e dell’uscita a una fase del giro (0 = inizio della carica, a 3 V).
+      window.waveAt = (r2, c, phase) => {
+        const t = window.timing(r2, c);
+        const ph = ((phase % t.period) + t.period) % t.period;
+        if (ph < t.high) return { cap: VCC - (VCC - VCC / 3) * Math.exp(-ph / ((R1 + r2) * c)), out: V_HIGH, on: true };
+        return { cap: (2 * VCC / 3) * Math.exp(-(ph - t.high) / (r2 * c)), out: V_LOW, on: false };
+      };
+      // La media del condensatore su un giro intero: quello che legge un tester quando il giro è veloce.
+      window.capAverage = (r2, c) => {
+        const t = window.timing(r2, c), n = 400; let sum = 0;
+        for (let k = 0; k < n; k++) sum += window.waveAt(r2, c, t.period * (k + 0.5) / n).cap;
+        return sum / n;
+      };
+      // Il tester: media sugli ultimi 100 ms, un numero nuovo ogni 330 ms.
+      window.meterAt = (r2, c, phase) => {
+        let sum = 0; const n = 60;
+        for (let k = 0; k < n; k++) sum += window.waveAt(r2, c, phase - 0.1 * (k + 0.5) / n).cap;
+        return sum / n;
+      };
+
+      const byId = id => document.getElementById(id);
+      const range = byId('r2-range'), caps = [...document.querySelectorAll('[data-cap]')];
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const two = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const sig3 = v => new Intl.NumberFormat('it-IT', { maximumSignificantDigits: 3 }).format(v);
+      const volts = v => `${two.format(Math.abs(v) < 0.005 ? 0 : v)} V`;
+      const secs = s => s >= 1 ? `${sig3(s)} s` : s >= 1e-3 ? `${sig3(s * 1e3)} ms` : `${sig3(s * 1e6)} µs`;
+      const hz = f => f >= 1000 ? `${sig3(f / 1000)} kHz` : `${sig3(f)} Hz`;
+      const capName = c => c >= 1e-7 ? `${sig3(c * 1e6)} µF` : `${sig3(c * 1e9)} nF`;
+      let r2 = 68e3, c = 10e-6, t0 = performance.now() / 1000, frame = null, lastMeter = -1;
+
+      const y = v => 194 - v / 10 * 180;
+      // Finestra dello schermo: almeno 2,5 giri; sopra il mezzo secondo di periodo scorre (roll), sotto sta ferma (trigger).
+      function scopeWindow(t) { return Math.max(2.5 * t.period, t.period > 0.5 ? 4 : 0); }
+      function drawScope(now) {
+        const t = window.timing(r2, c), w = scopeWindow(t), roll = t.period > 0.5 && !reduce.matches;
+        const end = roll ? now - t0 : w, start = end - w, n = 360;
+        let dc = '', dout = '';
+        for (let i = 0; i <= n; i++) {
+          const tt = start + w * i / n, x = (42 + 302 * i / n).toFixed(1);
+          const s = window.waveAt(r2, c, tt);
+          dc += `${i ? 'L' : 'M'}${x} ${y(s.cap).toFixed(1)}`;
+          dout += `${i ? 'L' : 'M'}${x} ${y(s.out).toFixed(1)}`;
+        }
+        byId('trace-cap').setAttribute('d', dc); byId('trace-out').setAttribute('d', dout);
+        byId('scope-left').textContent = roll ? `−${secs(w)}` : '0';
+        byId('scope-right').textContent = roll ? 'adesso' : secs(w);
+        byId('scope-mode').textContent = roll ? 'scorre come un nastro: il giro è lento' : 'immagine ferma: lo schermo riparte a ogni salita dell’uscita';
+      }
+      function eyeText(t) {
+        if (t.hz < 12) return 'A occhio: il LED lampeggia, si contano i colpi.';
+        if (t.hz < 50) return 'A occhio: il LED sfarfalla, troppo in fretta per contare.';
+        return 'A occhio: il LED sembra acceso fisso, un po’ meno luminoso. Lampeggia lo stesso: lo dice l’oscilloscopio.';
+      }
+      function meterNote(t) {
+        return t.hz < 3
+          ? 'Il numero cambia tre volte al secondo e insegue il condensatore: sale e scende fra 3 e 6 V. Si vede che lavora, non la forma.'
+          : `Troppo veloce per il tester: fa la media e sembra fermo, intorno a ${volts(window.capAverage(r2, c))}. Il condensatore intanto va su e giù fra 3 e 6 V.`;
+      }
+      function render(now) {
+        const t = window.timing(r2, c), s = window.waveAt(r2, c, now - t0);
+        const fast = t.period < 0.08;
+        // Il LED: sopra qualche decina di Hz l’occhio fa la media.
+        const iLed = (V_HIGH - LED_VF) / R_LED, glow = fast ? 0.85 * t.duty : (s.on ? 0.85 : 0);
+        byId('led-glow').setAttribute('opacity', glow.toFixed(2));
+        byId('led-body').classList.toggle('lit', fast ? t.duty > 0 : s.on);
+        // La vasca accanto al condensatore: da 0 a 9 V.
+        const level = fast ? 4.5 : s.cap, h = 48 * level / VCC;
+        byId('tank-level').setAttribute('y', (270 - h).toFixed(1)); byId('tank-level').setAttribute('height', h.toFixed(1));
+        const charging = fast ? null : s.on;
+        byId('path-r1').classList.toggle('active', charging === true);
+        byId('r1').classList.toggle('active', charging === true);
+        byId('path-dis').classList.toggle('active', charging === false);
+        byId('path-r2').classList.toggle('active', charging !== null);
+        byId('r2').classList.toggle('active', charging !== null);
+        byId('path-cap').classList.toggle('active', charging !== null);
+        byId('path-out').classList.toggle('active', fast || s.on);
+        byId('phase-line').textContent = fast
+          ? `Troppo in fretta per seguirlo: ${hz(t.hz)}. Carica da R1 e R2, scarica da R2 nel piedino 7, un giro ogni ${secs(t.period)}.`
+          : s.on ? `Carica: la corrente passa da R1 e R2 e riempie C. Uscita alta, LED acceso (${sig3(iLed * 1e3)} mA).`
+          : 'Scarica: il piedino 7 si chiude a massa e C si svuota attraverso R2. Uscita bassa, LED spento.';
+        drawScope(now);
+        const tick = Math.floor((now - t0) / 0.33);
+        if (tick !== lastMeter) {
+          lastMeter = tick;
+          const v = window.meterAt(r2, c, now - t0);
+          byId('meter').textContent = volts(v); byId('meter').dataset.volts = String(v);
+        }
+      }
+      function update() {
+        r2 = Number(range.value) * 1e3;
+        const t = window.timing(r2, c);
+        const text = `${range.value} kΩ`;
+        range.setAttribute('aria-valuetext', text); byId('r2-value').textContent = text; byId('r2-label').textContent = text;
+        byId('c-label').textContent = capName(c);
+        caps.forEach(b => b.setAttribute('aria-pressed', String(Math.abs(Number(b.dataset.cap) - c) < c * 1e-6)));
+        const big = byId('big');
+        big.textContent = hz(t.hz); big.dataset.hz = String(t.hz); big.dataset.high = String(t.high); big.dataset.low = String(t.low); big.dataset.duty = String(t.duty);
+        byId('times').textContent = `acceso ${secs(t.high)} · spento ${secs(t.low)} · acceso il ${Math.round(t.duty * 100)} % del tempo`;
+        byId('eye').textContent = eyeText(t);
+        byId('calculation').textContent = `Acceso: 0,693 × (10 kΩ + ${text}) × ${capName(c)} = ${secs(t.high)}. Spento: 0,693 × ${text} × ${capName(c)} = ${secs(t.low)}.`;
+        byId('meter-note').textContent = meterNote(t);
+        t0 = performance.now() / 1000; lastMeter = -1;
+        if (reduce.matches) { stillFrame(); } else schedule();
+      }
+      // Con «Riduci movimento»: niente animazione, lo schermo fermo su due giri e mezzo e il tester descritto a parole.
+      function stillFrame() {
+        const t = window.timing(r2, c);
+        render(t0 + 0.25 * t.high);
+        if (t.hz < 3) { byId('meter').textContent = 'fra 3 e 6 V'; byId('meter').dataset.volts = String(window.meterAt(r2, c, 0.25 * t.high)); }
+      }
+      function loop(ms) { frame = null; render(ms / 1000); schedule(); }
+      function schedule() { if (frame === null && !document.hidden && !reduce.matches) frame = requestAnimationFrame(loop); }
+      range.addEventListener('input', update);
+      caps.forEach(b => b.addEventListener('click', () => { c = Number(b.dataset.cap); update(); }));
+      document.addEventListener('visibilitychange', schedule);
+      reduce.addEventListener('change', () => { if (frame !== null) cancelAnimationFrame(frame); frame = null; update(); });
+      window.setR2 = k => { range.value = String(k); update(); };
+      window.setCap = v => { c = v; update(); };
+      update();
+    })();
+  </script>
+</body>
+</html>

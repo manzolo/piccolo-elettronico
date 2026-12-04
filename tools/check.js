@@ -862,6 +862,38 @@ const cards = {
     { name: 'pagina: tabella, frequenza del ripple 50 Hz', fn: "(setFault('d-open'), +document.querySelector('[data-key=fin]').dataset.volts)", value: 50, tol: 0 },
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
   ],
+  // ---- Sezione 4, Il tempo e i segnali ----
+  // Timer 555 a 9 V, R1 10 kΩ: acceso 0,693·(R1+R2)·C, spento 0,693·R2·C (conti a parte in Python).
+  'timer-555.html': [
+    { name: '68 kΩ, 10 µF → 0,98815 Hz, acceso 0,54065 s, spento 0,47134 s', fn: "(d => Math.abs(+d.hz - 0.98815) < 1e-4 && Math.abs(+d.high - 0.54065) < 1e-4 && Math.abs(+d.low - 0.47134) < 1e-4 && /0,988 Hz/.test(document.getElementById('big').textContent))(document.getElementById('big').dataset)", value: true },
+    { name: '150 kΩ, 47 µF → 0,099018 Hz, un giro ogni 10 s', fn: "(setCap(47e-6), setR2(150), +document.getElementById('big').dataset.hz)", value: 0.099018, tol: 2e-6 },
+    { name: '22 kΩ, 0,1 µF → 267,17 Hz, acceso il 59 % e il LED sembra fisso', fn: "(setCap(1e-7), setR2(22), (d => Math.abs(+d.hz - 267.166) < 0.01 && Math.abs(+d.duty - 0.59259) < 1e-4 && /267 Hz/.test(document.getElementById('big').textContent) && /acceso fisso/.test(document.getElementById('eye').textContent))(document.getElementById('big').dataset))", value: true },
+    { name: '10 kΩ, 1 µF → 48,09 Hz: il LED sfarfalla', fn: "(setCap(1e-6), setR2(10), Math.abs(+document.getElementById('big').dataset.hz - 48.0898) < 0.005 && /sfarfalla/.test(document.getElementById('eye').textContent))", value: true },
+    { name: 'forma: la carica finisce a 6 V, la scarica a 3 V', fn: "(t => Math.abs(waveAt(68e3, 10e-6, t.high - 1e-9).cap - 6) < 1e-5 && Math.abs(waveAt(68e3, 10e-6, t.period - 1e-9).cap - 3) < 1e-5 && waveAt(68e3, 10e-6, 0.1).out > 7 && waveAt(68e3, 10e-6, t.high + 0.1).out < 0.2)(timing(68e3, 10e-6))", value: true },
+    { name: 'tester veloce: fa la media, 4,5318 V a 267 Hz, e lo dice', fn: "(setCap(1e-7), setR2(22), Math.abs(capAverage(22e3, 1e-7) - 4.53184) < 0.002 && /4,53 V/.test(document.getElementById('meter-note').textContent))", value: true },
+    { name: 'movimento ridotto: il tester dice «fra 3 e 6 V», l’oscilloscopio è fermo', reducedMotion: 'reduce', fn: "(document.getElementById('meter').textContent === 'fra 3 e 6 V' && document.getElementById('trace-cap').getAttribute('d').length > 1000)", value: true },
+  ],
+  // Laboratorio del 555: letture del tester (media di 100 ms, la più bassa e la più alta su un giro), conti a parte in Python.
+  'timer-555-faults.html': [
+    { name: 'sano: condensatore, il numero salta fra 3,142 e 5,864 V', fn: "(m => Math.abs(m.min - 3.1421) < 0.01 && Math.abs(m.max - 5.8639) < 0.01)(measure(3, 7, 'ok'))", value: true },
+    { name: 'sano: piedino 7 fra 0,10 e 8,589 V, LED fra 0,10 e 2,00 V', fn: "(a => (b => Math.abs(a.min - 0.1) < 0.005 && Math.abs(a.max - 8.5892) < 0.01 && Math.abs(b.max - 2) < 0.005 && Math.abs(b.min - 0.1) < 0.005)(measure(5, 7, 'ok')))(measure(2, 7, 'ok'))", value: true },
+    { name: 'sano: un giro ogni 1,0120 s, il LED lampeggia', fn: "Math.abs(parts('ok').period - 1.011995) < 1e-5 && ledLooks('ok') === 'blink'", value: true },
+    { name: 'condensatore staccato: il tester sta fermo, 4,512 V sul condensatore e 4,000 V in uscita', fn: "(a => (b => a.max - a.min < 0.005 && Math.abs(a.avg - 4.5118) < 0.003 && Math.abs(b.min - 4.0) < 0.005 && Math.abs(b.max - 4.0) < 0.005)(measure(4, 7, 'c-open')))(measure(3, 7, 'c-open'))", value: true },
+    { name: 'condensatore staccato: giro di 5,06 µs, LED che sembra fisso', fn: "Math.abs(parts('c-open').period - 5.05997e-6) < 1e-9 && ledLooks('c-open') === 'looks-steady'", value: true },
+    { name: 'condensatore staccato: a 1 s/div una striscia, a 5 µs/div l’onda ferma', fn: "(setFault('c-open'), setProbes(4, 7), setTimebase(1), scopeFrame('c-open').kind === 'band' && (setTimebase(0.000005), scopeFrame('c-open').kind === 'trigger'))", value: true },
+    { name: 'condensatore in corto: 0 V sul condensatore, 7,8462 V sul piedino 7, LED fisso', fn: "measure(3, 7, 'c-short').max === 0 && Math.abs(measure(2, 7, 'c-short').avg - 7.84615) < 1e-4 && ledLooks('c-short') === 'steady'", value: true },
+    { name: 'R1 interrotta: come il corto, ma piedino 7 a 0 V', fn: "measure(3, 7, 'r1-open').max === 0 && measure(2, 7, 'r1-open').max === 0 && measure(4, 7, 'r1-open').avg === 7.4 && ledLooks('r1-open') === 'steady'", value: true },
+    { name: 'condensatore secco: giro di 0,10120 s, il tester salta poco (4,494–4,530 V)', fn: "(m => Math.abs(parts('c-dry').period - 0.1011995) < 1e-6 && Math.abs(m.min - 4.4941) < 0.01 && Math.abs(m.max - 4.5297) < 0.01 && ledLooks('c-dry') === 'fast')(measure(3, 7, 'c-dry'))", value: true },
+    { name: 'R2 da 680 kΩ: giro di 9,496 s, LED lentissimo', fn: "Math.abs(parts('r2-wrong').period - 9.49612) < 1e-4 && ledLooks('r2-wrong') === 'very-slow'", value: true },
+    { name: 'reset a massa: punto 6 a 0 V, uscita 0,1 V, LED spento', fn: "measure(6, 7, 'reset-low').avg === 0 && measure(4, 7, 'reset-low').avg === 0.1 && ledLooks('reset-low') === 'off'", value: true },
+    { name: 'LED al contrario: sul punto 5 fino a 7,4 V invece di 2 V', fn: "Math.abs(measure(5, 7, 'led-reversed').max - 7.4) < 0.005 && Math.abs(measure(5, 7, 'ok').max - 2) < 0.005 && ledLooks('led-reversed') === 'off'", value: true },
+    { name: 'pagina: la tabella marca l’indizio forte (reset a massa)', fn: "(setFault('reset-low'), document.querySelector('[data-key=vrst]').classList.contains('evidence') && document.querySelector('[data-key=vrst]').cells[1].textContent === '0,00 V')", value: true },
+    { name: 'pagina: il tester dice fra cosa salta', fn: "(setFault('ok'), setProbes(3, 7), /salta fra 3,14 V e 5,86 V/.test(document.getElementById('meter-range').textContent))", value: true },
+    { name: 'movimento ridotto: il numero è la forbice, 3,14…5,86 V', reducedMotion: 'reduce', fn: "(setProbes(3, 7), document.getElementById('big').textContent === '3,14…5,86 V')", value: true },
+    { name: 'quiz: tabella, guasti e traccia del sano nascosti; il LED resta; tornano dopo «Verifica»', fn: "(Math.random = () => 0.2, document.getElementById('quiz').click(), window.quizFault === 'c-open' && document.getElementById('key-table').hidden && document.getElementById('fault-control').hidden && document.getElementById('scope-ghost').getAttribute('d') === '' && /sembra acceso fisso/.test(document.getElementById('observed').textContent) && (document.getElementById('verify').click(), !document.getElementById('key-table').hidden && document.getElementById('scope-ghost').getAttribute('d').length > 100))", value: true },
+    { name: 'quiz: la misura col tester e quella con l’oscilloscopio finiscono nel registro', fn: "(Math.random = () => 0.2, document.getElementById('quiz').click(), setTimebase(0.000005), (li => li.length === 2 && /fra|V/.test(li[0].textContent) && /onda ferma/.test(li[1].textContent))([...document.querySelectorAll('#measurement-log li')]))", value: true },
+    { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
+  ],
 };
 
 (async () => {
