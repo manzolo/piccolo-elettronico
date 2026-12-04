@@ -43,6 +43,12 @@ for (const f of ['transformer', 'bridge-rectifier', 'zener', 'regulator-7805', '
   if (fs.existsSync(path.join(dir, f + '-faults.html'))) snaps.push({ file: f + '-faults.html', js: [firstFault], wait: 1500 });
 }
 if (fs.existsSync(path.join(dir, 'power-supply-lab.html'))) snaps.push({ file: 'power-supply-lab.html', js: [firstFault], wait: 1500 });
+// Sezione 3, Comandare: come la sezione 2.
+for (const f of ['mosfet', 'pnp', 'relay', 'optocoupler', 'potentiometer']) {
+  if (fs.existsSync(path.join(dir, f + '.html'))) snaps.push({ file: f + '.html', js: [], wait: 1500 });
+  if (fs.existsSync(path.join(dir, f + '-faults.html'))) snaps.push({ file: f + '-faults.html', js: [firstFault], wait: 1500 });
+}
+if (fs.existsSync(path.join(dir, 'relay-lab.html'))) snaps.push({ file: 'relay-lab.html', js: [firstFault], wait: 1500 });
 
 // Pagina «la tabella dei guasti», con le letture calcolate dal risolutore della pagina stessa.
 async function faultTable(b) {

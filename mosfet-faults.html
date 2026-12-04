@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Un laboratorio offline: rompi un pezzo, misura con il multimetro e trova il guasto nel circuito a MOSFET. Anche il gate appeso che ricorda.">
+  <title>Guasti col MOSFET · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+      /* Estensioni del laboratorio; i componenti comuni sono quelli di Resistenza. */
+    :root { --probe-red: #b52e30; --probe-black: #253743; }
+    @media (prefers-color-scheme: dark) {
+      :root { --probe-red: #ff8587; --probe-black: #cad7e2; }
+    }
+    [hidden] { display: none !important; }
+    button, select { font: inherit; color: var(--ink); }
+    button, select { min-height: 44px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+    button { padding: 8px 12px; cursor: pointer; touch-action: manipulation; }
+    button:hover { border-color: var(--accent); }
+    button:focus-visible, select:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    select { display: block; width: 100%; min-width: 0; padding: 10px 28px 10px 8px; font-size: 14px; }
+    .bench { position: relative; margin-bottom: 24px; }
+    .experiment > .section-label { padding-inline: 16px; }
+    .circuit { padding: 0; }
+    .circuit text { font-size: 13px; }
+    .circuit .value { font-size: 14px; }
+    .node { cursor: pointer; touch-action: manipulation; }
+    .node circle { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+    .node text { fill: var(--ink); font-size: 17px; font-weight: 750; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .node.red circle { stroke: var(--probe-red); stroke-width: 4; }
+    .node.black circle { stroke: var(--probe-black); stroke-width: 4; }
+    .node.red.black circle { stroke: var(--probe-red); stroke-dasharray: 6 4; }
+    .switch-hit { cursor: pointer; }
+    .controls { padding-inline: 16px; }
+    .control label { margin-bottom: 5px; }
+    .switch-button { width: 100%; margin-bottom: 14px; font-weight: 650; }
+    .switch-button[aria-pressed="true"] { background: var(--repair-bg); border-color: var(--accent); }
+    .help { margin: 0 0 10px; font-size: 15px; }
+    .probe-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+    .probe-row button { padding: 6px 0; min-width: 0; font-weight: 700; }
+    .probe-label { font-size: 14px; margin: 10px 0 5px; }
+    .red-label { color: var(--probe-red); }
+    .black-label { color: var(--probe-black); }
+    [data-red][aria-pressed="true"] { background: var(--current-soft); border: 2px solid var(--probe-red); }
+    [data-black][aria-pressed="true"] { background: var(--repair-bg); border: 2px solid var(--probe-black); }
+    .small { font-size: 14px; color: var(--muted); }
+    #next-probe { margin-top: 10px; }
+    .meter { border: 2px solid var(--line); position: relative; }
+    .meter-top, .ports { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .meter-top { font-size: 14px; }
+    .meter-top strong { font-size: 21px; }
+    .meter #big { font-size: clamp(44px, 13vw, 56px); white-space: nowrap; }
+    .ports { margin-top: 15px; font-size: 12px; }
+    .jack { display: inline-block; vertical-align: middle; width: 15px; height: 15px; border: 3px solid var(--surface); border-radius: 50%; box-shadow: 0 0 0 2px currentColor; margin: 3px 6px; background: currentColor; }
+    #leads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; }
+    .lead { fill: none; stroke-width: 2; opacity: .8; }
+    .red-lead { stroke: var(--probe-red); }
+    .black-lead { stroke: var(--probe-black); }
+    .probe-body { stroke-width: 7; stroke-linecap: round; }
+    .measurements { padding: 18px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 14px; margin-top: 10px; }
+    th, td { padding: 10px 4px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+    thead th { color: var(--muted); font-size: 12px; }
+    th:first-child { width: 46%; text-align: left; }
+    tbody th { font-weight: 550; }
+    tbody th span { display: block; font-size: 12px; color: var(--muted); }
+    tr.changed { background: var(--current-soft); }
+    tr.evidence th { box-shadow: inset 3px 0 var(--current); padding-left: 9px; }
+    .legend { margin-top: 10px; font-size: 12px; color: var(--muted); }
+    #fault-explanation { margin-top: 14px; font-size: 15px; }
+    .golden-rule { font-size: 22px; font-weight: 700; line-height: 1.4; margin: 12px 0; }
+    .repair ol { padding-left: 20px; margin: 0; font-size: 15px; }
+    .repair li + li { margin-top: 6px; }
+    .quiz-section { margin: 24px 0; padding: 18px 16px; border: 1px solid var(--line); border-radius: var(--radius); }
+    .primary { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 650; }
+    #quiz { width: 100%; margin-top: 12px; }
+    #quiz-panel > * + * { margin-top: 12px; }
+    #measurement-log { padding-left: 22px; max-height: 220px; overflow-y: auto; font-size: 14px; }
+    #measurement-log li { padding: 5px 2px; }
+    #measurement-log .evidence { background: var(--current-soft); border-left: 3px solid var(--current); }
+    .quiz-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    #quiz-result { font-weight: 650; }
+    details { margin-top: 22px; font-size: 14px; color: var(--muted); }
+    summary { cursor: pointer; min-height: 44px; color: var(--accent); }
+  </style>
+<style>
+  .probe-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar"><a href="index.html">← Indice</a><span>Il piccolo elettronico</span></header>
+    <main>
+      <div class="intro">
+        <h1>Guasti col MOSFET</h1>
+        <p>Un MOSFET accende una lampada da 12 V quando il comando dà 5 V. Rompi un pezzo, misura, trova il colpevole.</p>
+      </div>
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo nello schema</figcaption>
+        <svg viewBox="0 0 400 150" role="img" aria-labelledby="symbol-title">
+          <title id="symbol-title">MOSFET a canale N: gate G, drain D, source S. Il gate non tocca il canale.</title>
+          <circle class="wire primary-symbol" cx="191" cy="76" r="47"/>
+          <path class="wire" d="M91 96 H172 M172 50 V102"/>
+          <path class="wire" d="M183 44 V58 M183 69 V83 M183 94 V108" style="stroke-width:3"/>
+          <path class="wire" d="M183 51 H212 V12 M183 101 H212 V139 M212 76 H185 M212 76 V101"/>
+          <path d="M185 76 L196 71 L196 81 Z" fill="var(--wire)"/>
+          <text x="12" y="101">G · gate</text><text x="226" y="23">D · drain</text><text x="226" y="139">S · source</text>
+        </svg>
+      </figure>
+
+      <div class="bench" id="bench">
+        <section class="experiment" aria-label="Laboratorio dei guasti">
+          <h2 class="section-label">Segui il circuito · comando 5 V, lampada 12 V</h2>
+          <svg id="circuit" class="circuit" viewBox="0 0 320 510" role="group" aria-labelledby="circuit-title circuit-description">
+            <title id="circuit-title">Un MOSFET comanda una lampada da 12 volt</title>
+            <desc id="circuit-description">A sinistra il comando a 5 volt, un interruttore, la resistenza di gate da 100 ohm e la resistenza da 10 kiloohm che porta il gate a massa. A destra, dal più dei 12 volt, la lampada e il drain; il source va a massa. I cinque cerchi sono punti di misura.</desc>
+            <path class="wire" d="M48 40 V80 M48 122 V300 H66 M122 300 H205 M165 300 V340 M165 396 V470 H248"/>
+            <path class="wire" d="M248 40 V76 M248 124 V283 H217 M217 317 H248 V485 M217 300 H248 V317"/>
+            <path class="wire" d="M217 275 V289 M217 293 V307 M217 311 V325" style="stroke-width:3.5"/>
+            <path class="wire" d="M205 278 V322"/>
+            <path d="M219 300 L229 295 L229 305 Z" fill="var(--wire)"/>
+            <path class="wire" d="M233 485 H263 M238 492 H258 M244 499 H252"/>
+            <circle cx="48" cy="40" r="4" fill="var(--wire)"/>
+            <text class="value" x="62" y="45">+ 5 V · comando</text>
+            <rect class="wire component" x="66" y="290" width="56" height="20"/>
+            <text class="value" x="94" y="280" text-anchor="middle">100 Ω</text><text x="94" y="330" text-anchor="middle">R di gate</text>
+            <rect class="wire component" x="155" y="340" width="20" height="56"/>
+            <text class="value" x="148" y="365" text-anchor="end">10 kΩ</text><text x="148" y="383" text-anchor="end">verso massa</text>
+            <circle class="wire" cx="222" cy="300" r="40"/>
+            <text x="266" y="354">MOSFET</text>
+            <g id="switch-hit" class="switch-hit" role="button" tabindex="0" aria-label="Apri il comando" aria-pressed="true">
+              <rect x="22" y="75" width="58" height="52" fill="transparent"/>
+              <path id="switch-arm" class="wire" d="M48 122 L48 82"/>
+              <circle cx="48" cy="80" r="3" fill="var(--wire)"/><circle cx="48" cy="122" r="3" fill="var(--wire)"/>
+            </g>
+            <text x="82" y="110">interruttore</text>
+            <circle id="lamp-glow" cx="248" cy="100" r="31" fill="var(--current)" opacity="0"/>
+            <circle id="lamp-fill" cx="248" cy="100" r="24" fill="var(--current)" opacity="0"/>
+            <circle class="wire" cx="248" cy="100" r="24" fill="none"/>
+            <path class="wire" d="M231 83 L265 117 M231 117 L265 83"/>
+            <text x="218" y="96" text-anchor="end">lampada</text><text x="218" y="114" text-anchor="end">12 V · 6 W</text>
+            <path id="lamp-path" d="M248 40 V283 H217 V317 H248 V485" fill="none"/>
+            <path id="rg-path" d="M48 40 V300 H165" fill="none"/>
+            <path id="pd-path" d="M165 300 V470 H248" fill="none"/>
+            <mask id="outside-mosfet" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="560"><rect width="400" height="560" fill="white"/><circle cx="222" cy="300" r="42" fill="black"/></mask>
+            <g mask="url(#outside-mosfet)"><g id="lamp-arrows" aria-hidden="true"></g><g id="rg-arrows" aria-hidden="true"></g><g id="pd-arrows" aria-hidden="true"></g></g>
+            <g class="node" data-node="1" role="button" tabindex="0" aria-label="Punto 1: positivo, 12 volt"><circle cx="248" cy="40" r="20"/><text x="248" y="40">1</text></g>
+            <text class="value" x="218" y="34" text-anchor="end">+ 12 V</text>
+            <g class="node" data-node="2" role="button" tabindex="0" aria-label="Punto 2: comando, dopo l'interruttore"><circle cx="48" cy="200" r="20"/><text x="48" y="200">2</text></g>
+            <text x="78" y="205">comando</text>
+            <g class="node" data-node="3" role="button" tabindex="0" aria-label="Punto 3: gate"><circle cx="165" cy="252" r="20"/><text x="165" y="252">3</text></g>
+            <path class="wire" d="M165 272 V300" style="stroke-dasharray:3 3"/>
+            <text x="165" y="222" text-anchor="middle">gate</text>
+            <g class="node" data-node="4" role="button" tabindex="0" aria-label="Punto 4: drain"><circle cx="248" cy="200" r="20"/><text x="248" y="200">4</text></g>
+            <text x="218" y="205" text-anchor="end">drain</text>
+            <g class="node" data-node="5" role="button" tabindex="0" aria-label="Punto 5: massa e source"><circle cx="248" cy="440" r="20"/><text x="248" y="440">5</text></g>
+            <text x="278" y="445">massa · S</text>
+          </svg>
+          <div class="controls">
+            <button type="button" id="switch" class="switch-button" data-on="1" aria-pressed="true">Comando chiuso · apri</button>
+            <div class="control" id="fault-control">
+              <label for="fault">Il pezzo da rompere</label>
+              <select id="fault">
+                <option value="ok">Tutto sano</option>
+                <option value="switch-dead">Il comando non arriva</option>
+                <option value="rg-open">Resistenza di gate interrotta</option>
+                <option value="pd-missing">Manca la resistenza verso massa</option>
+                <option value="gs-short">MOSFET: gate bucato (G–S in corto)</option>
+                <option value="ds-short">MOSFET: drain–source in corto</option>
+                <option value="ds-open">MOSFET: drain–source interrotto</option>
+                <option value="lamp-open">Lampada interrotta</option>
+              </select>
+            </div>
+            <p class="help" style="margin-top:16px">Tocca un punto per il puntale rosso, poi uno per il nero.</p>
+            <div class="probe-label red-label" id="red-label">Puntale rosso · <span id="red-name">4 · drain</span></div>
+            <div class="probe-row" id="red-buttons" role="group" aria-labelledby="red-label"></div>
+            <div class="probe-label black-label" id="black-label">Puntale nero · <span id="black-name">5 · massa</span></div>
+            <div class="probe-row" id="black-buttons" role="group" aria-labelledby="black-label"></div>
+            <p id="next-probe" class="small" aria-live="polite">Prossimo tocco nel circuito: rosso.</p>
+          </div>
+        </section>
+        <section class="result meter" aria-label="Multimetro in volt continui">
+          <div class="meter-top"><h2 class="section-label">Multimetro</h2><strong>V⎓</strong></div>
+          <output id="big" data-volts="0" data-amps="0" aria-live="polite" aria-atomic="true">0,00 V</output>
+          <p id="probe-reading" class="small">Rosso 4 − nero 5</p>
+          <p class="small">Il segno − indica i puntali invertiti.</p>
+          <div class="ports"><span class="red-label"><i class="jack" id="red-jack"></i>V · rosso</span><span class="small">10 MΩ</span><span class="black-label">COM · nero<i class="jack" id="black-jack"></i></span></div>
+        </section>
+        <svg id="leads" viewBox="0 0 320 1000" aria-hidden="true">
+          <path id="red-lead" class="lead red-lead"/><path id="black-lead" class="lead black-lead"/>
+          <g id="red-probe" class="red-lead"><path d="M-23 34 L-8 12" class="probe-body"/><path d="M-8 12 L0 0" stroke-width="2"/></g>
+          <g id="black-probe" class="black-lead"><path d="M23 34 L8 12" class="probe-body"/><path d="M8 12 L0 0" stroke-width="2"/></g>
+        </svg>
+      </div>
+
+      <p class="small" id="current-reading" aria-live="polite"></p>
+      <section class="quiz-section" aria-labelledby="quiz-title">
+        <h2 id="quiz-title">Indovina il guasto</h2>
+        <p class="small">Un pezzo misterioso, oppure tutto sano. Misura, e prova anche ad aprire il comando: certi guasti si vedono solo lì.</p>
+        <button type="button" id="quiz" class="primary">Indovina il guasto</button>
+        <div id="quiz-panel" hidden>
+          <p id="quiz-count" aria-live="polite">0 misure</p>
+          <p class="small">La lettura iniziale conta. Aggiungi una misura scegliendo il nero, oppure cambiando il comando.</p>
+          <ol id="measurement-log" aria-label="Le tue misure"></ol>
+          <div id="guess-control"><label for="guess">Il colpevole è…</label><select id="guess"></select></div>
+          <button type="button" id="verify" class="primary">Verifica</button>
+          <p id="quiz-result" role="status" hidden></p>
+          <div id="quiz-evidence" hidden></div>
+          <div class="quiz-actions"><button type="button" id="again" hidden>Un altro</button><button type="button" id="exit-quiz">Torna al laboratorio</button></div>
+        </div>
+      </section>
+
+      <section class="measurements" id="key-table" aria-labelledby="key-title">
+        <h2 id="key-title">Le misure chiave</h2>
+        <p class="small" id="table-context">Comando chiuso. Nero sul secondo punto.</p>
+        <table>
+          <thead><tr><th scope="col">Dove misuri</th><th scope="col">Ora</th><th scope="col">Da sano</th></tr></thead>
+          <tbody>
+            <tr data-key="vgs" data-volts="0"><th scope="row">Gate–source<span>3 → 5</span></th><td></td><td></td></tr>
+            <tr data-key="vds" data-volts="0"><th scope="row">Drain–source<span>4 → 5</span></th><td></td><td></td></tr>
+            <tr data-key="vlamp" data-volts="0"><th scope="row">Lampada<span>1 → 4</span></th><td></td><td></td></tr>
+            <tr data-key="vrg" data-volts="0"><th scope="row">R di gate<span>2 → 3</span></th><td></td><td></td></tr>
+            <tr data-key="vcmd" data-volts="0"><th scope="row">Comando<span>2 → 5</span></th><td></td><td></td></tr>
+          </tbody>
+        </table>
+        <p class="legend">Fondo arancio: cambia di almeno 0,05 V. Barra sul bordo: scarto di almeno 0,30 V, un indizio forte.</p>
+        <p id="fault-explanation"></p>
+        <p class="small" style="margin-top:12px">Ogni riga è una misura separata, fatta sul circuito com’è adesso: il voltmetro viene collegato solo fra quei due punti. Anche il confronto sano usa la posizione attuale del comando.</p>
+      </section>
+
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Il gate ricorda</h2>
+        <p>Il gate è una camera chiusa: conta la pressione, cioè la tensione, e l’acqua non scorre. Quando il comando si apre, qualcuno deve svuotare la camera. Ci pensa la resistenza da 10 kΩ verso massa.</p>
+        <p class="golden-rule">«Un gate appeso fa quello che vuole lui.»</p>
+        <p>Senza quella resistenza il gate tiene la tensione che aveva: la lampada resta accesa, oppure a metà, e il MOSFET scalda. Basta una mano vicina, o il puntale del tester, per cambiarla. Il voltmetro da 10 MΩ svuota il gate in pochi millesimi di secondo: <strong>la misura cambia il guasto</strong>. Se la lampada si spegne mentre misuri il gate, è un indizio.</p>
+        <p class="small" style="margin-top:10px">Per gli altri guasti vale la regola della diga: dove il circuito è interrotto si trova tutta la tensione; sui pezzi sani, zero.</p>
+      </section>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <ol>
+          <li>C’è l’alimentazione? Rosso su 1, nero su 5: 12 V.</li>
+          <li>Il comando arriva al gate? Comando chiuso, 3 → 5: circa 5 V.</li>
+          <li>Il MOSFET chiude? 4 → 5: meno di 0,1 V.</li>
+          <li>Apri il comando: il gate deve tornare a zero e la lampada spegnersi. Se resta accesa, guarda la resistenza verso massa e il corto drain–source.</li>
+          <li>Dove trovi tutta la tensione, lì c’è l’interruzione.</li>
+        </ol>
+      </aside>
+      <details>
+        <summary>Cosa c’è dentro questo laboratorio</summary>
+        <p>Ogni misura risolve di nuovo il circuito, compreso il voltmetro da 10 MΩ. Il MOSFET segue il modello più semplice (soglia 2 V; da acceso circa 0,17 Ω con 5 V sul gate). La lampada è una resistenza fissa da 24 Ω. Il comando ha 25 Ω di resistenza interna, come un’uscita vera. I pezzi interrotti valgono una resistenza enorme; i corti 0,01 Ω.</p>
+        <p style="margin-top:8px">Quando il gate non è collegato a niente, conserva l’ultima tensione: la carica non scappa da sola. Nella realtà scappa piano, in secondi o in ore. Questo modello non simula il calore né i danni a catena.</p>
+      </details>
+      <noscript><p>Attiva JavaScript per risolvere il circuito e usare il multimetro. La pagina funziona anche senza connessione.</p></noscript>
+    </main>
+    <nav class="page-nav" aria-label="La scheda e l’indice">
+      <a href="mosfet.html" rel="prev"><span>La sua scheda</span>← MOSFET</a>
+      <a href="index.html"><span>Tutte le schede</span>Indice →</a>
+    </nav>
+  </div>
+  <script>
+    (() => {
+      'use strict';
+      const GMIN = 1e-12, GMEM = 1e-10, METER = 1e7, VDD = 12, VCMD = 5, RCMD = 25, RG = 100, RPD = 1e4, RLAMP = 24, VTH = 2, K = 2;
+      const faultNames = ['ok', 'switch-dead', 'rg-open', 'pd-missing', 'gs-short', 'ds-short', 'ds-open', 'lamp-open'];
+      const nodeNames = ['vdd', 'cmd', 'g', 'd', 'gnd'];
+      const nodeLabels = ['+ 12 V', 'comando', 'gate', 'drain', 'massa'];
+      const unknowns = ['cmd', 'g', 'd'];
+      const checkFault = fault => { if (!faultNames.includes(fault)) throw new RangeError('Guasto sconosciuto.'); };
+      const checkProbe = n => { if (!Number.isInteger(n) || n < 1 || n > 5) throw new RangeError('Il punto deve essere fra 1 e 5.'); };
+
+      // Corrente del MOSFET (livello 1) e le sue due derivate: zero sotto la soglia, a metà K/2·ov²,
+      // acceso K·(ov·Vds − Vds²/2). Restituisce [corrente, d/dVgs, d/dVds].
+      function drainCurrent(vgs, vds) {
+        const ov = Math.max(0, vgs - VTH);
+        if (ov === 0) return [0, 0, 0];
+        if (vds >= ov) return [K / 2 * ov * ov, K * ov, 0];
+        return [K * (ov * vds - vds * vds / 2), K * vds, K * (ov - vds)];
+      }
+
+      function gaussian(matrix, rhs) {
+        const n = rhs.length, a = matrix.map((row, i) => [...row, rhs[i]]);
+        for (let k = 0; k < n; k++) {
+          let pivot = k;
+          for (let i = k + 1; i < n; i++) if (Math.abs(a[i][k]) > Math.abs(a[pivot][k])) pivot = i;
+          [a[k], a[pivot]] = [a[pivot], a[k]];
+          if (Math.abs(a[k][k]) < 1e-25) throw new Error('Sistema singolare.');
+          for (let i = k + 1; i < n; i++) {
+            const factor = a[i][k] / a[k][k];
+            for (let j = k; j <= n; j++) a[i][j] -= factor * a[k][j];
+          }
+        }
+        const result = Array(n).fill(0);
+        for (let i = n - 1; i >= 0; i--) {
+          let value = a[i][n];
+          for (let j = i + 1; j < n; j++) value -= a[i][j] * result[j];
+          result[i] = value / a[i][i];
+        }
+        return result;
+      }
+
+      // Modello puro. vgMem è la tensione che il gate conserva quando non è collegato a niente:
+      // comando e gate sono legati a vgMem da una conduttanza piccolissima (100 GΩ), che conta solo se non c'è altro:
+      // il voltmetro da 10 MΩ la vince mille a uno.
+      function solve(fault = 'ok', switchOn = true, red = null, black = null, vgMem = 0) {
+        checkFault(fault);
+        if (red !== null) checkProbe(red);
+        if (black !== null) checkProbe(black);
+        const evaluate = x => {
+          const v = {vdd: VDD, cmd: x[0], g: x[1], d: x[2], gnd: 0};
+          const f = [GMEM * (v.cmd - vgMem), GMEM * (v.g - vgMem), GMIN * v.d];
+          const j = [[GMEM, 0, 0], [0, GMEM, 0], [0, 0, GMIN]];
+          const index = name => unknowns.indexOf(name);
+          function branch(a, b, amps, gA, gB) {
+            // corrente da a verso b; gA e gB: derivate rispetto alle tensioni di a e di b
+            const ia = index(a), ib = index(b);
+            if (ia >= 0) { f[ia] += amps; j[ia][ia] += gA; if (ib >= 0) j[ia][ib] += gB; }
+            if (ib >= 0) { f[ib] -= amps; j[ib][ib] -= gB; if (ia >= 0) j[ib][ia] -= gA; }
+          }
+          const resistor = (a, b, ohms) => branch(a, b, (v[a] - v[b]) / ohms, 1 / ohms, -1 / ohms);
+          if (switchOn && fault !== 'switch-dead') { f[0] += (v.cmd - VCMD) / RCMD; j[0][0] += 1 / RCMD; }
+          resistor('cmd', 'g', fault === 'rg-open' ? 1e12 : RG);
+          if (fault !== 'pd-missing') resistor('g', 'gnd', RPD);
+          if (fault === 'gs-short') resistor('g', 'gnd', .01);
+          resistor('vdd', 'd', fault === 'lamp-open' ? 1e12 : RLAMP);
+          let id = 0;
+          if (fault === 'ds-short') { id = v.d / .01; resistor('d', 'gnd', .01); }
+          else if (fault !== 'ds-open') {
+            const [amps, gm, gds] = drainCurrent(v.g, v.d);
+            id = amps;
+            f[2] += amps; j[2][2] += gds; j[2][1] += gm;
+          }
+          if (red !== null && black !== null && red !== black) resistor(nodeNames[red - 1], nodeNames[black - 1], METER);
+          return {v, f, j, id};
+        };
+        // Newton da più punti di partenza: il MOSFET che passa da acceso a spento può far girare a vuoto
+        // un solo tentativo. Si tiene il primo che converge.
+        const starts = [[vgMem, vgMem, VDD], [0, 0, VDD], [vgMem, vgMem, 0], [VCMD, VCMD, 0], [0, 0, 0]];
+        for (const start of starts) {
+          let x = [...start];
+          for (let iterations = 1; iterations <= 200; iterations++) {
+            const state = evaluate(x);
+            const step = gaussian(state.j, state.f.map(value => -value));
+            const largest = Math.max(...step.map(Math.abs));
+            if (!Number.isFinite(largest)) break;
+            const damping = largest > .5 ? .5 / largest : 1;
+            x = x.map((value, i) => value + damping * step[i]);
+            if (largest < 1e-7) {
+              const result = evaluate(x);
+              return {v: result.v, id: result.id, iterations};
+            }
+          }
+        }
+        throw new Error('Il risolutore non converge.');
+      }
+      // Senza vgMem esplicito: il gate ricorda il comando chiuso, come dopo averlo chiuso e riaperto.
+      const memoryAfterClosing = fault => solve(fault, true).v.g;
+      window.solve = solve;
+      window.model = solve;
+      window.measure = (red, black, fault = 'ok', switchOn = true, vgMem = null) => {
+        checkProbe(red); checkProbe(black);
+        const result = solve(fault, switchOn, red, black, vgMem === null ? memoryAfterClosing(fault) : vgMem);
+        return result.v[nodeNames[red - 1]] - result.v[nodeNames[black - 1]];
+      };
+
+      const $ = id => document.getElementById(id);
+      const voltFormat = new Intl.NumberFormat('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      const number = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 1});
+      const volts = value => `${voltFormat.format(Math.abs(value) < .005 ? 0 : value).replace('-', '−')} V`;
+      const current = amps => {
+        const a = Math.abs(amps);
+        if (a < 1e-7) return '0 µA (praticamente niente)';
+        return a < .001 ? `${number.format(a * 1e6)} µA` : `${number.format(a * 1e3)} mA`;
+      };
+      const faultLabels = Object.fromEntries([...$('fault').options].map(option => [option.value, option.textContent]));
+      const explanations = {
+        ok: 'Il comando arriva: circa 4,94 V fra gate e source. Il MOSFET chiude: meno di 0,1 V fra drain e source. Quasi tutti i 12 V vanno alla lampada.',
+        'switch-dead': 'Il comando non arriva: il punto 2 resta a zero anche con l’interruttore chiuso. La resistenza verso massa tiene il gate a zero e la lampada è spenta. Se il comando viene da un altro circuito, il guasto può essere lì: misura alla sua uscita.',
+        'rg-open': 'La diga è la resistenza di gate: ai suoi capi quasi tutti i 5 V. Il gate resta a zero, tenuto dalla resistenza verso massa, e la lampada è spenta.',
+        'pd-missing': 'Con il comando chiuso sembra tutto sano: il gate ha 5 V invece di 4,94 V, e basta. Apri il comando: la lampada resta accesa, perché il gate ricorda. Misura fra drain e source: quasi zero invece di 12 V.',
+        'gs-short': 'Il gate è bucato: è collegato al source. Il gate resta a zero e la lampada è spenta. Ai capi della resistenza di gate ci sono 4 V e il comando cala a 4 V: deve dare 40 mA a un corto. Con la resistenza interrotta, invece, il comando resta a 5 V.',
+        'ds-short': 'Drain e source sono incollati: fra loro quasi zero, sempre. La lampada resta accesa anche con il comando aperto. È il guasto più comune dei MOSFET: la conferma è a circuito spento, zero ohm fra drain e source in tutti e due i sensi.',
+        'ds-open': 'Il comando arriva, il gate ha i suoi 4,94 V, ma il MOSFET non chiude. Fra drain e source trovi tutti i 12 V: la diga è lui. Sulla lampada, sana, quasi zero.',
+        'lamp-open': 'Il MOSFET fa il suo lavoro: fra drain e source quasi zero. La lampada, misurata da 1 a 4, ha tutti i 12 V: la diga è lei. Con il comando aperto il drain non ha più nessuno che lo tiri su: lì misuri zero invece di 12 V.'
+      };
+      const keys = [['vgs', 3, 5], ['vds', 4, 5], ['vlamp', 1, 4], ['vrg', 2, 3], ['vcmd', 2, 5]];
+      let fault = 'ok', switchOn = true, red = 4, black = 5, nextProbe = 'red', vgMem = 0;
+      let quizActive = false, quizRevealed = false, records = [];
+      window.quizFault = null;
+      window.gateMemory = () => vgMem;
+      let activeSolution;
+
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const flows = ['lamp', 'rg', 'pd'].map(name => {
+        const path = $(`${name}-path`), group = $(`${name}-arrows`);
+        const arrows = Array.from({length: name === 'lamp' ? 13 : 7}, () => {
+          const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          arrow.setAttribute('d', 'M-5 -4 L0 0 L-5 4');
+          arrow.setAttribute('class', 'flow-arrow');
+          if (name !== 'lamp') arrow.style.strokeWidth = '1.6';
+          group.appendChild(arrow); return arrow;
+        });
+        return {path, group, arrows, length: path.getTotalLength(), offset: 0, speed: 0, direction: 1};
+      });
+      let frameId = null, lastTime = null;
+      function drawArrows() {
+        for (const flow of flows) flow.arrows.forEach((arrow, i) => {
+          const d = (flow.offset + i * flow.length / flow.arrows.length) % flow.length;
+          const p = flow.path.getPointAtLength(d);
+          const before = flow.path.getPointAtLength(Math.max(0, d - .5));
+          const after = flow.path.getPointAtLength(Math.min(flow.length, d + .5));
+          const angle = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI + (flow.direction < 0 ? 180 : 0);
+          arrow.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${angle})`);
+        });
+      }
+      function animate(time) {
+        frameId = null;
+        if (lastTime !== null) flows.forEach(flow => { flow.offset = (flow.offset + flow.direction * flow.speed * Math.min((time - lastTime) / 1000, .05) + flow.length) % flow.length; });
+        lastTime = time; drawArrows();
+        if (flows.some(flow => flow.speed > 0) && !motionPreference.matches && !document.hidden) frameId = requestAnimationFrame(animate);
+      }
+      function syncAnimation() {
+        if (frameId !== null) cancelAnimationFrame(frameId);
+        frameId = null; lastTime = null; drawArrows();
+        if (flows.some(flow => flow.speed > 0) && !motionPreference.matches && !document.hidden) frameId = requestAnimationFrame(animate);
+      }
+      function drawLeads() {
+        const bounds = $('bench').getBoundingClientRect();
+        $('leads').setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
+        for (const [color, point, direction] of [['red', red, -1], ['black', black, 1]]) {
+          const node = document.querySelector(`[data-node="${point}"] circle`).getBoundingClientRect();
+          const jack = $(`${color}-jack`).getBoundingClientRect();
+          const x = node.x + node.width / 2 - bounds.x, y = node.y + node.height / 2 - bounds.y;
+          const startX = jack.x + jack.width / 2 - bounds.x, startY = jack.y + jack.height / 2 - bounds.y;
+          const edge = direction < 0 ? 6 : bounds.width - 6;
+          $(`${color}-lead`).setAttribute('d', `M${startX} ${startY} Q${edge} ${startY + 10} ${edge} ${startY - 30} V${y + 60} Q${edge} ${y + 34} ${x + direction * 23} ${y + 34}`);
+          $(`${color}-probe`).setAttribute('transform', `translate(${x} ${y})`);
+        }
+      }
+      function explain() {
+        if (switchOn) return explanations[fault];
+        if (fault === 'pd-missing') return vgMem > VTH
+          ? `Il comando è aperto, ma il gate ricorda ${volts(vgMem)}: la lampada resta accesa. Ora tocca il gate col puntale (3 → 5): il voltmetro lo scarica e la lampada si spegne.`
+          : 'Il gate è a zero e la lampada spenta: sembra sano. Ma nessuno lo tiene lì. Chiudi e riapri il comando: la lampada resterà accesa.';
+        if (fault === 'ok') return 'Comando aperto: la resistenza da 10 kΩ porta il gate a zero, il MOSFET si apre e la lampada si spegne. Fra drain e source trovi tutti i 12 V.';
+        if (fault === 'ds-short') return 'Comando aperto, gate a zero, eppure la lampada è accesa: fra drain e source quasi zero. Il MOSFET è in corto.';
+        if (fault === 'lamp-open') return explanations['lamp-open'];
+        return 'Comando aperto: il gate è a zero e la lampada spenta, come da sano. Chiudi il comando per cercare la diga.';
+      }
+      function updateTable() {
+        for (const [key, r, b] of keys) {
+          const value = window.measure(r, b, fault, switchOn, vgMem), healthy = window.measure(r, b, 'ok', switchOn, 0);
+          const row = document.querySelector(`[data-key="${key}"]`);
+          row.dataset.volts = String(value); row.dataset.healthy = String(healthy);
+          row.classList.toggle('changed', Math.abs(value - healthy) >= .05);
+          row.classList.toggle('evidence', Math.abs(value - healthy) >= .3);
+          row.cells[1].textContent = volts(value); row.cells[2].textContent = volts(healthy);
+        }
+        $('table-context').textContent = `Comando ${switchOn ? 'chiuso' : 'aperto'}. Nero sul secondo punto.`;
+        $('fault-explanation').textContent = explain();
+      }
+      function update() {
+        activeSolution = solve(fault, switchOn, red, black, vgMem);
+        // Il gate conserva quello che il circuito, voltmetro compreso, gli ha lasciato.
+        vgMem = activeSolution.v.g;
+        const value = activeSolution.v[nodeNames[red - 1]] - activeSolution.v[nodeNames[black - 1]];
+        $('big').textContent = volts(value); $('big').dataset.volts = String(value);
+        $('big').dataset.amps = String(red === black ? 0 : value / METER);
+        $('probe-reading').textContent = `Rosso ${red} − nero ${black}`;
+        $('red-name').textContent = `${red} · ${nodeLabels[red - 1]}`;
+        $('black-name').textContent = `${black} · ${nodeLabels[black - 1]}`;
+        $('next-probe').textContent = `Prossimo tocco nel circuito: ${nextProbe === 'red' ? 'rosso' : 'nero'}.`;
+        $('switch').dataset.on = switchOn ? '1' : '0';
+        $('switch').setAttribute('aria-pressed', String(switchOn));
+        $('switch').textContent = `Comando ${switchOn ? 'chiuso · apri' : 'aperto · chiudi'}`;
+        $('switch-hit').setAttribute('aria-pressed', String(switchOn));
+        $('switch-hit').setAttribute('aria-label', switchOn ? 'Apri il comando' : 'Chiudi il comando');
+        $('switch-arm').setAttribute('d', switchOn ? 'M48 122 L48 82' : 'M48 122 L70 87');
+        $('fault').value = fault;
+        document.querySelectorAll('[data-red]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.red) === red)));
+        document.querySelectorAll('[data-black]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.black) === black)));
+        document.querySelectorAll('[data-node]').forEach(node => {
+          node.classList.toggle('red', Number(node.dataset.node) === red);
+          node.classList.toggle('black', Number(node.dataset.node) === black);
+        });
+        const v = activeSolution.v;
+        const lampCurrent = (VDD - v.d) / (fault === 'lamp-open' ? 1e12 : RLAMP);
+        const light = Math.max(0, Math.min(1, lampCurrent / .5));
+        $('lamp-fill').setAttribute('opacity', String(light));
+        $('lamp-glow').setAttribute('opacity', String(light * .25));
+        const rgCurrent = (v.cmd - v.g) / (fault === 'rg-open' ? 1e12 : RG);
+        const pdCurrent = fault === 'pd-missing' ? 0 : v.g / RPD;
+        [lampCurrent, rgCurrent, pdCurrent].forEach((amps, i) => {
+          flows[i].direction = amps < 0 ? -1 : 1;
+          flows[i].speed = Math.abs(amps) < 1e-7 ? 0 : Math.min(190, 14 * Math.sqrt(Math.abs(amps) * 1000));
+          flows[i].group.style.opacity = flows[i].speed === 0 ? '0' : '1';
+        });
+        $('current-reading').hidden = quizActive && !quizRevealed;
+        $('current-reading').textContent = `Corrente nella lampada: ${current(lampCurrent)}. Nella resistenza di gate: ${current(rgCurrent)}.`;
+        $('key-table').hidden = quizActive && !quizRevealed;
+        $('fault-control').hidden = quizActive && !quizRevealed;
+        if (!quizActive || quizRevealed) updateTable();
+        syncAnimation(); drawLeads();
+      }
+      function renderLog() {
+        $('quiz-count').textContent = `${records.length} ${records.length === 1 ? 'misura' : 'misure'}`;
+        $('measurement-log').replaceChildren();
+        records.forEach(record => {
+          const li = document.createElement('li');
+          const evidence = Math.abs(record.value - record.healthy) >= .3;
+          li.textContent = `Rosso ${record.red}, nero ${record.black}: ${volts(record.value)} · comando ${record.on ? 'chiuso' : 'aperto'}`;
+          if (quizRevealed && evidence) { li.classList.add('evidence'); li.textContent += ` · da sano ${volts(record.healthy)}`; }
+          li.dataset.volts = String(record.value);
+          $('measurement-log').appendChild(li);
+        });
+      }
+      function recordMeasurement() {
+        if (!quizActive || quizRevealed) return;
+        records.push({red, black, on: switchOn, value: Number($('big').dataset.volts), healthy: window.measure(red, black, 'ok', switchOn, 0)});
+        renderLog();
+      }
+      window.setProbes = (r, b) => { checkProbe(r); checkProbe(b); red = r; black = b; nextProbe = 'red'; update(); recordMeasurement(); };
+      window.setSwitch = on => { const changed = switchOn !== Boolean(on); switchOn = Boolean(on); update(); if (changed) recordMeasurement(); };
+      function leaveQuiz() { quizActive = false; quizRevealed = false; window.quizFault = null; $('quiz-panel').hidden = true; $('quiz').hidden = false; }
+      // Un pezzo nuovo parte scarico: il gate da zero.
+      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; vgMem = 0; update(); };
+      function selectProbe(color, point) {
+        if (color === 'red') { red = point; nextProbe = 'black'; update(); }
+        else { black = point; nextProbe = 'red'; update(); recordMeasurement(); }
+      }
+      function activateWithKeyboard(element, action) {
+        element.addEventListener('click', action);
+        element.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); action(); } });
+      }
+      for (let n = 1; n <= 5; n++) for (const color of ['red', 'black']) {
+        const button = document.createElement('button'); button.type = 'button'; button.textContent = n;
+        button.dataset[color] = n; button.setAttribute('aria-label', `${color === 'red' ? 'Rosso' : 'Nero'} su ${n}: ${nodeLabels[n - 1]}`);
+        button.addEventListener('click', () => selectProbe(color, n)); $(`${color}-buttons`).appendChild(button);
+      }
+      document.querySelectorAll('[data-node]').forEach(node => activateWithKeyboard(node, () => selectProbe(nextProbe, Number(node.dataset.node))));
+      activateWithKeyboard($('switch-hit'), () => window.setSwitch(!switchOn));
+      $('switch').addEventListener('click', () => window.setSwitch(!switchOn));
+      $('fault').addEventListener('input', () => window.setFault($('fault').value));
+      $('guess').innerHTML = $('fault').innerHTML;
+      function startQuiz() {
+        quizActive = true; quizRevealed = false; records = [];
+        fault = faultNames[Math.floor(Math.random() * faultNames.length)]; window.quizFault = fault;
+        switchOn = true; red = 4; black = 5; nextProbe = 'red'; vgMem = 0;
+        $('quiz').hidden = true; $('quiz-panel').hidden = false; $('quiz-result').hidden = true;
+        $('again').hidden = true; $('verify').hidden = false; $('guess-control').hidden = false; $('guess').value = 'ok';
+        $('quiz-evidence').hidden = true;
+        update(); recordMeasurement();
+        $('big').scrollIntoView({block: 'center', behavior: 'instant'});
+      }
+      $('quiz').addEventListener('click', startQuiz); $('again').addEventListener('click', startQuiz);
+      $('verify').addEventListener('click', () => {
+        quizRevealed = true;
+        const correct = $('guess').value === fault;
+        const hints = {
+          ok: ' Nessuno scarto: il circuito è sano.',
+          'pd-missing': ' Chiudi e riapri il comando: la lampada resta accesa finché non tocchi il gate col puntale.',
+          'ds-short': ' Apri il comando: la lampada resta accesa e fra drain e source c’è quasi zero.',
+          'gs-short': ' La prova che lo separa dalla resistenza di gate interrotta: il comando cala a 4 V.',
+          'rg-open': ' La prova che la separa dal gate bucato: il comando resta a 5 V.'
+        };
+        $('quiz-result').textContent = `${correct ? 'Giusto!' : 'Non è questo.'} ${faultLabels[fault]}. Le barre arancioni segnalano le letture che si scostano da sano di almeno 0,30 V.${hints[fault] || ''}`;
+        $('quiz-result').hidden = false; $('again').hidden = false; $('verify').hidden = true; $('guess-control').hidden = true;
+        update(); renderLog();
+        // Prove con le due posizioni del comando; da aperto, il gate come dopo averlo chiuso e riaperto.
+        const evidence = [];
+        for (const on of [true, false]) for (const [key, r, b] of keys) {
+          const value = window.measure(r, b, fault, on), healthy = window.measure(r, b, 'ok', on, 0);
+          if (Math.abs(value - healthy) >= .3) evidence.push({key, r, b, on, value, healthy, difference: Math.abs(value - healthy)});
+        }
+        evidence.sort((a, b) => b.difference - a.difference);
+        $('quiz-evidence').replaceChildren();
+        if (evidence.length) {
+          const title = document.createElement('p'); title.textContent = 'Le prove più nette · tocca per ripeterle';
+          $('quiz-evidence').appendChild(title);
+          for (const proof of evidence.slice(0, 3)) {
+            const button = document.createElement('button'); button.type = 'button';
+            button.style.cssText = 'width:100%;margin-top:8px;text-align:left;background:var(--current-soft)';
+            button.textContent = `${proof.r} → ${proof.b}, comando ${proof.on ? 'chiuso' : 'aperto'}: ${volts(proof.value)} · da sano ${volts(proof.healthy)}`;
+            button.addEventListener('click', () => {
+              // Per ripetere la prova a comando aperto, prima lo si chiude: il gate ricorda come nella prova.
+              window.setProbes(proof.r, proof.b);
+              if (!proof.on) window.setSwitch(true);
+              window.setSwitch(proof.on);
+            });
+            $('quiz-evidence').appendChild(button);
+          }
+          $('quiz-evidence').hidden = false;
+        }
+      });
+      $('exit-quiz').addEventListener('click', () => { leaveQuiz(); update(); });
+      motionPreference.addEventListener('change', syncAnimation);
+      document.addEventListener('visibilitychange', syncAnimation);
+      window.addEventListener('resize', drawLeads);
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(drawLeads).observe($('bench'));
+      update();
+    })();
+  </script>
+</body>
+</html>

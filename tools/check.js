@@ -60,6 +60,48 @@ const SCOPE_BOX = { name: 'oscilloscopio: riquadro vero, A−B riferito a terra'
 const setV = v => `(e => { e.value = '${v}'; e.dispatchEvent(new Event('input', {bubbles: true})); })(document.getElementById('v'))`;
 
 const cards = {
+  // ---- Sezione 3, Comandare ----
+  // MOSFET della scheda: 12 V, lampada 12 Ω, soglia 2 V, K = 2 A/V². Conti a mano:
+  // 2,7 V → a metà: Id = 1 × 0,7² = 0,49 A, Vds = 12 − 12 × 0,49 = 6,12 V, P = 3,0 W.
+  // 3,0 V → acceso: Vds = 12 − 12·2·(1·Vds − Vds²/2), cioè 12·Vds² − 25·Vds + 12 = 0, radice piccola
+  //   Vds = (25 − √(625 − 576)) / 24 = 0,75 V, Id = (12 − 0,75) / 12 = 0,9375 A.
+  // 5 V → Vds = (73 − √(5329 − 576)) / 24 = 0,169 V, Id = 0,986 A, P = 0,167 W.
+  // 10 V → Vds = (193 − √(37249 − 576)) / 24 = 0,0624 V, Id = 0,9948 A.
+  'mosfet.html': [
+    { name: '0 V → spento, niente corrente', js: [setRange('vgs', 0)], amps: 0, attrs: { state: 'off' } },
+    { name: '2,7 V → a metà, 0,49 A, Vds 6,12 V, 3 W', js: [setRange('vgs', 2.7)], amps: 0.49, attrs: { state: 'half' }, num: { vds: 6.12, p: 3.0 } },
+    { name: '3,0 V → acceso, 0,94 A, Vds 0,75 V', js: [setRange('vgs', 3)], amps: 0.9375, attrs: { state: 'on' }, num: { vds: 0.75 } },
+    { name: '5 V → 0,99 A, Vds 0,169 V, 0,167 W', js: [setRange('vgs', 5)], amps: 0.9859, attrs: { state: 'on' }, num: { vds: 0.169, p: 0.167 } },
+    { name: '10 V → 0,995 A, Vds 0,062 V', js: [setRange('vgs', 10)], amps: 0.9948, attrs: { state: 'on' }, num: { vds: 0.0624 } },
+    { name: 'pagina: a 2,7 V il calore dice «scotta»', fn: `(${setRange('vgs', 2.7)}, document.getElementById('heat').dataset.level === 'burn' && /Scotta/.test(document.getElementById('heat-message').textContent) && /3 W/.test(document.getElementById('heat-watts').textContent))`, value: true },
+    { name: 'pagina: nel gate 0 µA', fn: `(${setRange('vgs', 5)}, document.getElementById('gate-current').textContent.trim() === '0 µA')`, value: true },
+  ],
+  // Laboratorio del MOSFET: comando 5 V con 25 Ω, R di gate 100 Ω, 10 kΩ verso massa, lampada 24 Ω a 12 V.
+  // Sano, comando chiuso: I = 5 / 10125 = 0,494 mA → gate 4,938 V, comando 4,988 V; ov = 2,938:
+  //   Vds = (142,02 − √(142,02² − 1152)) / 48 = 0,0857 V; lampada 11,91 V.
+  // Gate bucato: 5 / 125 = 40 mA, comando 5 − 1 = 4,0 V, sulla R di gate 4,0 V.
+  // R di gate aperta: il voltmetro (10 MΩ) e la 10 kΩ fanno un partitore: 5 × 1e7 / (1e7 + 1e4 + 25) ≈ 4,995 V.
+  'mosfet-faults.html': [
+    { name: 'sano: gate–source ≈ 4,94 V', fn: "measure(3, 5, 'ok', true)", value: 4.938, tol: 0.01 },
+    { name: 'sano: drain–source ≈ 0,086 V', fn: "measure(4, 5, 'ok', true)", value: 0.0857, tol: 0.003 },
+    { name: 'sano: lampada ≈ 11,91 V', fn: "measure(1, 4, 'ok', true)", value: 11.914, tol: 0.01 },
+    { name: 'sano, comando aperto: drain–source 12 V', fn: "measure(4, 5, 'ok', false)", value: 12.0, tol: 0.01 },
+    { name: 'R di gate aperta: sulla R ≈ 4,995 V, gate 0', fn: "Math.abs(measure(2, 3, 'rg-open', true) - 4.995) < 0.002 && Math.abs(measure(3, 5, 'rg-open', true)) < 0.01", value: true },
+    { name: 'gate bucato: comando cala a 4,0 V', fn: "measure(2, 5, 'gs-short', true)", value: 4.0, tol: 0.01 },
+    { name: 'R di gate aperta: comando resta 5 V', fn: "measure(2, 5, 'rg-open', true)", value: 5.0, tol: 0.01 },
+    { name: 'D–S in corto, comando aperto: drain–source ≈ 0', fn: "measure(4, 5, 'ds-short', false)", value: 0.005, tol: 0.01 },
+    { name: 'D–S aperto: tutta la tensione sul MOSFET', fn: "measure(4, 5, 'ds-open', true)", value: 12.0, tol: 0.01 },
+    { name: 'lampada aperta: 12 V sulla lampada, 0 sul MOSFET', fn: "Math.abs(measure(1, 4, 'lamp-open', true) - 12) < 0.01 && Math.abs(measure(4, 5, 'lamp-open', true)) < 0.01", value: true },
+    { name: 'comando morto: comando 0, drain 12 V', fn: "Math.abs(measure(2, 5, 'switch-dead', true)) < 0.01 && Math.abs(measure(4, 5, 'switch-dead', true) - 12) < 0.01", value: true },
+    // Gate appeso: chiuso e riaperto, la lampada resta accesa; il voltmetro sul gate lo scarica (10 MΩ contro 100 GΩ).
+    { name: 'gate appeso: comando aperto, drain–source ≈ 0,084 V', fn: "measure(4, 5, 'pd-missing', false)", value: 0.084, tol: 0.005 },
+    { name: 'pagina: gate appeso, chiudi e riapri: lampada accesa', fn: "(setProbes(4, 5), setFault('pd-missing'), setSwitch(true), setSwitch(false), gateMemory() > 4.9 && +document.getElementById('lamp-fill').getAttribute('opacity') > 0.95 && Math.abs(+document.getElementById('big').dataset.volts - 0.084) < 0.005)", value: true },
+    { name: 'pagina: il puntale sul gate lo scarica, la lampada si spegne', fn: "(setProbes(4, 5), setFault('pd-missing'), setSwitch(true), setSwitch(false), setProbes(3, 5), gateMemory() < 0.01 && +document.getElementById('lamp-fill').getAttribute('opacity') < 0.01 && (setProbes(4, 5), Math.abs(+document.getElementById('big').dataset.volts - 12) < 0.01))", value: true },
+    { name: 'pagina: sano, chiudi e riapri: lampada spenta', fn: "(setProbes(4, 5), setFault('ok'), setSwitch(true), setSwitch(false), gateMemory() < 0.01 && +document.getElementById('lamp-fill').getAttribute('opacity') < 0.01)", value: true },
+    { name: 'risolutore: converge in ogni caso (gate da 0 a 12 V)', fn: "(() => { for (const on of [true, false]) for (const f of ['ok','switch-dead','rg-open','pd-missing','gs-short','ds-short','ds-open','lamp-open']) for (const vg of [0, 2.5, 5, 12]) for (let r = 1; r <= 5; r++) for (let b = 1; b <= 5; b++) solve(f, on, r, b, vg); return true; })()", value: true },
+    { name: 'pagina: tabella, gate appeso a comando aperto, D–S evidenziato', fn: "(setProbes(4, 5), setFault('pd-missing'), setSwitch(true), setSwitch(false), document.querySelector('[data-key=vds]').classList.contains('evidence'))", value: true },
+    { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
+  ],
   'resistor.html': [
     { name: '12 V, 1 kΩ → 12 mA', js: [setRange('v', 12), 'setOhms(1000)'], amps: 0.012 },
     { name: '9 V, 470 Ω → 19 mA', js: [setRange('v', 9), 'setOhms(470)'], amps: 0.01915 },

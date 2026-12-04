@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Capisci il MOSFET a canale N: si comanda con una tensione, non con una corrente. La soglia, la lampada, il calore a metà strada. Funziona anche offline.">
+  <title>MOSFET a canale N · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .subtitle { display: block; margin: 4px 0 12px; color: var(--accent); font-size: 23px; font-weight: 600; }
+    .symbol-note, .hint { color: var(--muted); font-size: 14px; }
+    .symbol-note { margin-top: 6px; }
+    .circuit .base-flow .flow-arrow { stroke-width: 1.8; }
+    .circuit .collector-flow .flow-arrow { stroke-width: 3.8; }
+    .circuit .base-wire { stroke-width: 1.8; }
+    .symbol-arrow { fill: var(--wire); }
+    .shortcuts { display: flex; gap: 10px; margin-top: 10px; }
+    .shortcuts button { flex: 1; min-width: 0; min-height: 44px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--accent); font-weight: 650; cursor: pointer; }
+    .shortcuts button[aria-pressed="true"] { border-color: var(--accent); background: var(--water); }
+    .controls .hint { margin-top: 12px; }
+    .base-reading { margin-top: 8px; font-size: 18px; }
+    #base-current { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .state-message { margin-top: 14px; font-size: 20px; font-weight: 650; line-height: 1.4; }
+    #comparison { margin-top: 8px; font-size: 16px; }
+    .voltage-reading { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+    #collector-voltage { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .voltage-reading span { display: block; color: var(--muted); font-size: 14px; }
+    .analogy svg { margin: 10px 0 14px; }
+    .analogy p + p { margin-top: 10px; }
+    .graph { margin: 0 0 24px; padding: 16px 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .graph h2, .graph .hint { margin-inline: 8px; }
+    .graph .axis { stroke: var(--muted); stroke-width: 1; fill: none; }
+    .graph .grid { stroke: var(--line); stroke-width: 1; }
+    .graph .curve { stroke: var(--current); stroke-width: 3; fill: none; stroke-linejoin: round; }
+    .graph .limit { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .graph text { font-size: 13px; }
+    .graph .zone-label { fill: var(--ink); font-size: 13px; font-weight: 650; }
+    .repair p + p { margin-top: 10px; }
+  </style>
+<style>.lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}.lab-link small{display:block;font-weight:400;opacity:.9}</style>
+<style>
+  .heat { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  #heat-watts { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .heat span { display: block; color: var(--muted); font-size: 14px; }
+  #heat-message { margin-top: 4px; font-size: 16px; font-weight: 650; }
+  .heat[data-level="hot"] #heat-watts, .heat[data-level="burn"] #heat-watts { color: var(--current); }
+  .graph .power { stroke: var(--accent); stroke-width: 2.5; fill: none; stroke-dasharray: 6 4; }
+  .shortcuts button { padding: 6px 2px; }
+</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>MOSFET a canale N</h1>
+        <span class="subtitle">comandato a tensione</span>
+        <p>Il cugino del transistor. Anche lui accende una cosa grossa con un comando piccolo, ma il comando è una tensione: nel gate non entra corrente.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo e il pezzo vero</figcaption>
+        <svg viewBox="0 0 400 190" role="img" aria-labelledby="symbol-title symbol-description">
+          <title id="symbol-title">MOSFET a canale N e contenitore TO-220 visto di fronte</title>
+          <desc id="symbol-description">Gate G a sinistra, separato dal resto da una lineetta: non lo tocca. Drain D in alto, source S in basso. La freccia entra: è un canale N. Fra source e drain c’è un diodo interno. Nel contenitore TO-220, con la scritta verso di te, i piedini sono spesso G, D, S da sinistra; la linguetta metallica è collegata al drain.</desc>
+          <circle class="wire primary-symbol" cx="98" cy="84" r="47"/>
+          <path class="wire" d="M22 104 H80 M80 58 V110"/>
+          <path class="wire" d="M90 52 V66 M90 77 V91 M90 102 V116" style="stroke-width:3"/>
+          <path class="wire" d="M90 59 H118 V16 M90 109 H118 V152 M118 84 H92"/>
+          <path class="wire" d="M118 84 V109"/>
+          <path class="symbol-arrow" d="M92 84 L103 79 L103 89 Z"/>
+          <path class="wire" d="M118 132 H160 V102 M118 36 H160 V66"/>
+          <path class="symbol-arrow" d="M151 98 L169 98 L160 82 Z" style="fill:none;stroke:var(--wire);stroke-width:2"/>
+          <path class="wire" d="M151 80 H169"/>
+          <text x="24" y="96">G</text><text x="128" y="20">D</text><text x="128" y="160">S</text>
+          <text x="176" y="96" style="font-size:12px">diodo</text><text x="176" y="110" style="font-size:12px">interno</text>
+          <text x="98" y="184" text-anchor="middle">canale N · freccia in dentro</text>
+          <rect x="262" y="8" width="64" height="30" rx="3" fill="none" stroke="var(--wire)" stroke-width="2"/>
+          <circle cx="294" cy="22" r="7" fill="none" stroke="var(--wire)" stroke-width="2"/>
+          <rect x="262" y="36" width="64" height="64" rx="3" fill="var(--wire)"/>
+          <text x="294" y="64" text-anchor="middle" style="fill:var(--surface);font-size:13px;font-weight:700">MOSFET</text>
+          <text x="294" y="84" text-anchor="middle" style="fill:var(--surface);font-size:11px">scritta</text>
+          <path class="wire" d="M274 100 V146 M294 100 V146 M314 100 V146"/>
+          <text x="274" y="164" text-anchor="middle">G</text><text x="294" y="164" text-anchor="middle">D</text><text x="314" y="164" text-anchor="middle">S</text>
+          <text x="294" y="184" text-anchor="middle">TO-220 · di fronte</text>
+        </svg>
+        <p class="symbol-note"><strong>G</strong>: gate, il cancello · <strong>D</strong>: drain, lo scarico · <strong>S</strong>: source, la sorgente.</p>
+        <p class="symbol-note">Molti MOSFET in TO-220 hanno <strong>G D S</strong> e la linguetta collegata al drain, ma non tutti: guarda il datasheet.</p>
+      </figure>
+
+      <section class="experiment" aria-label="Prova il MOSFET come interruttore">
+        <h2 class="section-label">Una tensione sul gate, la lampada si accende</h2>
+        <svg class="circuit" viewBox="0 0 360 316" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Una tensione sul gate accende una lampada da 12 volt e 12 watt</title>
+          <desc id="circuit-description">Il comando è una tensione fra gate e source. Il gate non tocca il canale: non c’è un giro di corrente nel comando. La corrente della lampada parte dal più dei 12 volt, attraversa la lampada da 12 ohm e il MOSFET dal drain al source, poi torna al meno.</desc>
+          <path class="wire" d="M320 143 V24 H220 V46 M220 94 V180 H198 M198 212 H220 V276 H320 V163"/>
+          <path class="wire" d="M198 170 V186 M198 189 V203 M198 206 V222" style="stroke-width:3.5"/>
+          <path class="wire" d="M198 196 H220 V212"/>
+          <path class="symbol-arrow" d="M200 196 L210 191 L210 201 Z"/>
+          <circle cx="220" cy="70" r="24" fill="var(--paper)"/>
+          <circle id="lamp-glow" cx="220" cy="70" r="30" fill="var(--current)" opacity="0"/>
+          <circle id="lamp-fill" cx="220" cy="70" r="24" fill="var(--current)" opacity="0"/>
+          <circle class="wire" cx="220" cy="70" r="24"/>
+          <path class="wire" d="M204 54 L236 86 M204 86 L236 54"/>
+          <text class="value" x="65" y="54">Lampada</text><text x="65" y="77">12 V · 12 W · 12 Ω</text>
+          <path class="wire" d="M303 143 H337 M310 163 H330"/>
+          <text class="polarity" x="337" y="132">+</text><text class="polarity" x="337" y="187">−</text>
+          <text class="value" x="273" y="115">12 V</text>
+          <circle class="wire" cx="205" cy="196" r="39"/>
+          <path class="wire base-wire" d="M44 216 V210 H186 M186 172 V220"/>
+          <path class="wire base-wire" d="M28 216 H60 M35 236 H53"/>
+          <path class="wire base-wire" d="M44 236 V276 H220"/>
+          <text class="polarity" x="17" y="209">+</text><text class="polarity" x="17" y="254">−</text>
+          <text x="28" y="139">Comando</text>
+          <text id="gate-voltage-label" class="value" x="28" y="163">0 V</text>
+          <text x="76" y="232">nel gate non</text>
+          <text x="76" y="250">entra corrente</text>
+          <text class="value" x="168" y="236">G</text><text class="value" x="232" y="168">D</text><text class="value" x="232" y="250">S</text>
+          <path class="wire" d="M220 276 V289 M208 289 H232 M212 294 H228 M216 299 H224"/>
+          <circle cx="220" cy="276" r="3" fill="var(--wire)"/>
+          <text x="263" y="306">massa · −</text>
+          <path id="drain-path" d="M320 141 V24 H220 V180 H198 V212 H220 V276 H320 V165" fill="none" stroke="none"/>
+          <path id="gate-path" d="M44 214 V210 H184" fill="none" stroke="none"/>
+          <mask id="outside-mosfet" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="316">
+            <rect width="360" height="316" fill="white"/><circle cx="205" cy="196" r="41" fill="black"/>
+          </mask>
+          <g mask="url(#outside-mosfet)">
+            <g id="drain-arrows" aria-hidden="true"></g>
+          </g>
+          <g id="gate-arrows" class="base-flow" aria-hidden="true"></g>
+        </svg>
+        <div class="controls">
+          <div class="control">
+            <label for="vgs">Tensione fra gate e source <output id="voltage-value" for="vgs">0 V</output></label>
+            <input id="vgs" type="range" min="0" max="10" step="0.05" value="0" aria-valuetext="0 V" aria-describedby="control-hint">
+            <div class="range-limits" aria-hidden="true"><span>0 V</span><span>10 V</span></div>
+          </div>
+          <div class="shortcuts" role="group" aria-label="Prova quattro tensioni">
+            <button type="button" data-voltage="0" aria-pressed="true">0 V</button>
+            <button type="button" data-voltage="2.7" aria-pressed="false">2,7 V</button>
+            <button type="button" data-voltage="5" aria-pressed="false">5 V</button>
+            <button type="button" data-voltage="10" aria-pressed="false">10 V</button>
+          </div>
+          <p id="control-hint" class="hint">Frecce: la corrente della lampada, dal + al −. Quando muovi il cursore passa un colpetto di corrente nel filo del gate, poi più niente.</p>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Corrente, tensione e calore" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">Nella lampada</h2>
+        <output id="big" for="vgs" data-amps="0" data-vds="12" data-p="0" data-state="off">0 µA</output>
+        <p class="base-reading">Nel gate: <output id="gate-current" for="vgs">0 µA</output> <span class="hint">(fermo il cursore)</span></p>
+        <p id="state-message" class="state-message"></p>
+        <p class="voltage-reading"><output id="drain-voltage" for="vgs">12 V</output><span>ai capi del MOSFET · fra D e S</span></p>
+        <div class="heat" id="heat" data-level="cold">
+          <output id="heat-watts" for="vgs">0 W</output><span>di calore nel MOSFET · tensione D–S × corrente</span>
+          <p id="heat-message"></p>
+        </div>
+      </section>
+
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Il dito che non spinge: appoggia</h2>
+        <svg viewBox="0 0 360 214" role="img" aria-labelledby="water-diagram-title water-description">
+          <title id="water-diagram-title">La pressione in una camera chiusa alza la saracinesca</title>
+          <desc id="water-description">Il tubicino del gate finisce in una camera chiusa con un pistone. L’acqua non scorre: conta solo la pressione, che spinge il pistone e alza la saracinesca del tubo grosso. Se chiudi il rubinetto con la pressione dentro, la saracinesca resta dov’è.</desc>
+          <defs><clipPath id="pipe-clip"><rect x="20" y="128" width="320" height="46"/></clipPath></defs>
+          <text x="20" y="19">Gate · camera chiusa</text>
+          <path class="pipe" d="M20 34 H160 V44 H20 Z"/>
+          <path d="M48 30 V48 M38 27 H58" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
+          <rect x="160" y="28" width="40" height="60" class="pipe"/>
+          <rect id="pressure" x="162" y="30" width="36" height="0" fill="var(--accent)" opacity=".35"/>
+          <g id="water-gate">
+            <rect x="166" y="80" width="28" height="8" fill="var(--wire)"/>
+            <rect x="176" y="88" width="8" height="42" fill="var(--wire)"/>
+            <rect x="168" y="128" width="24" height="46" rx="2" fill="var(--wire)"/>
+          </g>
+          <text x="212" y="50">pressione</text><text x="212" y="68">= tensione</text>
+          <rect x="20" y="128" width="320" height="46" class="pipe"/>
+          <g clip-path="url(#pipe-clip)">
+            <path id="water-flow" d="M26 157 H334" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="8 12" opacity="0"/>
+            <path d="M55 148 L61 152 L55 156 M290 148 L296 152 L290 156" fill="none" stroke="var(--accent)" stroke-width="2"/>
+          </g>
+          <text x="20" y="118">Drain →</text><text x="268" y="118">→ Source</text>
+          <text id="gate-label" x="180" y="204" text-anchor="middle">Saracinesca chiusa</text>
+        </svg>
+        <p>Nel transistor la base è un dito che deve spingere sempre: se smetti di mandare corrente, l’interruttore si apre.</p>
+        <p>Nel MOSFET il gate è una camera chiusa. Conta la pressione, cioè la tensione. Per alzarla basta un colpetto d’acqua; poi l’acqua sta ferma e la saracinesca resta su.</p>
+        <p>Per la stessa ragione, <strong>se chiudi il rubinetto con la pressione dentro, la saracinesca resta alzata</strong>. Un gate lasciato appeso ricorda l’ultima tensione: per questo nei circuiti c’è una resistenza che lo porta a massa.</p>
+      </section>
+
+      <section class="graph" aria-labelledby="graph-title">
+        <h2 id="graph-title">Spento, a metà, acceso</h2>
+        <svg viewBox="0 0 360 274" role="img" aria-labelledby="plot-title plot-description">
+          <title id="plot-title">Corrente nella lampada e calore nel MOSFET al variare della tensione del gate</title>
+          <desc id="plot-description">Sotto i 2 volt non passa niente. Fra 2 e 3 volt la corrente sale e il MOSFET è a metà: il calore arriva a 3 watt. Sopra, il MOSFET è acceso del tutto e il calore torna piccolo.</desc>
+          <text x="42" y="19">Corrente · A</text>
+          <text x="344" y="19" text-anchor="end" style="fill:var(--accent)">calore · W</text>
+          <rect id="off-zone" x="42" y="76" width="0" height="144" fill="var(--track)" opacity="0.4"/>
+          <rect id="half-zone" x="42" y="76" width="0" height="144" fill="var(--current)" opacity="0.13"/>
+          <rect id="on-zone" x="42" y="76" width="0" height="144" fill="var(--accent)" opacity="0.1"/>
+          <text id="off-zone-label" class="zone-label" x="80" y="62" text-anchor="middle">spento</text>
+          <text id="half-zone-label" class="zone-label" x="150" y="42" text-anchor="middle">a metà</text>
+          <path id="half-leader" class="axis" d="M150 47 V70"/>
+          <text id="on-zone-label" class="zone-label" x="260" y="62" text-anchor="middle">acceso</text>
+          <path class="grid" d="M42 148 H344 M42 76 H344"/>
+          <path class="axis" d="M42 74 V220 H344 M344 74 V220"/>
+          <text x="34" y="224" text-anchor="end">0</text><text x="34" y="152" text-anchor="end">0,5</text><text x="34" y="80" text-anchor="end">1</text>
+          <text x="340" y="143" text-anchor="end" style="fill:var(--accent)">1,5 W</text><text x="340" y="71" text-anchor="end" style="fill:var(--accent)">3 W</text>
+          <text x="42" y="240" text-anchor="middle">0</text><text x="102" y="240" text-anchor="middle">1</text><text x="163" y="240" text-anchor="middle">2</text><text x="223" y="240" text-anchor="middle">3</text><text x="284" y="240" text-anchor="middle">4</text><text x="344" y="240" text-anchor="middle">5</text>
+          <text x="193" y="266" text-anchor="middle">Gate-source · V</text>
+          <path id="current-curve" class="curve" d=""/>
+          <path id="power-curve" class="power" d=""/>
+          <path id="point-guide" class="limit" d=""/>
+          <circle id="graph-point" cx="42" cy="220" r="5" fill="var(--current)" stroke="var(--surface)" stroke-width="2"/>
+          <text id="beyond" x="336" y="206" text-anchor="end" style="display:none">oltre 5 V →</text>
+        </svg>
+        <p class="hint">Linea piena: corrente nella lampada. Tratteggio: calore nel MOSFET, che è grande solo a metà strada.</p>
+        <p class="hint">Modello semplificato di un MOSFET «da logica», soglia 2 V. La soglia vera cambia da modello a modello e anche fra due pezzi uguali: i MOSFET comuni vogliono 10 V sul gate, quelli «logic level» bastano 4,5 o 5 V. Una lampada vera, da fredda, tira più corrente.</p>
+      </section>
+
+      <a class="lab-link" href="mosfet-faults.html"><span>Guasti col MOSFET<small>Il gate appeso, il corto drain–source, la resistenza verso massa che manca.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Circuito acceso, multimetro in <strong>volt DC</strong>. Misura fra gate e source: deve esserci la tensione del comando quando il carico deve essere acceso, e circa <strong>0 V</strong> quando deve essere spento. Poi misura fra drain e source: da acceso pochi decimi di volt o meno; da spento tutta l’alimentazione.</p>
+        <p>Comando giusto ma tensione fra drain e source di qualche volt, e il MOSFET che scotta: è a metà strada. Succede quando il gate riceve troppo poco, per esempio 3,3 V su un MOSFET che ne vuole 10.</p>
+        <p>A circuito spento, la prova diodi fra source (rosso) e drain (nero) legge il diodo interno, circa 0,5 V. Zero in tutti e due i sensi: drain e source in corto, è il guasto più comune. Il gate teme l’elettricità statica: toccalo dopo aver toccato la massa.</p>
+      </aside>
+    </main>
+
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="ntc-varistor.html" rel="prev"><span>Scheda precedente</span>← NTC e varistore</a>
+      <a href="index.html" rel="next"><span>Successiva · fine delle schede</span>Indice →</a>
+    </nav>
+  </div>
+  <script>
+    (() => {
+      'use strict';
+
+      const VDD = 12;
+      const RLOAD = 12;
+      const VTH = 2;
+      const K = 2; // A/V²: corrente da acceso = K·(Vgs − Vth)·Vds, a metà = K/2·(Vgs − Vth)²
+
+      // Modello puro (livello 1): correnti in ampere, tensioni in volt, potenza in watt.
+      window.model = vgs => {
+        const ov = Math.max(0, vgs - VTH);
+        if (ov === 0) return { id: 0, vds: VDD, p: 0, state: 'off', ron: Infinity };
+        // Prima prova «a metà» (saturazione): vale se la tensione D–S resta sopra l'eccesso di gate.
+        const idSat = K / 2 * ov * ov;
+        const vdsSat = VDD - idSat * RLOAD;
+        let id, vds, state;
+        if (vdsSat >= ov) { id = idSat; vds = vdsSat; state = 'half'; }
+        else {
+          // Acceso (zona lineare): Vds = VDD − RLOAD·K·(ov·Vds − Vds²/2), radice piccola.
+          const a = RLOAD * K / 2, b = -(1 + RLOAD * K * ov);
+          vds = (-b - Math.sqrt(b * b - 4 * a * VDD)) / (2 * a);
+          id = (VDD - vds) / RLOAD;
+          state = 'on';
+        }
+        if (id < 0.001) state = 'off';
+        return { id, vds, p: id * vds, state, ron: 1 / (K * ov) };
+      };
+
+      const byId = id => document.getElementById(id);
+      const input = byId('vgs');
+      const big = byId('big');
+      const shortcuts = [...document.querySelectorAll('[data-voltage]')];
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const number = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+      const two = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const formatVolts = volts => volts === 0 ? '0 V' : `${volts < 1 ? two.format(volts) : number.format(volts)} V`;
+      const formatCurrent = amps => {
+        if (amps < 0.0000001) return '0 µA';
+        if (amps < 0.001) return `${number.format(amps * 1e6)} µA`;
+        if (amps < 0.1) return `${number.format(amps * 1000)} mA`;
+        return `${two.format(amps)} A`;
+      };
+      const formatWatts = watts => watts < 0.005 ? '0 W' : `${watts < 1 ? two.format(watts) : number.format(watts)} W`;
+      const stateMessages = {
+        off: 'Spento: sotto la soglia di circa 2 V il canale è chiuso. La lampada non riceve niente.',
+        half: 'A metà: la corrente passa, ma il MOSFET si prende una bella fetta della tensione. È qui che scalda.',
+        on: 'Acceso: il canale è un filo di pochi decimi di ohm, o meno. Quasi tutta la tensione va alla lampada.'
+      };
+      const heatLevel = watts => watts < 0.25 ? 'cold' : watts < 1 ? 'warm' : watts < 2 ? 'hot' : 'burn';
+      const heatMessages = {
+        cold: 'Freddo: quasi niente calore.',
+        warm: 'Tiepido: senza aletta regge.',
+        hot: 'Caldo: senza aletta è al limite. Un TO-220 nudo regge circa 1 W.',
+        burn: 'Scotta: senza aletta in pochi secondi passa i 150 °C e si rompe.'
+      };
+
+      const speedFor = amps => amps < 0.0000001 ? 0 : Math.min(190, 14 * Math.sqrt(amps * 1000) / 3);
+      function makeFlow(pathId, groupId, count, size, width) {
+        const path = byId(pathId);
+        const group = byId(groupId);
+        const length = path.getTotalLength();
+        const arrows = Array.from({ length: count }, () => {
+          const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          arrow.setAttribute('d', `M-${size} -${size * 0.8} L0 0 L-${size} ${size * 0.8}`);
+          arrow.setAttribute('class', 'flow-arrow');
+          arrow.style.strokeWidth = width;
+          group.appendChild(arrow);
+          return arrow;
+        });
+        return { path, group, length, arrows, speed: 0, offset: 0, direction: 1 };
+      }
+      const drainFlow = makeFlow('drain-path', 'drain-arrows', 13, 5, '3.8');
+      const gateFlow = makeFlow('gate-path', 'gate-arrows', 5, 4, '1.8');
+      const flows = [drainFlow, gateFlow];
+      let lastTime = null, frameId = null, pulseUntil = 0;
+
+      function drawArrows() {
+        flows.forEach(flow => flow.arrows.forEach((arrow, index) => {
+          const distance = ((flow.offset + index * flow.length / flow.arrows.length) % flow.length + flow.length) % flow.length;
+          const point = flow.path.getPointAtLength(distance);
+          const before = flow.path.getPointAtLength(Math.max(0, distance - 0.5));
+          const after = flow.path.getPointAtLength(Math.min(flow.length, distance + 0.5));
+          const angle = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI + (flow.direction < 0 ? 180 : 0);
+          arrow.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${angle})`);
+        }));
+        byId('water-flow').setAttribute('stroke-dashoffset', String(-drainFlow.offset));
+      }
+      const shouldAnimate = () => flows.some(flow => flow.speed > 0) && !motionPreference.matches && !document.hidden;
+      function animate(time) {
+        frameId = null;
+        if (time > pulseUntil && gateFlow.speed > 0) { gateFlow.speed = 0; gateFlow.group.style.opacity = '0'; }
+        if (lastTime !== null) {
+          const elapsed = Math.min((time - lastTime) / 1000, 0.05);
+          flows.forEach(flow => { flow.offset = (flow.offset + flow.direction * flow.speed * elapsed) % flow.length; });
+        }
+        lastTime = time;
+        drawArrows();
+        if (shouldAnimate()) frameId = requestAnimationFrame(animate);
+      }
+      function syncAnimation() {
+        if (frameId !== null) cancelAnimationFrame(frameId);
+        frameId = null;
+        lastTime = null;
+        drawArrows();
+        if (shouldAnimate()) frameId = requestAnimationFrame(animate);
+      }
+
+      const plotX = volts => 42 + Math.min(volts, 5) / 5 * 302;
+      const plotY = amps => 220 - amps / 1 * 144;
+      const plotP = watts => 220 - watts / 3 * 144;
+      function drawGraph() {
+        // I confini delle zone escono dal modello: soglia, e fine della zona «a metà» (Vds = Vgs − Vth).
+        const halfEnd = VTH + (-1 + Math.sqrt(1 + 4 * RLOAD * K / 2 * VDD)) / (2 * RLOAD * K / 2);
+        const offX = plotX(VTH), halfX = plotX(halfEnd);
+        byId('off-zone').setAttribute('width', offX - 42);
+        byId('half-zone').setAttribute('x', offX);
+        byId('half-zone').setAttribute('width', halfX - offX);
+        byId('on-zone').setAttribute('x', halfX);
+        byId('on-zone').setAttribute('width', 344 - halfX);
+        byId('off-zone-label').setAttribute('x', (42 + offX) / 2);
+        const halfCenter = (offX + halfX) / 2;
+        byId('half-zone-label').setAttribute('x', halfCenter);
+        byId('half-leader').setAttribute('d', `M${halfCenter} 47 V70`);
+        byId('on-zone-label').setAttribute('x', (halfX + 344) / 2);
+        const current = [], power = [];
+        for (let index = 0; index <= 500; index++) {
+          const volts = index * 0.01;
+          const m = window.model(volts);
+          current.push(`${index === 0 ? 'M' : 'L'}${plotX(volts).toFixed(2)} ${plotY(m.id).toFixed(2)}`);
+          power.push(`${index === 0 ? 'M' : 'L'}${plotX(volts).toFixed(2)} ${plotP(m.p).toFixed(2)}`);
+        }
+        byId('current-curve').setAttribute('d', current.join(' '));
+        byId('power-curve').setAttribute('d', power.join(' '));
+      }
+
+      let previous = Number(input.value);
+      function update() {
+        const volts = Number(input.value);
+        const { id, vds, p, state } = window.model(volts);
+        const voltageText = formatVolts(volts);
+        input.setAttribute('aria-valuetext', voltageText);
+        byId('voltage-value').textContent = voltageText;
+        byId('gate-voltage-label').textContent = voltageText;
+        big.dataset.amps = String(id);
+        big.dataset.vds = String(vds);
+        big.dataset.p = String(p);
+        big.dataset.state = state;
+        big.textContent = formatCurrent(id);
+        byId('state-message').textContent = stateMessages[state];
+        byId('drain-voltage').textContent = formatVolts(vds);
+        const level = heatLevel(p);
+        byId('heat').dataset.level = level;
+        byId('heat-watts').textContent = formatWatts(p);
+        byId('heat-message').textContent = heatMessages[level];
+        shortcuts.forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.voltage) === volts)));
+
+        const opening = id / (VDD / RLOAD);
+        const light = state === 'off' ? 0 : opening;
+        byId('lamp-fill').setAttribute('opacity', String(light));
+        byId('lamp-glow').setAttribute('opacity', String(light * 0.18));
+        byId('pressure').setAttribute('height', String(Math.min(volts, 5) / 5 * 50));
+        byId('water-gate').setAttribute('transform', `translate(0 ${-46 * opening})`);
+        byId('water-flow').setAttribute('opacity', String(opening));
+        byId('water-flow').setAttribute('stroke-width', String(2 + 20 * opening));
+        byId('gate-label').textContent = state === 'off' ? 'Saracinesca chiusa' : state === 'on' ? 'Tutta aperta · la lampada prende quasi tutto' : `Aperta a metà: ${number.format(opening * 100)}%`;
+        byId('graph-point').setAttribute('cx', plotX(volts));
+        byId('graph-point').setAttribute('cy', plotY(id));
+        byId('point-guide').setAttribute('d', `M${plotX(volts)} 220 V${plotY(id)}`);
+        byId('beyond').style.display = volts <= 5 ? 'none' : '';
+        byId('plot-description').textContent = `Con ${voltageText} sul gate, nella lampada ${formatCurrent(id)} e nel MOSFET ${formatWatts(p)} di calore. ${stateMessages[state]}`;
+        drainFlow.speed = speedFor(id);
+        drainFlow.group.style.opacity = drainFlow.speed === 0 ? '0' : '1';
+        // Il colpetto nel gate: carica (verso il gate) o scarica (verso il comando) per mezzo secondo.
+        if (volts !== previous) {
+          gateFlow.direction = volts > previous ? 1 : -1;
+          gateFlow.speed = 90;
+          gateFlow.group.style.opacity = '1';
+          pulseUntil = performance.now() + 500;
+        }
+        previous = volts;
+        syncAnimation();
+      }
+
+      input.addEventListener('input', update);
+      shortcuts.forEach(button => button.addEventListener('click', () => {
+        input.value = button.dataset.voltage;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }));
+      motionPreference.addEventListener('change', syncAnimation);
+      document.addEventListener('visibilitychange', syncAnimation);
+      drawGraph();
+      update();
+      gateFlow.group.style.opacity = '0';
+    })();
+  </script>
+</body>
+</html>
