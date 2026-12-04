@@ -785,14 +785,17 @@
       function renderMotion(delta = 0) {
         // ciclo termico: lo stesso istante per termometro, frecce e oscilloscopio
         const st = stateAt(fault, clock), sol = st.sol, temp = st.temp;
-        $('tab').style.fill = heatColor(temp);
+        // Nel quiz l'aletta non cambia colore e il termometro tace: la temperatura non si legge senza misurarla.
+        const quiet = quizActive && !quizRevealed;
+        $('tab').style.fill = heatColor(quiet ? 25 : temp);
+        $('temp-label').toggleAttribute('hidden', quiet);
         $('temp-label').textContent = `≈ ${deg(temp)}`;
         const level = Math.min(1, sol.watts / 3);
         const rise = reduce.matches ? .5 : (clock * .7) % 1;
         [...$('heat').children].forEach((w, k) => {
           const g = (rise + k / 3) % 1;
           w.setAttribute('transform', `translate(${154 + k * 16} ${68 - g * 8}) scale(${(.5 + .5 * level).toFixed(2)})`);
-          w.style.opacity = sol.watts < .05 ? '0' : String((.25 + .75 * level) * Math.sin(Math.PI * g) ** .6);
+          w.style.opacity = quiet || sol.watts < .05 ? '0' : String((.25 + .75 * level) * Math.sin(Math.PI * g) ** .6);
         });
         const branch = { in: sol.iin, out: sol.pass, gnd: sol.quiet, ret: sol.iin };
         for (const name of flowNames) {
@@ -860,7 +863,8 @@
         const vOn = s.on.v[red - 1] - s.on.v[black - 1], vOff = s.off.v[red - 1] - s.off.v[black - 1];
         const jumps = s.thermal && Math.abs(vOn - vOff) > .05;
         $('jump-note').hidden = !jumps;
-        $('jump-note').textContent = jumps ? `Il numero salta: ${volts(vOn)} quando il 7805 è acceso, ${volts(vOff)} quando è spento. Qui la media sul tempo: è la riga tratteggiata dell’oscilloscopio sulla scala lenta.` : '';
+        // Nel quiz si vede che il numero salta e fra quali valori, non il perché.
+        $('jump-note').textContent = jumps && quizActive && !quizRevealed ? `Il numero salta fra ${volts(vOn)} e ${volts(vOff)}. Qui la media sul tempo: è la riga tratteggiata dell’oscilloscopio sulla scala lenta.` : jumps ? `Il numero salta: ${volts(vOn)} quando il 7805 è acceso, ${volts(vOff)} quando è spento. Qui la media sul tempo: è la riga tratteggiata dell’oscilloscopio sulla scala lenta.` : '';
         $('red-name').textContent = `${red} · ${shortLabels[red - 1]}`;
         $('black-name').textContent = `${black} · ${shortLabels[black - 1]}`;
         $('next-probe').textContent = `Prossimo tocco nel circuito: ${nextProbe === 'red' ? 'rosso' : 'nero'}.`;

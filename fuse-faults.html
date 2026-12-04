@@ -869,13 +869,15 @@
           const b = document.querySelector(`[data-conn="${k}"]`);
           b.setAttribute('aria-pressed', String(onBr)); b.querySelector('small').textContent = onBr ? 'collegato' : 'staccato';
         }
-        $('d3').classList.toggle('shorted', st.fault === 'd-short');
-        drawFuse();
         const hidden = quizActive && !quizRevealed, sol = powered(st);
+        // Nel quiz il diodo in corto non si distingue a vista: si trova misurando.
+        $('d3').classList.toggle('shorted', st.fault === 'd-short' && !hidden);
+        drawFuse();
         // Nel quiz le frecce non si vedono: direbbero dove passa corrente senza bisogno di misurare.
         $('arrows').style.visibility = hidden ? 'hidden' : '';
         const iload = sol.samples.reduce((a, s) => a + s.i['load-a'] + s.i['load-b'] + s.i['load-c'], 0) / sol.samples.length;
-        $('current-reading').textContent = mode === 'ohm' ? '' : `Nei rami, in media: ${amps(iload)}. Nel fusibile, efficace: ${amps(st.fuseOpen ? 0 : sol.fuseRms)} su 1 A.`;
+        // Nel quiz niente correnti: nessuno ha messo un amperometro nei rami.
+        $('current-reading').textContent = mode === 'ohm' || hidden ? '' : `Nei rami, in media: ${amps(iload)}. Nel fusibile, efficace: ${amps(st.fuseOpen ? 0 : sol.fuseRms)} su 1 A.`;
         $('key-table').hidden = hidden; $('fault-control').hidden = hidden;
         $('danger').hidden = hidden || !st.fuseOpen || !st.blowRms;
         $('danger').textContent = st.blowRms ? `Prima di saltare passavano ${amps(st.blowRms)} efficaci, con picchi di ${amps(st.blowPeak)}: un 1 A T con questa corrente regge ${secs(st.blowTime)}.` : '';

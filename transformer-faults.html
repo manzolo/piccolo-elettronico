@@ -843,6 +843,8 @@
         const feel = c < 32 ? 'come l’ambiente' : c < 50 ? 'tiepido' : c < 70 ? 'caldo, già ustiona' : c < 100 ? 'molto caldo, ustiona subito' : 'oltre 100 °C: la vernice fuma e puzza';
         const s = solve(fault, { load: loadOn, plug });
         const hum = Math.abs(s.ishort) > .5 ? 'ronza forte' : Math.abs(s.perTurn) > .05 ? 'ronza appena' : 'muto';
+        // Nel quiz resta quello che si sente; la temperatura no, al banco andrebbe misurata.
+        if (quizActive && !quizRevealed) return `Acceso: ${hum}. La temperatura, al banco, la misuri col termometro a contatto o con la termocamera. Toccarlo solo a spina staccata e trasformatore raffreddato.`;
         return `Dopo mezz’ora acceso, stima: <strong>circa ${zero.format(c)} °C</strong>, ${feel} · ${hum}. Al banco la misuri col termometro a contatto o con la termocamera. Toccarlo solo a spina staccata e trasformatore raffreddato.`;
       }
       function update() {
@@ -887,7 +889,7 @@
         $('key-table').hidden = hidden; $('fault-control').hidden = hidden;
         $('touch').innerHTML = touchText();
         const c = plug ? heat(fault, loadOn).celsius : TAMB;
-        $('core-heat').style.opacity = String(Math.max(0, Math.min(.45, (c - 50) / 120)));
+        $('core-heat').style.opacity = hidden ? '0' : String(Math.max(0, Math.min(.45, (c - 50) / 120)));
         if (!hidden) updateTable();
         drawScopeStatic(); renderMotion(); sync(); drawLeads();
       }

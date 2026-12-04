@@ -651,14 +651,16 @@
         }
       }
       function updateHeat(s) {
-        heatR = s.pr / P_MAX; heatZ = s.pz / P_MAX;
+        // Nel quiz il pannello e le onde di calore tacciono: al banco la potenza andrebbe misurata
+        // (termometro a contatto o termocamera), non si legge a occhio.
         const hide = quizActive && !quizRevealed;
+        heatR = hide ? 0 : s.pr / P_MAX; heatZ = hide ? 0 : s.pz / P_MAX;
         for (const [id, w] of [['heat-r', s.pr], ['heat-z', s.pz]]) {
           const row = $(id), level = loadLevel(w), word = LOAD_LABELS[level];
           row.dataset.watts = String(w); row.dataset.load = level;
-          row.classList.toggle('over', level === 'over');
-          row.querySelector('.heat-bar i').style.width = `${Math.min(100, w / 0.6 * 100).toFixed(1)}%`;
-          $(`${id}-text`).textContent = hide ? word : `${watts(w)} · ${word}`;
+          row.classList.toggle('over', !hide && level === 'over');
+          row.querySelector('.heat-bar i').style.width = hide ? '0%' : `${Math.min(100, w / 0.6 * 100).toFixed(1)}%`;
+          $(`${id}-text`).textContent = hide ? 'da misurare' : `${watts(w)} · ${word}`;
         }
       }
       function updateTable() {

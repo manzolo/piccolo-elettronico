@@ -28,6 +28,12 @@ Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si a
 - **Quiz senza frecce** (chiesto da Andrea il 2026-12-04): in tutti i laboratori le frecce delle correnti si nascondono
   durante «indovina il guasto» e tornano dopo «Verifica»; un caso noto per laboratorio.
   Allo stesso modo la luce dei diodi del ponte (ponte, fusibile, alimentatore): spenta nel quiz, accesa dopo «Verifica».
+- **Quiz: giro su tutti gli indizi** (2026-12-04). Confrontati i 19 quiz guasto per guasto, a quiz appena avviato e dopo
+  5 s di animazione: nel quiz restano solo gli strumenti (multimetro, oscilloscopio, registro) e ciò che si vede o si sente
+  al banco (lampada, LED, clic del relè, aspetto del fusibile, LED annerito, ronzio). Tolti fino a «Verifica»: correnti dei
+  rami e D3 in corto disegnato (fusibile); watt e temperatura del chip, termometro, diga, causa del salto (alimentatore);
+  colore dell'aletta, onde di calore, gradi, causa del salto (7805); temperatura stimata e nucleo arrossato (trasformatore);
+  pannello «potenza rispetto al limite» e onde (zener). Un caso noto per pagina.
 - **Prossimo: la sezione 4.** PDF e file unico della sezione 3 inviati il 2026-12-04.
 
 ## Seconda revisione della sezione 3 (2026-12-04)
