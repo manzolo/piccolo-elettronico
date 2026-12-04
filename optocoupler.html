@@ -214,7 +214,7 @@
           <text x="10" y="40">1</text><text x="10" y="152">2</text><text x="268" y="40">4</text><text x="268" y="152">3</text>
           <text x="140" y="180" text-anchor="middle">LED · fototransistor</text>
           <rect x="300" y="50" width="76" height="70" rx="5" fill="var(--wire)"/>
-          <circle cx="312" cy="62" r="4" fill="var(--surface)"/>
+          <circle cx="312" cy="108" r="4" fill="var(--surface)"/>
           <text x="338" y="90" text-anchor="middle" style="fill:var(--surface);font-size:13px;font-weight:700">PC817</text>
           <path class="wire" d="M316 120 V140 M360 120 V140 M316 50 V30 M360 50 V30"/>
           <text x="316" y="156" text-anchor="middle" style="font-size:12px">1</text><text x="360" y="156" text-anchor="middle" style="font-size:12px">2</text>
@@ -246,14 +246,14 @@
             <path d="M166 112 L196 128 M166 126 L196 142 M166 140 L196 156" stroke="var(--current)" stroke-width="2.5" stroke-linecap="round"/>
             <path d="M198 129 l-9 -1 l4 -6 Z M198 143 l-9 -1 l4 -6 Z M198 157 l-9 -1 l4 -6 Z" fill="var(--current)"/>
           </g>
-          <path class="wire" d="M204 122 V170 M204 134 L226 116 V96 H270 M204 158 L226 176 V210 H320 V168"/>
+          <path class="wire" d="M204 122 V170 M204 134 L226 116 V96 H270 V104 M204 158 L226 176 V210 H320 V190"/>
           <path class="symbol-arrow" d="M224 174 L212 172 L218 164 Z"/>
-          <path class="wire" d="M270 96 V130 M270 162 V80 M270 80 H320 V140"/>
+          <path class="wire" d="M270 144 V156 H320 V170"/>
           <rect class="wire component" x="260" y="104" width="20" height="40"/>
           <text class="value" x="288" y="128">1 kΩ</text>
-          <path class="wire" d="M304 140 H336 M311 160 H329"/>
-          <text class="polarity" x="338" y="132">+</text><text class="polarity" x="338" y="184">−</text>
-          <text class="value" x="296" y="196">5 V</text>
+          <path class="wire" d="M304 170 H336 M311 190 H329"/>
+          <text class="polarity" x="340" y="166">+</text><text class="polarity" x="340" y="204">−</text>
+          <text class="value" x="298" y="186" text-anchor="end">5 V</text>
           <circle cx="226" cy="96" r="3.5" fill="var(--wire)"/>
           <path class="wire" d="M226 96 V60 H250" style="stroke-width:1.6"/>
           <text x="254" y="56" style="font-size:13px">uscita</text>
@@ -305,14 +305,14 @@
           <text id="label-new" x="336" y="192" text-anchor="end" style="font-size:12px">LED nuovo</text>
           <circle id="graph-point" cx="42" cy="20" r="6" fill="var(--current)" stroke="var(--surface)" stroke-width="2"/>
         </svg>
-        <p class="hint">Per una logica a 5 V, sotto 0,8 V è uno zero e sopra 2 V è un uno; in mezzo non è niente di sicuro. Il rendimento del fotoaccoppiatore si chiama CTR: corrente d’uscita diviso corrente nel LED. Nel PC817 va dal 50 al 600 %, secondo la classe, e cala con gli anni, di più se il LED lavora caldo e con tanta corrente.</p>
+        <p class="hint">Per un ingresso logico TTL a 5 V, come quelli della famiglia 74LS, sotto 0,8 V è uno zero e sopra 2 V è un uno; in mezzo non è niente di sicuro. Altre famiglie, come la 74HC, hanno soglie diverse: le dice il foglio tecnico. Il rendimento del fotoaccoppiatore si chiama CTR: corrente d’uscita diviso corrente nel LED. Nel PC817 va dal 50 al 600 %, secondo la classe, e cala con gli anni, di più se il LED lavora caldo e con tanta corrente.</p>
       </section>
 
       <section class="trap" aria-labelledby="safe-title">
         <h2 id="safe-title">A cosa serve la barriera</h2>
         <p>Il fotoaccoppiatore porta un segnale da un circuito a un altro che ha una massa diversa: una scheda a microcontrollore che legge un ingresso a 24 V, o un alimentatore che dal lato della rete deve sapere quanto vale l’uscita.</p>
-        <p><strong>In un alimentatore, il lato del LED o quello del transistor è collegato alla rete a 230 V, e può uccidere.</strong> La barriera protegge solo se il circuito stampato rispetta le distanze: non toccarlo a spina inserita.</p>
-        <p class="hint">E un tester col nero da una parte e il rosso dall’altra non misura niente di utile: le due masse non sono collegate, e il numero che legge galleggia.</p>
+        <p><strong>In un alimentatore, il lato del LED o quello del transistor è collegato alla rete a 230 V, e può uccidere.</strong> La barriera protegge solo se il circuito stampato rispetta le distanze. E staccare la spina non basta: i condensatori dal lato della rete possono restare carichi a lungo. Queste pagine lavorano solo su circuiti a bassa tensione, separati dalla rete.</p>
+        <p class="hint">E un tester col nero da una parte e il rosso dall’altra non misura niente di utile: fra i due circuiti l’unico collegamento lo fa lui, e il numero che legge non dice niente delle tensioni di nessuno dei due lati.</p>
       </section>
 
       <a class="lab-link" href="optocoupler-faults.html"><span>Guasti col fotoaccoppiatore<small>Il LED aperto o stanco, l’uscita in corto, le misure a cavallo della barriera.</small></span><span aria-hidden="true">→</span></a>
@@ -360,9 +360,9 @@
       const two = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const formatCurrent = a => a < 1e-6 ? '0 mA' : a < 1e-3 ? `${number.format(a * 1e6)} µA` : `${number.format(a * 1e3)} mA`;
       const messages = {
-        high: 'Uscita alta: il fototransistor vede poca luce o niente, e la resistenza tira l’uscita a 5 V. Per la logica è un uno.',
-        uncertain: 'Uscita a metà: il fototransistor conduce, ma non abbastanza per tirarla giù del tutto. Per la logica non è né zero né uno.',
-        low: 'Uscita bassa: il LED è acceso, il fototransistor conduce e tira l’uscita quasi a zero. Per la logica è uno zero.'
+        high: 'Uscita alta: il fototransistor vede poca luce o niente, e la resistenza tira l’uscita a 5 V. Per un ingresso TTL è un uno.',
+        uncertain: 'Uscita a metà: il fototransistor conduce, ma non abbastanza per tirarla giù del tutto. Per un ingresso TTL non è né zero né uno.',
+        low: 'Uscita bassa: il LED è acceso, il fototransistor conduce e tira l’uscita quasi a zero. Per un ingresso TTL è uno zero.'
       };
       const px = v => 42 + v / 5 * 302, py = v => 200 - v / 5 * 180;
       function drawGraph() {

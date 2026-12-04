@@ -522,12 +522,13 @@
         throw new Error('Il risolutore non converge.');
       }
       // La bobina decide il contatto: aggancia sopra PULL_IN, si stacca sotto DROP_OUT, in mezzo resta com'era.
-      function relayAfter(fault, switchOn, before, killed) {
-        if (fault === 'contact-stuck') return true;
+      // La bobina tira o no; il contatto di solito la segue, ma se è incollato resta chiuso lo stesso.
+      function coilPulls(fault, switchOn, before, killed) {
         const v = solveFixed(fault, switchOn, before, killed, null, null).v;
         const coilVolts = fault === 'coil-open' ? 0 : VDD - v.c;
         return coilVolts >= PULL_IN ? true : coilVolts < DROP_OUT ? false : before;
       }
+      const relayAfter = (fault, switchOn, before, killed) => fault === 'contact-stuck' || coilPulls(fault, switchOn, before, killed);
       function solve(fault = 'ok', switchOn = true, red = null, black = null, before = false, killed = false) {
         checkFault(fault);
         if (red !== null) checkProbe(red);
@@ -566,15 +567,16 @@
         'diode-missing': 'Sembra tutto sano: a regime il diodo non porta corrente, e il multimetro non se ne accorge. Il guasto si mostra all’apertura del comando: prova.',
         'diode-reversed': 'Il diodo è girato: da acceso conduce e scavalca la bobina. Ai capi della bobina meno di un volt, niente clic. Il transistor porta circa 0,4 A con 11 V ai capi, più di 4 W: scotta e dura poco. Fra collettore ed emettitore trovi 11,08 V invece di 0,06.',
         'contact-burnt': 'Il relè scatta, ma il contatto chiuso non è più un filo: ai suoi capi, da 1 a 5, circa 2,07 V invece di 25 mV. La lampada ha 9,9 V e fa meno luce. I contatti bruciati scaldano e peggiorano: il relè va cambiato.',
-        'contact-stuck': 'Con il comando chiuso sembra tutto sano. Aprilo: la bobina si spegne, ma la lampada resta accesa.'
+        'contact-stuck': 'Con il comando chiuso sembra tutto sano. Aprilo: la bobina si spegne e non tira più, ma il contatto resta chiuso e la lampada accesa.'
       };
       const killedText = 'All’apertura la bobina ha cercato una strada e non l’ha trovata: il collettore è salito oltre i 45 V che un BC547 regge, e il transistor è andato in corto. Ora fra collettore ed emettitore c’è quasi zero anche col comando aperto, e il relè resta agganciato. Si cambia il transistor e si rimette il diodo, se no muore anche il nuovo.';
       const keys = [['vcoil', 1, 4], ['vce', 4, 6], ['vbe', 3, 6], ['vrb', 2, 3], ['vcontact', 1, 5], ['vlamp', 5, 6]];
-      let fault = 'ok', switchOn = true, red = 1, black = 4, nextProbe = 'red', engaged = false, killed = false;
+      let fault = 'ok', switchOn = true, red = 1, black = 4, nextProbe = 'red', engaged = false, pulled = false, killed = false;
       let quizActive = false, quizRevealed = false, records = [], clickTimer = null;
       window.quizFault = null;
       window.transistorKilled = () => killed;
       window.relayEngaged = () => engaged;
+      window.coilPulled = () => pulled;
       let activeSolution;
 
       const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -645,10 +647,11 @@
         $('fault-explanation').textContent = explain();
       }
       function update() {
-        const before = engaged;
+        const before = pulled;
         activeSolution = solve(fault, switchOn, red, black, engaged, killed);
         engaged = activeSolution.engaged;
-        if (before !== engaged) {
+        pulled = coilPulls(fault, switchOn, pulled, killed);
+        if (before !== pulled) {
           $('click-label').setAttribute('opacity', '1');
           clearTimeout(clickTimer);
           clickTimer = setTimeout(() => $('click-label').setAttribute('opacity', '0'), 900);
@@ -687,9 +690,9 @@
           flows[i].group.style.opacity = flows[i].speed === 0 ? '0' : '1';
         });
         // Quello che si vede al banco, anche nel quiz: non dice il guasto.
-        $('observed').textContent = `Lampada ${light > .5 ? 'accesa' : light > .05 ? 'accesa debole' : 'spenta'}.` + (engaged ? ' Il relè ha fatto clic: è agganciato.' : ' Il relè è a riposo.');
+        $('observed').textContent = `Lampada ${light > .5 ? 'accesa' : light > .05 ? 'accesa debole' : 'spenta'}.` + (pulled ? ' Il relè tira: ha fatto clic.' : ' Il relè non tira.');
         $('current-reading').hidden = quizActive && !quizRevealed;
-        $('current-reading').textContent = `Corrente nella bobina: ${current(coilCurrent)}. Nella lampada: ${current(lampCurrent)}. Relè ${engaged ? 'agganciato' : 'a riposo'}.`;
+        $('current-reading').textContent = `Corrente nella bobina: ${current(coilCurrent)}. Nella lampada: ${current(lampCurrent)}. Bobina ${pulled ? 'eccitata' : 'a riposo'}, contatto ${engaged ? 'chiuso' : 'aperto'}.`;
         if (quizActive && !quizRevealed) $('kick-note').hidden = true;
         $('key-table').hidden = quizActive && !quizRevealed;
         $('fault-control').hidden = quizActive && !quizRevealed;
@@ -734,7 +737,7 @@
       };
       function leaveQuiz() { quizActive = false; quizRevealed = false; window.quizFault = null; $('quiz-panel').hidden = true; $('quiz').hidden = false; }
       // Un pezzo nuovo parte da relè a riposo e transistor sano; il comando torna chiuso.
-      function reset() { killed = false; engaged = false; switchOn = true; $('kick-note').hidden = true; $('kick-note').textContent = ''; }
+      function reset() { killed = false; engaged = false; pulled = false; switchOn = true; $('kick-note').hidden = true; $('kick-note').textContent = ''; }
       window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; reset(); update(); };
       function selectProbe(color, point) {
         if (color === 'red') { red = point; nextProbe = 'black'; update(); }

@@ -222,6 +222,7 @@
 
 <style>
   .probe-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .symbol-arrow { fill: var(--wire); }
     .scope { margin: 20px 0; padding: 16px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
     .scope-grid { fill: none; stroke: var(--line); stroke-width: 1; }
     #scope-trace { fill: none; stroke: var(--current); stroke-width: 2; stroke-linejoin: round; }
@@ -352,7 +353,7 @@
 
       <section class="scope" aria-labelledby="scope-title">
         <h2 id="scope-title">L’oscilloscopio sull’uscita, mentre giri</h2>
-        <p class="small">La sonda sta sul cursore (2), il coccodrillo sulla massa (3). Il pulsante gira la manopola da un capo all’altro in due secondi: la traccia è l’uscita nel tempo, cioè lungo tutta la corsa.</p>
+        <p class="small">La sonda sta sul cursore (2), il coccodrillo sulla massa (3). Il pulsante fa un giro a parte, da un capo all’altro in due secondi: la traccia è l’uscita nel tempo, cioè lungo tutta la corsa. La manopola del laboratorio resta dov’è, e il tester con lei. Il cursore che gracchia si vede solo qui: con la manopola ferma il tester legge le misure a riposo, che sono quelle del sano.</p>
         <svg viewBox="0 0 320 200" role="img" aria-labelledby="scope-svg-title scope-description">
           <title id="scope-svg-title">Oscilloscopio: l’uscita mentre la manopola gira da 0 a 100 %</title>
           <desc id="scope-description">Nessuna traccia: premi il pulsante per girare la manopola.</desc>
@@ -422,9 +423,9 @@
         <h2 id="repair-title">Per ripararlo</h2>
         <ol>
           <li>C’è l’alimentazione? Rosso su 1, nero su 3: 5 V.</li>
-          <li>Gira la manopola piano col rosso su 2: l’uscita deve salire liscia da 0 a 5 V. Se resta a zero e poi salta, o resta sempre a zero, il potenziometro è rotto.</li>
+          <li>Gira la manopola piano col rosso su 2: l’uscita deve salire liscia da 0 a 5 V. Se resta a zero e poi salta, il potenziometro è rotto. Se resta sempre a zero, stacca il carico e riprova: un carico in corto fa lo stesso.</li>
           <li>Un cursore che gracchia a riposo sembra sano: guardalo con l’oscilloscopio mentre lo giri.</li>
-          <li>A circuito spento e col potenziometro staccato almeno da un lato: ohm fra 1 e 3, la pista intera, il valore scritto sul corpo. Poi fra 2 e 1, girando: il numero deve cambiare liscio, senza OL.</li>
+          <li>A circuito spento e col potenziometro tolto dal circuito, perché il carico e il resto non facciano da strada all’ohmmetro: fra 1 e 3 la pista intera, il valore scritto sul corpo. Poi fra 2 e 1, girando: il numero deve cambiare liscio, senza OL.</li>
           <li>Leggi la sigla: 103 è 10 kΩ, 104 è 100 kΩ.</li>
         </ol>
       </aside>
@@ -519,7 +520,7 @@
             ? `Sotto il 30 % il cursore è sotto il taglio: è staccato dal piedino 1 e l’uscita è a zero, come da sano a fine corsa. Gira oltre il 30 %: salta su.`
             : `Il cursore è sopra il taglio: non vede più il piedino 3, solo il piedino 1 e il carico. L’uscita è ${volts(out)} invece di ${volts(healthy)}, troppo alta. Sotto il 30 % cade a zero.`;
           case 'wiper-noisy': return 'A riposo il cursore fa contatto e le misure sono quelle del sano. Il difetto si vede mentre giri: l’oscilloscopio mostra dei buchi, dove il contatto si apre e il carico tira l’uscita a zero. In una radio è il fruscio del volume.';
-          case 'wiper-open': return 'Il cursore non tocca la pista: l’uscita è a zero in qualunque posizione, tenuta giù dal carico. La pista sopra (1 → 2) ha tutti i 5 V. Al banco, a circuito spento: fra 2 e 1, e fra 2 e 3, OL.';
+          case 'wiper-open': return 'Il cursore non tocca la pista: l’uscita è a zero in qualunque posizione, tenuta giù dal carico. La pista sopra (1 → 2) ha tutti i 5 V. Al banco, a circuito spento e col cursore staccato dal carico: fra 2 e 1, e fra 2 e 3, OL. Col carico attaccato, fra 2 e 3 leggeresti i suoi 10 kΩ.';
           case 'wrong-value': return `Il trimmer è da 100 kΩ: senza carico darebbe la stessa tensione, ma il carico da 10 kΩ ora è molto più piccolo della pista e la piega tutta. Al ${percent(p)} l’uscita è ${volts(out)} invece di ${volts(healthy)}. La sigla sul corpo dice 104 invece di 103.`;
         }
         return '';

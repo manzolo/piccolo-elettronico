@@ -394,7 +394,7 @@
         <h2 id="water-title">Due circuiti, due masse</h2>
         <p>Il LED e il fototransistor non hanno fili in comune: ognuno ha il suo circuito e la sua massa. Per questo si misura un lato alla volta, col nero sulla massa di quel lato.</p>
         <p class="golden-rule">«Mai un puntale di qua e uno di là.»</p>
-        <p>Prova: rosso sull’anodo (2), nero sulla massa B (6). Il tester non ha un riferimento comune e legge un numero che galleggia: non vuol dire niente. Nel laboratorio la lettura non c’è; al banco c’è, ed è peggio, perché sembra vera.</p>
+        <p>Prova: rosso sull’anodo (2), nero sulla massa B (6). Il tester misura solo fra i suoi puntali, e fra i due circuiti l’unico collegamento lo fa lui: legge zero, oppure un numero che dipende da accoppiamenti che nello schema non ci sono. In ogni caso non dice niente delle tensioni di nessuno dei due lati. Per questo il laboratorio, per scelta, non dà numeri; al banco il numero c’è, ed è peggio, perché sembra vero.</p>
         <p class="small" style="margin-top:10px">Poi, lato per lato, la regola della diga: in un ramo che dovrebbe condurre, dove è interrotto trovi tutta la tensione; sui fili e sui pezzi che conducono, quasi zero.</p>
       </section>
       <aside class="repair" aria-labelledby="repair-title">
@@ -402,7 +402,7 @@
         <ol>
           <li>Lato B: c’è l’alimentazione? Rosso su 4, nero su 6: 5 V.</li>
           <li>Lato A, comando chiuso: il LED ha i suoi 1,2 V? Rosso su 2, nero su 3. Tutto il comando sul LED: è interrotto.</li>
-          <li>Quanta corrente prende il LED? Tensione sulla resistenza (1 → 2) diviso 330 Ω: circa 10 mA.</li>
+          <li>Quanta corrente prende il LED? Tensione sulla resistenza (1 → 2) diviso il suo valore. Prima controlla il valore: leggi le fasce, o misurala a circuito spento. Con 330 Ω viene circa 10 mA; con una resistenza sbagliata il conto fatto con 330 Ω ti inganna.</li>
           <li>Lato B, comando chiuso: l’uscita (5 → 6) va sotto 0,8 V? Se resta a metà, il LED prende poca corrente o rende poco.</li>
           <li>Apri il comando: l’uscita deve tornare a 5 V. Se resta a zero, guarda la resistenza da 1 kΩ (4 → 5): 5 V ai capi, l’uscita è in corto; zero, la resistenza è interrotta.</li>
         </ol>
@@ -554,7 +554,7 @@
         'led-weak': 'Il lato A è identico al sano: comando, resistenza e LED hanno le tensioni giuste, e il LED prende i suoi 10,7 mA. Ma l’uscita si ferma a 1,79 V: né alta né bassa. Il fotoaccoppiatore rende meno di prima, perché il LED invecchiando fa meno luce. Si cambia il pezzo intero; nel progetto si lascia margine sulla corrente del LED.',
         'out-short': 'Il fototransistor è incollato: l’uscita sta a zero anche con il comando aperto, e la resistenza da 1 kΩ ha tutti i 5 V. Il lato A è sano.',
         'out-open': 'Il lato A è sano e il LED fa luce, ma l’uscita resta a 5 V: il fototransistor non conduce. Sulla resistenza da 1 kΩ zero: non ci passa niente.',
-        'pu-open': 'L’uscita è a zero, e sembra giusto. Ma la resistenza da 1 kΩ ha tutti i 5 V ai capi: è la diga. Apri il comando: l’uscita non torna su.'
+        'pu-open': 'L’uscita è a zero, e sembra giusto. La resistenza da 1 kΩ ha 5,00 V ai capi, appena più del sano (4,91 V): da qui non si capisce, e col fototransistor in corto sarebbe lo stesso. Apri il comando: l’uscita non torna su, e fra 4 e 5 il tester legge zero. Nessuno tira su l’uscita: la resistenza non c’è.'
       };
       const keys = [['vin', 1, 3], ['vr', 1, 2], ['vled', 2, 3], ['vout', 5, 6], ['vpu', 4, 5], ['vsup', 4, 6]];
       let fault = 'ok', switchOn = true, red = 5, black = 6, nextProbe = 'red';
@@ -663,7 +663,8 @@
         [activeSolution.iled, activeSolution.ipull].forEach((amps, i) => {
           flows[i].direction = amps < 0 ? -1 : 1;
           flows[i].speed = Math.abs(amps) < 1e-7 ? 0 : Math.min(190, 14 * Math.sqrt(Math.abs(amps) * 1000));
-          flows[i].group.style.opacity = flows[i].speed === 0 ? '0' : '1';
+          // Nel quiz le frecce non si vedono: direbbero dove passa corrente senza bisogno di misurare.
+          flows[i].group.style.opacity = flows[i].speed === 0 || hidden ? '0' : '1';
         });
         // Quello che si vede al banco: la scatola nera non mostra niente, servono le misure.
         $('observed').textContent = hidden ? 'Il fotoaccoppiatore è una scatola chiusa: da fuori non si vede niente, servono le misure.' : '';
@@ -732,7 +733,7 @@
           'r-big': ' La misura che lo tradisce: il LED ha 1,11 V invece di 1,20, e l’uscita non scende.',
           'led-weak': ' Il lato A è perfetto: è il fotoaccoppiatore che rende meno.',
           'out-short': ' Apri il comando: l’uscita resta a zero.',
-          'pu-open': ' Fra 4 e 5 tutti i 5 V: la resistenza da 1 kΩ è la diga.'
+          'pu-open': ' La prova è a comando aperto: l’uscita resta a zero e fra 4 e 5 non c’è niente. Col fototransistor in corto, invece, fra 4 e 5 resterebbero 5 V.'
         };
         $('quiz-result').textContent = `${window.quizVerdict($('guess').value, fault)} ${faultLabels[fault]}. Le barre arancioni segnalano le letture che si scostano da sano di almeno 0,30 V.${hints[fault] || ''}`;
         $('quiz-result').hidden = false; $('again').hidden = false; $('verify').hidden = true; $('guess-control').hidden = true;

@@ -217,7 +217,7 @@
           <path class="wire" d="M350 86 V104 M361 86 V104 M372 86 V104"/>
           <text x="361" y="124" text-anchor="middle" style="font-size:12px">trimmer</text>
         </svg>
-        <p class="symbol-note">Sul corpo c’è il valore della pista intera, per esempio <strong>10K</strong> o <strong>B10K</strong>. La lettera dice come cresce: B lineare, A logaritmico, per il volume. Il trimmer porta spesso un codice a tre cifre: <strong>103</strong> vuol dire 10 e tre zeri, 10 kΩ.</p>
+        <p class="symbol-note">Sul corpo c’è il valore della pista intera, per esempio <strong>10K</strong> o <strong>B10K</strong>. La lettera dice come cresce: di solito B è lineare e A logaritmico, per il volume. Non tutte le marche usano le stesse lettere: per un ricambio si guarda il foglio tecnico. Il trimmer porta spesso un codice a tre cifre: <strong>103</strong> vuol dire 10 e tre zeri, 10 kΩ.</p>
       </figure>
 
       <section class="experiment" aria-label="Prova il potenziometro">
@@ -290,15 +290,16 @@
 
       <section class="trap" aria-labelledby="two-title">
         <h2 id="two-title">A due piedini: una resistenza variabile</h2>
-        <p>Usando solo il cursore e un estremo, il potenziometro diventa una resistenza che va da zero a 10 kΩ. È così che si regola la corrente di un LED, o la velocità di un motorino.</p>
+        <p>Usando solo il cursore e un estremo, il potenziometro diventa una resistenza che va da zero a 10 kΩ. È così che si regola la corrente di un LED.</p>
         <p><strong>A fine corsa la resistenza è zero.</strong> Se il potenziometro era l’unica cosa che limitava la corrente, il LED o il pezzo dopo si rompe. Si mette sempre una resistenza fissa in serie, che tenga il minimo.</p>
+        <p>E il cursore regge poco: pochi milliampere, e la pista una frazione di watt, meno ancora se ne usi solo un pezzo. I limiti sono nel foglio tecnico. Per un motorino o una lampada il potenziometro non porta la corrente: comanda un transistor, che la porta lui.</p>
         <p class="hint">E conviene collegare il terzo piedino al cursore: se il cursore si stacca, resta in circuito la pista intera, non un circuito aperto.</p>
       </section>
 
       <a class="lab-link" href="potentiometer-faults.html"><span>Guasti col potenziometro<small>La pista interrotta, il cursore che gracchia o si stacca, il trimmer col valore sbagliato.</small></span><span aria-hidden="true">→</span></a>
       <aside class="repair" aria-labelledby="repair-title">
         <h2 id="repair-title">Per ripararlo</h2>
-        <p>A circuito spento, l’ohmmetro fra i piedini 1 e 3 legge la pista intera: il valore scritto sul corpo, con la sua tolleranza. <strong>OL</strong>: la pista è interrotta. Poi fra il cursore e un estremo, girando piano: il numero deve salire e scendere liscio, senza salti e senza tornare a OL.</p>
+        <p>A circuito spento e col potenziometro tolto dal circuito, o almeno con due piedini staccati, perché il resto non faccia da strada all’ohmmetro: fra i piedini 1 e 3 si legge la pista intera, il valore scritto sul corpo, con la sua tolleranza. <strong>OL</strong>: la pista è interrotta. Poi fra il cursore e un estremo, girando piano: il numero deve salire e scendere liscio, senza salti e senza tornare a OL.</p>
         <p>Nel circuito un cursore sporco a riposo sembra sano: il difetto si vede mentre lo giri, come il fruscio nel volume di una radio vecchia. Un po’ di spray per contatti, girando avanti e indietro, a volte lo salva; una pista consumata no.</p>
       </aside>
     </main>

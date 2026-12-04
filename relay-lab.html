@@ -492,14 +492,14 @@
           <li>Comando chiuso: c’è il clic? La bobina (4 → 3) ha quasi 12 V?</li>
           <li>Se no: base–emettitore (2 → 5) ha i suoi 0,7 V? Se è a zero, guarda la resistenza di base (1 → 2). Se la base c’è ma la bobina no, guarda la bobina e il diodo.</li>
           <li>Se il clic c’è ma la lampada è spenta o debole: lato B. Alimentatore (6 → 8), contatto (6 → 7), lampada (7 → 8): la diga è dove trovi la tensione.</li>
-          <li>Apri il comando: la lampada deve spegnersi. Se resta accesa e la bobina ha ancora 12 V, il transistor è in corto; se la bobina è a zero, i contatti sono incollati.</li>
+          <li>Apri il comando: la lampada deve spegnersi. Se resta accesa e la bobina ha ancora 12 V, guarda la base (2 → 5): a zero, il comando è davvero aperto e il transistor è in corto; se la base ha ancora 0,7 V, è il comando che non si apre. Se la bobina è a zero e la lampada accesa, i contatti sono incollati.</li>
           <li>Prima di cambiare un transistor in corto, guarda il diodo: se manca o è girato, muore anche il nuovo. Si prova a circuito spento, con la prova diodi e un piedino staccato.</li>
         </ol>
       </aside>
       <details>
         <summary>Cosa c’è dentro questo laboratorio</summary>
         <p>Lato A: lo stesso risolutore del laboratorio del relè (Newton con jacobiano analitico, eliminazione di Gauss, smorzamento). NPN di Ebers–Moll con IS 10⁻¹⁴ A e guadagno 100; diodo della bobina IS 10⁻⁹ A, N 1,8; comando 5 V con 25 Ω; bobina 400 Ω, 0,2 H. Il relè aggancia sopra 8,5 V sulla bobina e si stacca sotto 4 V. Lato B: alimentatore da 24 V, contatto 0,05 Ω (bruciato 5 Ω), lampada 48 Ω. I pezzi interrotti valgono una resistenza enorme, i corti 0,01 Ω. Il voltmetro da 10 MΩ è nel calcolo; con un puntale per parte non c’è un riferimento comune e il laboratorio non dà numeri.</p>
-        <p style="margin-top:8px">L’oscilloscopio: alla chiusura il collettore scende di colpo; all’apertura la corrente della bobina continua nel diodo e cala secondo L·di/dt = −(R·i + Vdiodo), integrata a passi di 1 µs. Senza diodo la tensione sale oltre i 45 V del transistor: il disegno la taglia in alto, e da lì il transistor è in corto. Sotto i 10 mA nella bobina il colpo è trascurato, come col diodo girato.</p>
+        <p style="margin-top:8px">L’oscilloscopio: alla chiusura il collettore scende di colpo; all’apertura la corrente della bobina continua nel diodo e cala secondo L·di/dt = −(R·i + Vdiodo), integrata a passi di 1 µs. Senza diodo la tensione sale oltre i 45 V del transistor. Il disegno è una scelta didattica: un impulso a 60 V per 20 µs, tagliato in alto, e poi il transistor in corto. La forma vera del colpo dipende dalle capacità e dal transistor, e il danno non è sempre un corto. La sonda è una ×10 da 10 MΩ, come il tester, ed è collegata insieme a lui. Sotto i 10 mA nella bobina il colpo è trascurato, come col diodo girato.</p>
         <p style="margin-top:8px">Ganci: measure(red, black, fault, switchOn, killed); scopeTrace(fault, event, killed) con event 'open' o 'close'; coilKick(); transistorKilled(); relayEngaged().</p>
       </details>
       <noscript><p>Attiva JavaScript per risolvere il circuito e usare gli strumenti. La pagina funziona anche senza connessione.</p></noscript>
@@ -611,12 +611,13 @@
         return {com: supply, na: rhs / g, gb: 0, lampAmps: rhs / g / lamp};
       }
       // La bobina decide il contatto: aggancia sopra PULL_IN, si stacca sotto DROP_OUT, in mezzo resta com'era.
-      function relayAfter(fault, switchOn, before, killed) {
-        if (fault === 'contact-stuck') return true;
+      // La bobina tira o no; il contatto di solito la segue, ma se è incollato resta chiuso lo stesso.
+      function coilPulls(fault, switchOn, before, killed) {
         const v = solveA(fault, switchOn, killed, null);
         const coilVolts = fault === 'coil-open' ? 0 : VDD - v.c;
         return coilVolts >= PULL_IN ? true : coilVolts < DROP_OUT ? false : before;
       }
+      const relayAfter = (fault, switchOn, before, killed) => fault === 'contact-stuck' || coilPulls(fault, switchOn, before, killed);
       function solve(fault = 'ok', switchOn = true, red = null, black = null, before = false, killed = false) {
         checkFault(fault);
         if (red !== null) checkProbe(red);
@@ -645,12 +646,13 @@
       const healthyCoilAmps = () => (VDD - solveA('ok', true, false, null).c) / RCOIL;
       window.coilKick = () => VDD + diodeVolts(healthyCoilAmps());
 
-      // L'oscilloscopio sul collettore (3 → 5): 5 ms, l'evento a 0,5 ms. Sonda ideale.
+      // L'oscilloscopio sul collettore (3 → 5): 5 ms, l'evento a 0,5 ms. Sonda ×10: 10 MΩ fra collettore e massa A, come il tester.
       const WINDOW = .005, EVENT = .0005, SAMPLE = 1e-5;
       window.scopeTrace = (fault = 'ok', event = 'open', killed = false) => {
         checkFault(fault);
         const closing = event === 'close';
-        const before = solveA(fault, !closing, killed, null).c;
+        const SCOPE_PROBE = ['c', 'ga'];
+        const before = solveA(fault, !closing, killed, SCOPE_PROBE).c;
         const coilAmps = fault === 'coil-open' ? 0 : (VDD - before) / RCOIL;
         let killedNow = killed, kick = null;
         // Il colpo conta all'apertura, se nella bobina passava corrente e nessuno la tiene già a massa.
@@ -658,7 +660,7 @@
           kick = fault === 'diode-missing' ? 'spike' : 'diode';
           if (kick === 'spike') killedNow = true;
         }
-        const after = solveA(fault, closing, killedNow, null).c;
+        const after = solveA(fault, closing, killedNow, SCOPE_PROBE).c;
         // Col diodo: L·di/dt = −(R·i + Vdiodo(i)), Eulero a passi di 1 µs; il collettore sta a 12 V + Vdiodo.
         const decay = [];
         if (kick === 'diode') {
@@ -698,16 +700,17 @@
         'diode-reversed': 'Niente clic: la bobina ha meno di un volt, perché il diodo girato la scavalca. Il transistor porta circa 0,4 A con 11 V ai capi, più di 4 W: scotta e dura poco. Fra collettore ed emettitore 11,08 V invece di 0,06.',
         'supply-b-off': 'Il clic c’è: il lato A è sano. La lampada è spenta: guarda a destra. Fra 6 e 8 zero: l’alimentatore della lampada non dà niente. Controlla che sia acceso, la spina, il suo fusibile.',
         'contact-burnt': 'Il clic c’è, ma il contatto chiuso non è più un filo: ai suoi capi 2,26 V invece di 25 mV, e la lampada ha 21,7 V. I contatti bruciati scaldano e peggiorano: il relè va cambiato, e si controlla che il carico non chieda più corrente di quanta il contatto ne regga.',
-        'contact-stuck': 'Con il comando chiuso sembra tutto sano. Aprilo: la bobina si spegne e il relè torna a riposo, ma la lampada resta accesa.',
+        'contact-stuck': 'Con il comando chiuso sembra tutto sano. Aprilo: la bobina si spegne e non tira più, ma il contatto resta chiuso e la lampada accesa.',
         'lamp-open': 'Il clic c’è e il contatto è chiuso: zero ai suoi capi. La lampada ha tutti i 24 V ed è spenta: la diga è lei, il filamento è rotto.'
       };
-      const killedText = 'All’apertura la bobina ha cercato una strada e non l’ha trovata: il collettore è salito oltre i 45 V che un BC547 regge, e il transistor è andato in corto. Ora fra collettore ed emettitore c’è quasi zero anche col comando aperto, la bobina resta a 12 V e la lampada accesa. Si cambia il transistor e si rimette il diodo, se no muore anche il nuovo.';
+      const killedText = 'All’apertura la bobina ha cercato una strada e non l’ha trovata: il collettore è salito oltre i 45 V che un BC547 regge. Nel laboratorio il transistor va in corto, il caso più comune; al banco può anche interrompersi, o indebolirsi e cedere dopo qualche colpo. Ora fra collettore ed emettitore c’è quasi zero anche col comando aperto, la bobina resta a 12 V e la lampada accesa. Si cambia il transistor e si rimette il diodo, se no muore anche il nuovo.';
       const keys = [['vcoil', 4, 3], ['vce', 3, 5], ['vbe', 2, 5], ['vrb', 1, 2], ['vsup', 6, 8], ['vcontact', 6, 7], ['vlamp', 7, 8]];
-      let fault = 'ok', switchOn = true, red = 4, black = 3, nextProbe = 'red', engaged = false, killed = false;
+      let fault = 'ok', switchOn = true, red = 4, black = 3, nextProbe = 'red', engaged = false, pulled = false, killed = false;
       let quizActive = false, quizRevealed = false, records = [], clickTimer = null, lastTrace = null, lastEvent = null;
       window.quizFault = null;
       window.transistorKilled = () => killed;
       window.relayEngaged = () => engaged;
+      window.coilPulled = () => pulled;
       window.lastScope = () => lastTrace;
       let activeSolution;
 
@@ -818,7 +821,7 @@
         switch (fault) {
           case 'ok': return 'Comando aperto: il transistor non conduce, la bobina si spegne e il relè si stacca. Sul contatto aperto tutti i 24 V; la lampada è spenta.';
           case 'ce-short': return 'Comando aperto, base a zero, eppure la bobina ha ancora 12 V e il relè resta agganciato: fra collettore ed emettitore quasi zero. Il transistor è in corto. Prima di cambiarlo, guarda il diodo.';
-          case 'contact-stuck': return 'Comando aperto, bobina a zero e relè a riposo, eppure la lampada è accesa: sul contatto quasi zero. I contatti sono incollati. La conferma è a circuito spento: zero ohm fra COM e NA anche con la bobina spenta.';
+          case 'contact-stuck': return 'Comando aperto, bobina a zero e niente clic, eppure la lampada è accesa: sul contatto quasi zero. I contatti sono incollati. La conferma è a circuito spento: zero ohm fra COM e NA anche con la bobina spenta.';
           case 'coil-open': return 'Comando aperto: la lampada è spenta come da sano. Ma fra collettore ed emettitore trovi zero invece di 12 V: col transistor spento il collettore non ha più nessuno che lo tiri su. La bobina è interrotta.';
           case 'supply-b-off': return 'Comando aperto: anche il contatto aperto ha zero ai capi, invece di 24 V. Al lato B manca l’alimentazione.';
           case 'lamp-open': return 'Comando aperto: sul contatto aperto quasi zero invece di 24 V. Contatto aperto e lampada interrotta: il punto 7 resta appeso, e nessuno lo porta a massa B.';
@@ -838,10 +841,11 @@
         $('fault-explanation').textContent = explain();
       }
       function update() {
-        const before = engaged;
+        const before = pulled;
         activeSolution = solve(fault, switchOn, red, black, engaged, killed);
         engaged = activeSolution.engaged;
-        if (before !== engaged) {
+        pulled = coilPulls(fault, switchOn, pulled, killed);
+        if (before !== pulled) {
           $('click-label').setAttribute('opacity', '1');
           clearTimeout(clickTimer);
           clickTimer = setTimeout(() => $('click-label').setAttribute('opacity', '0'), 900);
@@ -883,13 +887,14 @@
         [coilCurrent, lampCurrent, baseCurrent].forEach((amps, i) => {
           flows[i].direction = amps < 0 ? -1 : 1;
           flows[i].speed = Math.abs(amps) < 1e-7 ? 0 : Math.min(190, 14 * Math.sqrt(Math.abs(amps) * 1000));
-          flows[i].group.style.opacity = flows[i].speed === 0 ? '0' : '1';
         });
         const hidden = quizActive && !quizRevealed;
+        // Nel quiz le frecce non si vedono: direbbero dove passa corrente senza bisogno di misurare.
+        flows.forEach(flow => { flow.group.style.opacity = flow.speed === 0 || hidden ? '0' : '1'; });
         // Quello che si vede e si sente al banco, anche nel quiz: non dice il guasto.
-        $('observed').textContent = `Lampada ${light > .5 ? 'accesa' : light > .05 ? 'accesa debole' : 'spenta'}.` + (engaged ? ' Il relè ha fatto clic: è agganciato.' : ' Il relè è a riposo.');
+        $('observed').textContent = `Lampada ${light > .5 ? 'accesa' : light > .05 ? 'accesa debole' : 'spenta'}.` + (pulled ? ' Il relè tira: ha fatto clic.' : ' Il relè non tira.');
         $('current-reading').hidden = hidden;
-        $('current-reading').textContent = `Corrente nella bobina: ${current(coilCurrent)}. Nella base: ${current(baseCurrent)}. Nella lampada: ${current(lampCurrent)}. Relè ${engaged ? 'agganciato' : 'a riposo'}.`;
+        $('current-reading').textContent = `Corrente nella bobina: ${current(coilCurrent)}. Nella base: ${current(baseCurrent)}. Nella lampada: ${current(lampCurrent)}. Bobina ${pulled ? 'eccitata' : 'a riposo'}, contatto ${engaged ? 'chiuso' : 'aperto'}.`;
         if (hidden) $('kick-note').hidden = true;
         $('key-table').hidden = hidden;
         $('fault-control').hidden = hidden;
@@ -921,7 +926,7 @@
           const trace = window.scopeTrace(fault, event, killed);
           if (trace.kick === 'spike') {
             killed = true;
-            $('kick-note').textContent = 'All’apertura: niente diodo, il colpo della bobina ha superato i 45 V sul collettore. Il transistor è andato in corto.';
+            $('kick-note').textContent = 'All’apertura: niente diodo, il colpo della bobina ha superato i 45 V sul collettore. Nel laboratorio il transistor va in corto.';
           } else if (trace.kick === 'diode') {
             $('kick-note').textContent = `All’apertura: il diodo ha fermato il colpo a circa ${volts(trace.peak)} sul collettore, per ${number.format(trace.duration * 1e3)} ms.`;
           }
@@ -936,7 +941,7 @@
       };
       function leaveQuiz() { quizActive = false; quizRevealed = false; window.quizFault = null; $('quiz-panel').hidden = true; $('quiz').hidden = false; }
       // Un pezzo nuovo parte da relè a riposo e transistor sano; il comando torna chiuso.
-      function reset() { killed = false; engaged = false; switchOn = true; $('kick-note').hidden = true; $('kick-note').textContent = ''; clearScope(); }
+      function reset() { killed = false; engaged = false; pulled = false; switchOn = true; $('kick-note').hidden = true; $('kick-note').textContent = ''; clearScope(); }
       window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; reset(); update(); };
       function selectProbe(color, point) {
         if (color === 'red') { red = point; nextProbe = 'black'; update(); }

@@ -23,7 +23,39 @@ Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si a
   laboratori.
 - **Laboratorio di sezione** (`relay-lab.html`): NPN e relè da 12 V col diodo, lampada a 24 V con la sua massa;
   multimetro e oscilloscopio sul collettore, che mostra il colpo all'apertura; nove guasti dai due lati.
-- **Prossimo: revisione di Codex su fotoaccoppiatore, potenziometro e laboratorio di sezione, poi PDF e file unico.**
+- **Seconda revisione della sezione 3** (Codex, sola lettura, su fotoaccoppiatore, potenziometro e laboratorio di
+  sezione): 20 punti, tutti verificati e corretti (sotto).
+- **Prossimo: PDF e file unico; poi la sezione 4.**
+
+## Seconda revisione della sezione 3 (2026-12-04)
+
+Fatta da Codex in sola lettura su fotoaccoppiatore, potenziometro e laboratorio di sezione, verificata punto per punto
+da Claude. Dove la correzione si può controllare con un caso noto, il caso fallisce sulla versione di prima.
+
+- ✅ 1. Fotoaccoppiatore, scheda: un filo disegnato sopra la resistenza da 1 kΩ la cortocircuitava; ridisegnato.
+- ✅ 2. PC817: il pallino era accanto al piedino 4; ora sta al piedino 1.
+- ✅ 3. Soglie 0,8/2 V dichiarate come TTL (74LS); la 74HC ne ha altre.
+- ✅ 4. Laboratorio di sezione: l'oscilloscopio era una sonda ideale e col collettore appeso dava 12 V contro i 0,01 del
+  tester; ora è una ×10 da 10 MΩ, d'accordo col tester.
+- ✅ 5. Contatti incollati: «il relè ha fatto clic» anche con la bobina spenta. Bobina e contatto ora sono due stati
+  separati, anche nel laboratorio del relè.
+- ✅ 6. Senza diodo: impulso e corto sono una scelta didattica, detta come tale; al banco il danno può essere un altro.
+- ✅ 7. Potenziometro a due piedini: tolto il motorino; il cursore regge poco, per la potenza comanda un transistor.
+- ✅ 8. Fotoaccoppiatore: staccare la spina non basta, i condensatori restano carichi.
+- ✅ 9. Ohm sul potenziometro: va tolto dal circuito, se no il carico fa da strada (10 kΩ invece di OL).
+- ✅ 10. Corrente del LED: prima si controlla il valore della resistenza, poi si fa il conto.
+- ✅ 11. Diagnosi solo «fra i guasti dell'esercizio»: carico in corto per il potenziometro, base da guardare prima di
+  dare il transistor in corto.
+- ✅ 12. Pull-up aperta: «5 V fra 4 e 5» non la distingue dal fototransistor in corto; la prova è a comando aperto.
+- ✅ 13. Un puntale per parte: il laboratorio non dà numeri per scelta; il tester fa lui l'unico collegamento.
+- ✅ 14. Lettere A/B dei potenziometri: convenzione comune, non universale.
+- ✅ 15. Il giro dell'oscilloscopio è un'acquisizione a parte; detto, e detto che il gracchio si vede solo lì.
+- ✅ 16. Nel quiz le frecce delle correnti dicevano troppo (pull-up aperta contro fototransistor in corto): nascoste
+  nel fotoaccoppiatore e nel laboratorio di sezione.
+- ✅ 17. Freccia del cursore nera nel tema scuro: ora ha il colore dei fili.
+- ✅ 18. Casi delle forme d'onda deboli: ora campioni intermedi da conti indipendenti, lunghezze, buchi e recuperi.
+- ✅ 19. Casi «converge»: ora numeri finiti dalla stessa parte e nessun numero a cavallo.
+- ✅ 20. Nome di un caso sbagliato (1,02 V invece di 0,815 V); corretto, con la sua asserzione.
 
 ## Revisione della sezione 3 (2026-12-04)
 
