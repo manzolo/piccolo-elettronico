@@ -27,6 +27,7 @@ Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si a
   sezione): 20 punti, tutti verificati e corretti (sotto).
 - **Quiz senza frecce** (chiesto da Andrea il 2026-12-04): in tutti i laboratori le frecce delle correnti si nascondono
   durante «indovina il guasto» e tornano dopo «Verifica»; un caso noto per laboratorio.
+  Allo stesso modo la luce dei diodi del ponte (ponte, fusibile, alimentatore): spenta nel quiz, accesa dopo «Verifica».
 - **Prossimo: la sezione 4.** PDF e file unico della sezione 3 inviati il 2026-12-04.
 
 ## Seconda revisione della sezione 3 (2026-12-04)

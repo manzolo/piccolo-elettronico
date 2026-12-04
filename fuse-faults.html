@@ -787,10 +787,12 @@
         const idx = Math.floor(((simTime % .04) + .04) % .04 / .04 * n) % n, c = s[idx].i;
         const load = c['load-a'] + c['load-b'] + c['load-c'];
         const branch = { sec: c.fuse, d1: c.d1, d2: c.d2, d3: c.d3, d4: c.d4, plus: c.d1 + c.d2, rail: load, cap: c.cap, a: c['load-a'], b: c['load-b'], c: c['load-c'], ret: c.d3 + c.d4 };
+        // Nel quiz anche i diodi restano spenti: la luce direbbe chi conduce senza misurare.
         ['d1', 'd2', 'd3', 'd4'].forEach(name => {
           const lit = on && c[name] > 1e-3 && !(st.fault === 'd-short' && name === 'd3');
-          $(name).classList.toggle('on', lit);
-          $(name).querySelector('.halo').style.opacity = lit ? String(Math.min(.38, .12 + .08 * Math.log10(1 + c[name] * 1000))) : '0';
+          const glow = lit && !(quizActive && !quizRevealed);
+          $(name).classList.toggle('on', glow);
+          $(name).querySelector('.halo').style.opacity = glow ? String(Math.min(.38, .12 + .08 * Math.log10(1 + c[name] * 1000))) : '0';
         });
         for (const name of flowNames) {
           const fl = flows[name], a = on ? branch[name] : 0;

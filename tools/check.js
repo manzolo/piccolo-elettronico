@@ -501,6 +501,7 @@ const cards = {
   ],
   'bridge-rectifier-faults.html': [
     { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (a => a.style.visibility === 'hidden' && (document.getElementById('verify').click(), a.style.visibility === ''))(document.getElementById('arrows')))", value: true },
+    { name: 'quiz: i diodi non si illuminano, e tornano a farlo dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (ds => ds.length === 4 && ds.every(d => !d.classList.contains('on') && d.querySelector('.halo').style.opacity === '0') && (document.getElementById('verify').click(), ds.some(d => d.classList.contains('on') && Number(d.querySelector('.halo').style.opacity) > 0)))(['d1', 'd2', 'd3', 'd4'].map(id => document.getElementById(id))))", value: true },
     SCOPE_BOX,
     // secondario 12 V~ con 0,5 Ω, fusibile 1 A T, diodi di Shockley, 1000 µF + 0,1 Ω, carico 150 Ω, voltmetro 10 MΩ fra i puntali
     { name: 'sano: secondario 1→3 ≈ 12 V~', fn: "measure(1, 3, 'ok', 'ac')", value: 12, tol: 0.3 },
@@ -699,6 +700,7 @@ const cards = {
   ],
   'fuse-faults.html': [
     { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (a => a.style.visibility === 'hidden' && (document.getElementById('verify').click(), a.style.visibility === ''))(document.getElementById('arrows')))", value: true },
+    { name: 'quiz: i diodi non si illuminano, e tornano a farlo dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (ds => ds.length === 4 && ds.every(d => !d.classList.contains('on') && d.querySelector('.halo').style.opacity === '0') && (document.getElementById('verify').click(), ds.some(d => d.classList.contains('on') && Number(d.querySelector('.halo').style.opacity) > 0)))(['d1', 'd2', 'd3', 'd4'].map(id => document.getElementById(id))))", value: true },
     // secondario 12 V~ con 0,5 Ω, fusibile 1 A T, ponte di Shockley, 2200 µF, rami 470 · 150 · 68 Ω
     { name: 'sano: il fusibile regge (≈ 0,68 A efficaci)', fn: "!solve('ok').fuseBlown && solve('ok').fuseRms > 0.5 && solve('ok').fuseRms < 1", value: true },
     { name: 'sano: uscita 4→5 fra 13 e 15 V⎓', fn: "(v => v > 13 && v < 15)(measure(4, 5, 'ok', 'dc'))", value: true },
@@ -778,6 +780,7 @@ const cards = {
   ],
   'power-supply-lab.html': [
     { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (a => a.style.visibility === 'hidden' && (document.getElementById('verify').click(), a.style.visibility === ''))(document.getElementById('arrows')))", value: true },
+    { name: 'quiz: i diodi non si illuminano, e tornano a farlo dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (ds => ds.length === 4 && ds.every(d => !d.classList.contains('on') && d.querySelector('.halo').style.opacity === '0') && (document.getElementById('verify').click(), ds.some(d => d.classList.contains('on') && Number(d.querySelector('.halo').style.opacity) > 0)))(['d1', 'd2', 'd3', 'd4'].map(id => document.getElementById(id))))", value: true },
     SCOPE_BOX,
     // Punto 18: lo schema si ingrandisce del doppio in una finestra che scorre; IN e OUT passano da ≈ 13 a ≈ 25 px (corpo del carattere a 380 px; la finestra ha un bordo, quindi 1,9 volte),
     // la pagina non scorre di lato, i fili dei puntali si nascondono.

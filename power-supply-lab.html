@@ -1050,10 +1050,12 @@
           out: c.reg, out2: c.load + c.rled, out3: c.load, cout: c.cout, led: c.rled, load: c.load,
           g1: c.cap, g2: c.cap + c.q, g3: c.cap + c.q + c.cout, g4: c.cap + c.q + c.cout + c.rled, ret: c.d3 + c.d4,
         };
+        // Nel quiz anche i diodi restano spenti: la luce direbbe chi conduce senza misurare.
         ['d1', 'd2', 'd3', 'd4'].forEach(name => {
           const on = c[name] > 1e-3;
-          $(name).classList.toggle('on', on);
-          $(name).querySelector('.halo').style.opacity = on ? String(Math.min(.38, .12 + .08 * Math.log10(1 + c[name] * 1000))) : '0';
+          const glow = on && !(quizActive && !quizRevealed);
+          $(name).classList.toggle('on', glow);
+          $(name).querySelector('.halo').style.opacity = glow ? String(Math.min(.38, .12 + .08 * Math.log10(1 + c[name] * 1000))) : '0';
         });
         for (const name of flowNames) {
           const fl = flows[name], a = branch[name];
