@@ -102,6 +102,47 @@ const cards = {
     { name: 'pagina: tabella, gate appeso a comando aperto, D–S evidenziato', fn: "(setProbes(4, 5), setFault('pd-missing'), setSwitch(true), setSwitch(false), document.querySelector('[data-key=vds]').classList.contains('evidence'))", value: true },
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
   ],
+  // PNP: lo stesso modello dell'NPN con la tensione presa fra emettitore e base (vedi 'transistor.html');
+  // in più la base da massa: 12 − Veb (0,50 → 11,50 V; 0,70 → 11,30 V; 0,80 → 11,20 V).
+  'pnp.html': [
+    { name: '0,50 V → spento, Ic 0,4 mA', js: [setRange('veb', 0.5)], amps: 4.08e-4, attrs: { state: 'off' } },
+    { name: '0,70 V → si apre, Ib 0,30 mA, Ic 30 mA', js: [setRange('veb', 0.7)], amps: 0.0300, attrs: { state: 'active' }, num: { ib: 3.0e-4 } },
+    { name: '0,80 V → saturo, Ic 98 mA, Vce 0,2 V', js: [setRange('veb', 0.8)], amps: 0.09833, attrs: { state: 'saturated' }, num: { vce: 0.2 } },
+    { name: 'base da massa: 0,70 V → 11,30 V', fn: `(${setRange('veb', 0.7)}, +document.getElementById('big').dataset.vb)`, value: 11.3, tol: 1e-9 },
+    { name: 'pagina: 0,70 V → «11,30 V» sulla base, nel risultato e nello schema', fn: `(${setRange('veb', 0.7)}, document.getElementById('base-ground').textContent.trim() === '11,30 V' && document.getElementById('base-ground-label').textContent.trim() === '11,30 V')`, value: true },
+    { name: 'pagina: la trappola dei 5 V dice che tutti e due gli stati accendono', fn: "(t => /12 V e 7 V/.test(t) && /tutti e due accendono/.test(t))(document.querySelector('.trap').textContent.replace(/\\s+/g, ' '))", value: true },
+  ],
+  // Laboratorio del PNP: emettitore a 12 V, 10 kΩ fra emettitore e base, 1 kΩ dalla base al comando,
+  // comando verso massa con 25 Ω, lampada 24 Ω. Ebers–Moll: IS 1e-14 A, guadagno 100.
+  // Valori attesi da un conto indipendente in Python (Newton con jacobiano numerico, voltmetro da 10 MΩ fra i puntali):
+  //   sano chiuso: Veb 0,8158, Vec 0,1157, lampada 11,884, R di base 10,911, comando 0,2728, base 11,184;
+  //   sano aperto: Vec 12, comando 11,987 (visto attraverso 1 kΩ + 10 kΩ), base 11,988;
+  //   comando a 5 V, aperto: comando 5,151, base 11,185, Vec 0,160; E–B aperta: Veb 10,883, base 1,116;
+  //   E–B in corto: R di base 11,707, comando 0,293; R di base aperta: R di base 11,988, comando 0.
+  'pnp-faults.html': [
+    { name: 'sano: emettitore–base ≈ 0,816 V', fn: "measure(1, 3, 'ok', true)", value: 0.8158, tol: 0.002 },
+    { name: 'sano: emettitore–collettore ≈ 0,116 V', fn: "measure(1, 4, 'ok', true)", value: 0.1157, tol: 0.002 },
+    { name: 'sano: lampada ≈ 11,88 V', fn: "measure(4, 5, 'ok', true)", value: 11.884, tol: 0.005 },
+    { name: 'sano: comando ≈ 0,27 V', fn: "measure(2, 5, 'ok', true)", value: 0.2728, tol: 0.002 },
+    { name: 'sano, comando aperto: E–C 12 V, base 11,99 V', fn: "Math.abs(measure(1, 4, 'ok', false) - 12) < 0.01 && Math.abs(measure(3, 5, 'ok', false) - 11.988) < 0.002", value: true },
+    { name: 'comando a 5 V, chiuso: come sano', fn: "Math.abs(measure(1, 4, 'cmd-5v', true) - measure(1, 4, 'ok', true)) < 1e-9", value: true },
+    { name: 'comando a 5 V, aperto: comando 5,15 V', fn: "measure(2, 5, 'cmd-5v', false)", value: 5.151, tol: 0.005 },
+    { name: 'comando a 5 V, aperto: lampada accesa, E–C 0,16 V', fn: "measure(1, 4, 'cmd-5v', false)", value: 0.1604, tol: 0.003 },
+    { name: 'comando a 5 V, aperto: base 11,18 V', fn: "measure(3, 5, 'cmd-5v', false)", value: 11.185, tol: 0.005 },
+    { name: 'comando morto: E–B 0, comando quasi 12 V', fn: "Math.abs(measure(1, 3, 'switch-dead', true)) < 0.01 && Math.abs(measure(2, 5, 'switch-dead', true) - 11.987) < 0.003", value: true },
+    { name: 'R di base aperta: 11,99 V su R, comando 0', fn: "Math.abs(measure(3, 2, 'rb-open', true) - 11.988) < 0.003 && Math.abs(measure(2, 5, 'rb-open', true)) < 0.005", value: true },
+    { name: 'E–B in corto: 11,71 V su R, comando 0,29 V', fn: "Math.abs(measure(3, 2, 'eb-short', true) - 11.707) < 0.005 && Math.abs(measure(2, 5, 'eb-short', true) - 0.2927) < 0.003", value: true },
+    { name: 'E–B aperta: emettitore–base ≈ 10,88 V', fn: "measure(1, 3, 'eb-open', true)", value: 10.883, tol: 0.005 },
+    { name: 'E–C aperto: tutta la tensione sul PNP', fn: "measure(1, 4, 'ec-open', true)", value: 12.0, tol: 0.01 },
+    { name: 'E–C in corto, comando aperto: lampada accesa', fn: "measure(4, 5, 'ec-short', false)", value: 11.995, tol: 0.005 },
+    { name: 'lampada aperta: 12 V sulla lampada, E–C quasi 0', fn: "Math.abs(measure(4, 5, 'lamp-open', true) - 11.982) < 0.005 && Math.abs(measure(1, 4, 'lamp-open', true) - 0.0179) < 0.003", value: true },
+    { name: 'risolutore: converge in ogni caso e con ogni coppia di puntali', fn: "(() => { for (const on of [true, false]) for (const f of ['ok','switch-dead','rb-open','cmd-5v','eb-open','eb-short','ec-short','ec-open','lamp-open']) { solve(f, on); for (let r = 1; r <= 5; r++) for (let b = 1; b <= 5; b++) solve(f, on, r, b); } return true; })()", value: true },
+    { name: 'pagina: comando a 5 V, aperto, puntali 2→5 mostra 5,15 V e la lampada accesa', fn: "(setFault('cmd-5v'), setSwitch(false), setProbes(2, 5), /5,15\\s*V/.test(document.getElementById('big').textContent) && +document.getElementById('lamp-fill').getAttribute('opacity') > 0.95)", value: true },
+    { name: 'pagina: tabella, comando a 5 V aperto, comando evidenziato', fn: "(setFault('cmd-5v'), setSwitch(false), document.querySelector('[data-key=vcmd]').classList.contains('evidence') && document.querySelector('[data-key=vec]').classList.contains('evidence'))", value: true },
+    { name: 'pagina: sano, comando aperto, lampada spenta', fn: "(setFault('ok'), setSwitch(false), +document.getElementById('lamp-fill').getAttribute('opacity') < 0.01)", value: true },
+    { name: 'quiz: i due gemelli danno «quasi giusto», gli altri no', fn: "/Quasi/.test(quizVerdict('eb-short', 'rb-open')) && /Quasi/.test(quizVerdict('rb-open', 'eb-short')) && quizVerdict('ec-short', 'rb-open') === 'Non è questo.' && quizVerdict('ok', 'ok') === 'Giusto!'", value: true },
+    { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
+  ],
   'resistor.html': [
     { name: '12 V, 1 kΩ → 12 mA', js: [setRange('v', 12), 'setOhms(1000)'], amps: 0.012 },
     { name: '9 V, 470 Ω → 19 mA', js: [setRange('v', 9), 'setOhms(470)'], amps: 0.01915 },

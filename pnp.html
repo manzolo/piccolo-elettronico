@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Il transistor PNP come interruttore dal lato del +: la base tirata giù, il confronto con l’NPN e la trappola del comando a 5 V. Funziona anche offline.">
+  <title>Transistor PNP · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .subtitle { display: block; margin: 4px 0 12px; color: var(--accent); font-size: 23px; font-weight: 600; }
+    .symbol-note, .hint { color: var(--muted); font-size: 14px; }
+    .symbol-note { margin-top: 6px; }
+    .circuit .base-flow .flow-arrow { stroke-width: 1.8; }
+    .circuit .collector-flow .flow-arrow { stroke-width: 3.8; }
+    .circuit .base-wire { stroke-width: 1.8; }
+    .symbol-arrow { fill: var(--wire); }
+    .shortcuts { display: flex; gap: 10px; margin-top: 10px; }
+    .shortcuts button { flex: 1; min-width: 0; min-height: 44px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--accent); font-weight: 650; cursor: pointer; }
+    .shortcuts button[aria-pressed="true"] { border-color: var(--accent); background: var(--water); }
+    .controls .hint { margin-top: 12px; }
+    .base-reading { margin-top: 8px; font-size: 18px; }
+    #base-current { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .state-message { margin-top: 14px; font-size: 20px; font-weight: 650; line-height: 1.4; }
+    #comparison { margin-top: 8px; font-size: 16px; }
+    .voltage-reading { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+    #collector-voltage { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .voltage-reading span { display: block; color: var(--muted); font-size: 14px; }
+    .analogy svg { margin: 10px 0 14px; }
+    .analogy p + p { margin-top: 10px; }
+    .graph { margin: 0 0 24px; padding: 16px 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .graph h2, .graph .hint { margin-inline: 8px; }
+    .graph .axis { stroke: var(--muted); stroke-width: 1; fill: none; }
+    .graph .grid { stroke: var(--line); stroke-width: 1; }
+    .graph .curve { stroke: var(--current); stroke-width: 3; fill: none; stroke-linejoin: round; }
+    .graph .limit { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .graph text { font-size: 13px; }
+    .graph .zone-label { fill: var(--ink); font-size: 13px; font-weight: 650; }
+    .repair p + p { margin-top: 10px; }
+    .table-wrap { overflow-x: auto; margin: 14px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    thead th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+    tbody th { font-weight: 650; }
+    .trap { margin: 0 0 24px; padding: 18px; border-radius: var(--radius); background: var(--current-soft); }
+    .trap h2 { color: var(--current); }
+    .trap p + p { margin-top: 10px; }
+    .voltage-reading output { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  </style>
+<style>.lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}.lab-link small{display:block;font-weight:400;opacity:.9}</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Transistor PNP</h1>
+        <span class="subtitle">l’NPN capovolto</span>
+        <p>Sta dal lato del +, fra l’alimentazione e il carico. Si accende tirando la base <strong>giù</strong>, circa 0,7 V sotto l’emettitore.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo e il pezzo vero</figcaption>
+        <svg viewBox="0 0 400 180" role="img" aria-labelledby="symbol-title symbol-description">
+          <title id="symbol-title">Transistor PNP e contenitore TO-92 visto di fronte</title>
+          <desc id="symbol-description">Base B a sinistra, emettitore E in alto, collettore C in basso. La freccia sull’emettitore entra: è un PNP. Il BC557, con il lato piatto verso di te e i piedini in basso, ha i piedini C, B, E da sinistra a destra.</desc>
+          <circle class="wire primary-symbol" cx="98" cy="80" r="43"/>
+          <path class="wire" d="M25 80 H82 M82 54 V106 M82 66 L117 43 V17 M82 94 L117 117 V143"/>
+          <path class="symbol-arrow" d="M88 62 L103 59 L97 50 Z"/>
+          <text x="26" y="69">B</text><text x="128" y="26">E</text><text x="128" y="143">C</text>
+          <text x="98" y="173" text-anchor="middle">PNP · freccia in dentro</text>
+          <path class="wire" d="M268 96 V140 M294 96 V140 M320 96 V140"/>
+          <path d="M254 96 V48 Q254 25 277 25 H311 Q334 25 334 48 V96 Z" fill="var(--wire)"/>
+          <text x="294" y="60" text-anchor="middle" style="fill:var(--surface);font-size:15px;font-weight:700">BC557</text>
+          <text x="294" y="82" text-anchor="middle" style="fill:var(--surface);font-size:12px">lato piatto</text>
+          <text x="268" y="158" text-anchor="middle">C</text><text x="294" y="158" text-anchor="middle">B</text><text x="320" y="158" text-anchor="middle">E</text>
+          <text x="294" y="178" text-anchor="middle">TO-92 · di fronte</text>
+        </svg>
+        <p class="symbol-note"><strong>B</strong>: base · <strong>E</strong>: emettitore, qui in alto, verso il + · <strong>C</strong>: collettore.</p>
+        <p class="symbol-note">L’ordine dei piedini cambia da modello a modello: guarda il datasheet (per il BC557: <strong>C B E</strong>).</p>
+      </figure>
+
+      <section class="experiment" aria-label="Prova il transistor PNP come interruttore">
+        <h2 class="section-label">Tira giù la base, la lampada si accende</h2>
+        <svg class="circuit" viewBox="0 0 360 316" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Un comando collegato al + accende una lampadina alimentata a 12 volt</title>
+          <desc id="circuit-description">L’emettitore è collegato al più dei 12 volt. Il generatore di comando sta fra emettitore e base, col più verso l’emettitore: tiene la base sotto l’emettitore. La corrente di base ha frecce sottili ed esce dalla base. La corrente grossa ha frecce spesse: parte dal più dei 12 volt, entra nell’emettitore, esce dal collettore, attraversa la lampadina da 120 ohm e torna al meno attraverso la massa.</desc>
+          <path class="wire" d="M320 143 V24 H220 V80 L193 98 M193 122 L220 141 V186 M220 234 V276 H320 V163"/>
+          <circle cx="220" cy="210" r="24" fill="var(--paper)"/>
+          <circle id="lamp-glow" cx="220" cy="210" r="30" fill="var(--current)" opacity="0"/>
+          <circle id="lamp-fill" cx="220" cy="210" r="24" fill="var(--current)" opacity="0"/>
+          <circle class="wire" cx="220" cy="210" r="24"/>
+          <path class="wire" d="M204 194 L236 226 M204 226 L236 194"/>
+          <text class="value" x="186" y="252" text-anchor="end">Lampadina</text><text x="186" y="272" text-anchor="end">carico · 120 Ω</text>
+          <path class="wire" d="M303 143 H337 M310 163 H330"/>
+          <text class="polarity" x="337" y="132">+</text><text class="polarity" x="337" y="187">−</text>
+          <text class="value" x="268" y="118">12 V</text>
+          <circle class="wire" cx="205" cy="110" r="39"/>
+          <path class="wire" d="M193 90 V130"/>
+          <path class="symbol-arrow" d="M199 94 L214 91 L208 82 Z"/>
+          <text class="value" x="159" y="102">B</text><text class="value" x="232" y="66">E</text><text class="value" x="234" y="160">C</text>
+          <path class="wire base-wire" d="M44 66 V24 H220 M44 86 V110 H193"/>
+          <circle cx="220" cy="24" r="3" fill="var(--wire)"/>
+          <path class="wire base-wire" d="M28 66 H60 M35 86 H53"/>
+          <text class="polarity" x="17" y="59">+</text><text class="polarity" x="17" y="104">−</text>
+          <text x="66" y="58">Comando</text>
+          <text id="base-voltage-label" class="value" x="66" y="82">0,50 V</text>
+          <text x="76" y="132">corrente</text>
+          <text x="76" y="151">di base</text>
+          <text x="20" y="182">base da massa</text>
+          <text id="base-ground-label" class="value" x="20" y="203">11,50 V</text>
+          <path class="wire" d="M220 276 V289 M208 289 H232 M212 294 H228 M216 299 H224"/>
+          <circle cx="220" cy="276" r="3" fill="var(--wire)"/>
+          <text x="263" y="306">massa · −</text>
+          <path id="collector-path" d="M320 141 V24 H220 V80 L193 98 V122 L220 141 V276 H320 V165" fill="none" stroke="none"/>
+          <path id="base-path" d="M44 64 V24 H220 V80 L193 98 V110 H44 V88" fill="none" stroke="none"/>
+          <mask id="outside-transistor" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="316">
+            <rect width="360" height="316" fill="white"/><circle cx="205" cy="110" r="41" fill="black"/>
+          </mask>
+          <g mask="url(#outside-transistor)">
+            <g id="collector-arrows" class="collector-flow" aria-hidden="true"></g>
+            <g id="base-arrows" class="base-flow" aria-hidden="true"></g>
+          </g>
+        </svg>
+        <div class="controls">
+          <div class="control">
+            <label for="veb">Quanto la base sta sotto l’emettitore <output id="voltage-value" for="veb">0,50 V</output></label>
+            <input id="veb" type="range" min="0" max="0.90" step="0.01" value="0.50" aria-valuetext="0,50 V" aria-describedby="control-hint">
+            <div class="range-limits" aria-hidden="true"><span>0 V</span><span>0,90 V</span></div>
+          </div>
+          <div class="shortcuts" role="group" aria-label="Prova tre tensioni">
+            <button type="button" data-voltage="0.50" aria-pressed="true">0,5 V</button>
+            <button type="button" data-voltage="0.70" aria-pressed="false">0,7 V</button>
+            <button type="button" data-voltage="0.80" aria-pressed="false">0,8 V</button>
+          </div>
+          <p id="control-hint" class="hint">Frecce sottili: corrente di base, che qui <strong>esce</strong> dalla base. Spesse: corrente nella lampadina. Corrono dal + al −.</p>
+          <p class="hint">Qui regoli direttamente la tensione fra E e B. Al banco, una resistenza in serie alla base limita la sua corrente.</p>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Correnti e stato del transistor" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">Nel collettore · la lampadina</h2>
+        <output id="big" for="veb" data-amps="0" data-ib="0" data-ic="0" data-vce="12" data-vb="11.5" data-state="off">0 µA</output>
+        <p id="zero-note" hidden>(praticamente niente)</p>
+        <p class="base-reading">Dalla base: <output id="base-current" for="veb">0 µA</output> <span id="base-zero-note" hidden>(praticamente niente)</span></p>
+        <p id="state-message" class="state-message">Spento: la base è troppo vicina all’emettitore. Sotto circa 0,6 V di differenza il transistor è chiuso.</p>
+        <p id="comparison" hidden></p>
+        <p class="voltage-reading"><output id="base-ground" for="veb">11,5 V</output><span>sulla base, col nero sulla massa · acceso vuol dire circa 11,3 V, non 0,7</span></p>
+        <p class="voltage-reading"><output id="collector-voltage" for="veb">12 V</output><span>ai capi del transistor · fra E e C</span></p>
+      </section>
+
+      <section class="analogy" aria-labelledby="side-title">
+        <h2 id="side-title">Fianco a fianco con l’NPN</h2>
+        <svg viewBox="0 0 360 252" role="img" aria-labelledby="side-diagram-title side-description">
+          <title id="side-diagram-title">Dove sta l’NPN e dove sta il PNP</title>
+          <desc id="side-description">A sinistra l’NPN: dal più dei 12 volt la corrente passa prima nella lampadina, poi nel transistor, poi va a massa. Il transistor sta in basso e si accende con la base a 0,7 volt da massa. A destra il PNP: dal più la corrente passa prima nel transistor, poi nella lampadina, poi a massa. Il transistor sta in alto e si accende con la base a 11,3 volt da massa, cioè 0,7 volt sotto i 12.</desc>
+          <text class="zone-label" x="90" y="16" text-anchor="middle">NPN · in basso</text>
+          <text class="zone-label" x="270" y="16" text-anchor="middle">PNP · in alto</text>
+          <text x="90" y="37" text-anchor="middle">+12 V</text><text x="270" y="37" text-anchor="middle">+12 V</text>
+          <path class="wire" d="M60 44 H120 M90 44 V60 M90 104 V126 M90 174 V196 M240 44 H300 M270 44 V58 M270 106 V128 M270 172 V196"/>
+          <path class="wire" d="M78 196 H102 M82 201 H98 M86 206 H94 M258 196 H282 M262 201 H278 M266 206 H274"/>
+          <circle class="wire" cx="90" cy="82" r="22"/><path class="wire" d="M75 67 L105 97 M75 97 L105 67"/>
+          <circle class="wire" cx="90" cy="150" r="24"/><text x="90" y="155" text-anchor="middle" style="font-size:12px">NPN</text>
+          <path class="wire base-wire" d="M44 150 H66"/><circle cx="44" cy="150" r="3" fill="var(--wire)"/><text x="40" y="140" text-anchor="end" style="font-size:12px">B</text>
+          <circle class="wire" cx="270" cy="82" r="24"/><text x="270" y="87" text-anchor="middle" style="font-size:12px">PNP</text>
+          <path class="wire base-wire" d="M224 82 H246"/><circle cx="224" cy="82" r="3" fill="var(--wire)"/><text x="220" y="72" text-anchor="end" style="font-size:12px">B</text>
+          <circle class="wire" cx="270" cy="150" r="22"/><path class="wire" d="M255 135 L285 165 M255 165 L285 135"/>
+          <text x="90" y="228" text-anchor="middle" style="font-size:13px">acceso: base a 0,7 V</text>
+          <text x="90" y="246" text-anchor="middle" style="font-size:13px">spento: base a 0 V</text>
+          <text x="270" y="228" text-anchor="middle" style="font-size:13px">acceso: base a 11,3 V</text>
+          <text x="270" y="246" text-anchor="middle" style="font-size:13px">spento: base a 12 V</text>
+        </svg>
+        <p>Il comando si guarda sempre <strong>dall’emettitore</strong>. Nell’NPN l’emettitore è a massa, così «0,7 V sopra l’emettitore» e «0,7 V da massa» sono la stessa cosa. Nel PNP l’emettitore è a 12 V: la base accesa sta a 11,3 V da massa.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col"></th><th scope="col">NPN</th><th scope="col">PNP</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Dove sta</th><td>fra carico e massa</td><td>fra il + e il carico</td></tr>
+              <tr><th scope="row">La freccia</th><td>esce</td><td>entra</td></tr>
+              <tr><th scope="row">Per accenderlo</th><td>base 0,7 V <strong>sopra</strong> l’emettitore</td><td>base 0,7 V <strong>sotto</strong> l’emettitore</td></tr>
+              <tr><th scope="row">Per spegnerlo</th><td>base a 0 V, come l’emettitore</td><td>base a 12 V, come l’emettitore</td></tr>
+              <tr><th scope="row">La corrente di base</th><td>entra</td><td>esce</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>La saracinesca è la stessa dell’NPN, montata a testa in giù: per ogni goccia che esce dalla base ne passano circa cento fra emettitore e collettore, finché il carico non dice basta.</p>
+      </section>
+
+      <section class="trap" aria-labelledby="trap-title">
+        <h2 id="trap-title">La trappola del comando a 5 V</h2>
+        <p>Un comando a 5 V, come quello di una scheda a microcontrollore, ha due stati: 0 V e 5 V. Per un PNP con l’emettitore a 12 V sono 12 V e 7 V <strong>sotto</strong> l’emettitore: tutti e due accendono. La lampada non si spegne mai.</p>
+        <p>Per spegnerlo la base deve tornare fin quasi ai 12 V. Di solito ci pensa un NPN piccolo: quando conduce tira giù la base del PNP, quando è spento una resistenza la riporta a 12 V.</p>
+        <p class="hint">E c’è di più: quando il comando è a 5 V, la corrente che esce dalla base del PNP entra nel piedino del comando, al contrario di come dovrebbe. Può rovinarlo.</p>
+      </section>
+
+      <section class="graph" aria-labelledby="graph-title">
+        <h2 id="graph-title">Dove cambia tutto</h2>
+        <svg viewBox="0 0 360 274" role="img" aria-labelledby="plot-title plot-description">
+          <title id="plot-title">Corrente di collettore al variare della tensione fra emettitore e base</title>
+          <desc id="plot-description">La corrente cresce rapidamente, poi si ferma a circa 98 milliampere, il massimo del carico. Il punto segue il cursore. Le zone sono spento, si apre e saturo.</desc>
+          <text x="42" y="19">Collettore · mA</text>
+          <rect id="off-zone" x="42" y="76" width="0" height="144" fill="var(--track)" opacity="0.4"/>
+          <rect id="active-zone" x="42" y="76" width="0" height="144" fill="var(--current)" opacity="0.1"/>
+          <rect id="saturated-zone" x="42" y="76" width="0" height="144" fill="var(--accent)" opacity="0.13"/>
+          <text id="off-zone-label" class="zone-label" x="120" y="62" text-anchor="middle">spento</text>
+          <text id="active-zone-label" class="zone-label" x="255" y="62" text-anchor="middle">si apre</text>
+          <text id="saturated-zone-label" class="zone-label" x="324" y="41" text-anchor="middle">saturo</text>
+          <path id="saturated-leader" class="axis" d="M324 46 V70"/>
+          <path class="grid" d="M42 148 H344 M42 76 H344"/>
+          <path class="axis" d="M42 74 V220 H344"/>
+          <text x="34" y="224" text-anchor="end">0</text><text x="34" y="152" text-anchor="end">50</text><text x="34" y="80" text-anchor="end">100</text>
+          <text x="42" y="240" text-anchor="middle">0</text><text x="143" y="240" text-anchor="middle">0,3</text><text x="243" y="240" text-anchor="middle">0,6</text><text x="344" y="240" text-anchor="middle">0,9</text>
+          <text x="193" y="266" text-anchor="middle">Emettitore-base · V</text>
+          <line id="load-limit" class="limit" x1="42" x2="344" y1="78" y2="78"/>
+          <text x="51" y="100" style="fill:var(--accent)">massimo del carico</text>
+          <path id="current-curve" class="curve" d=""/>
+          <path id="point-guide" class="limit" d=""/>
+          <circle id="graph-point" cx="42" cy="220" r="5" fill="var(--current)" stroke="var(--surface)" stroke-width="2"/>
+        </svg>
+        <p class="hint">Modello semplificato, a temperatura fissa: la stessa curva dell’NPN, con la tensione presa fra emettitore e base. Il guadagno di circa 100 e la tensione di apertura cambiano nei transistor reali.</p>
+      </section>
+
+      <a class="lab-link" href="pnp-faults.html"><span>Guasti col PNP<small>Il comando a 5 V che non spegne, la base aperta, il corto fra emettitore e collettore.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Circuito acceso, multimetro in <strong>volt DC</strong>. Misura fra emettitore e base: rosso sull’emettitore, nero sulla base. Circa <strong>0,7 V</strong>: la base riceve il comando. <strong>0 V</strong>: il comando non tira giù la base, la resistenza di base è interrotta, oppure emettitore e base sono in corto dentro il transistor; separa i casi a circuito spento (ohm sulla resistenza, prova diodi fra base ed emettitore).</p>
+        <p>Se c’è il comando ma la lampada è spenta, misura fra emettitore e collettore. Circa <strong>0,2 V</strong>: il transistor conduce; controlla il carico e i suoi collegamenti. <strong>Tutta la tensione di alimentazione</strong>: il transistor può essere interrotto; verifica anche i piedini, che nel PNP si scambiano facilmente con quelli dell’NPN.</p>
+        <p>Se la lampada resta accesa col comando spento, misura la base col nero sulla massa. Se sta sotto gli 11,5 V circa, il comando non la riporta su: è la trappola dei 5 V, o la resistenza che tira su manca. Se sta a 12 V e la lampada è accesa lo stesso, sospetta un corto fra emettitore e collettore.</p>
+      </aside>
+    </main>
+
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="mosfet.html" rel="prev"><span>Scheda precedente</span>← MOSFET</a>
+      <a href="index.html" rel="next"><span>Successiva · fine delle schede</span>Indice →</a>
+    </nav>
+  </div>
+  <script>
+    (() => {
+      'use strict';
+
+      const VCC = 12;
+      const RLOAD = 120;
+      const VCESAT = 0.2;
+      const BETA = 100;
+      const IS_B = 8.8e-11;
+      const N = 1.8;
+      const VT = 0.025852;
+      const icmax = (VCC - VCESAT) / RLOAD;
+
+      // Modello puro: lo stesso dell'NPN, con la tensione presa fra emettitore e base.
+      // vb è la tensione della base misurata da massa (emettitore a 12 V).
+      window.model = veb => {
+        const ib = IS_B * (Math.exp(veb / (N * VT)) - 1);
+        const ic = Math.min(BETA * ib, icmax);
+        const vce = VCC - ic * RLOAD;
+        const vb = VCC - veb;
+        const state = ic < 0.005 ? 'off' : BETA * ib >= icmax ? 'saturated' : 'active';
+        return { ib, ic, vce, vb, state };
+      };
+
+      const byId = id => document.getElementById(id);
+      const input = byId('veb');
+      const big = byId('big');
+      const shortcuts = [...document.querySelectorAll('[data-voltage]')];
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const number = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+      const smallVoltage = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const formatVolts = volts => `${volts < 1 ? smallVoltage.format(volts) : number.format(volts)} V`;
+      const formatBase = volts => `${smallVoltage.format(volts)} V`;
+      const formatCurrent = amps => {
+        if (amps < 0.0000001) return '0 µA';
+        if (amps < 0.001) return `${number.format(amps * 1000000)} µA`;
+        return `${number.format(amps * 1000)} mA`;
+      };
+      const stateMessages = {
+        off: 'Spento: la base è troppo vicina all’emettitore. Sotto circa 0,6 V di differenza il transistor è chiuso.',
+        active: 'Si apre: la corrente grossa è circa 100 volte quella che esce dalla base.',
+        saturated: 'Saturo: la saracinesca è tutta aperta. Il carico non lascia passare di più: tirare ancora giù la base non serve.'
+      };
+
+      const speedFor = amps => amps < 0.0000001 ? 0 : Math.min(190, 14 * Math.sqrt(amps * 1000));
+      function makeFlow(pathId, groupId, count, size) {
+        const path = byId(pathId);
+        const group = byId(groupId);
+        const length = path.getTotalLength();
+        const arrows = Array.from({ length: count }, () => {
+          const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          arrow.setAttribute('d', `M-${size} -${size * 0.8} L0 0 L-${size} ${size * 0.8}`);
+          arrow.setAttribute('class', 'flow-arrow');
+          group.appendChild(arrow);
+          return arrow;
+        });
+        return { path, group, length, arrows, speed: 0, offset: 0 };
+      }
+      const collectorFlow = makeFlow('collector-path', 'collector-arrows', 13, 5);
+      const baseFlow = makeFlow('base-path', 'base-arrows', 9, 4);
+      const flows = [collectorFlow, baseFlow];
+      let lastTime = null;
+      let frameId = null;
+
+      function drawArrows() {
+        flows.forEach(flow => {
+          flow.arrows.forEach((arrow, index) => {
+            const distance = (flow.offset + index * flow.length / flow.arrows.length) % flow.length;
+            const point = flow.path.getPointAtLength(distance);
+            const before = flow.path.getPointAtLength(Math.max(0, distance - 0.5));
+            const after = flow.path.getPointAtLength(Math.min(flow.length, distance + 0.5));
+            const angle = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI;
+            arrow.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${angle})`);
+          });
+        });
+      }
+      const shouldAnimate = () => flows.some(flow => flow.speed > 0) && !motionPreference.matches && !document.hidden;
+      function animate(time) {
+        frameId = null;
+        if (lastTime !== null) {
+          const elapsed = Math.min((time - lastTime) / 1000, 0.05);
+          flows.forEach(flow => { flow.offset = (flow.offset + flow.speed * elapsed) % flow.length; });
+        }
+        lastTime = time;
+        drawArrows();
+        if (shouldAnimate()) frameId = requestAnimationFrame(animate);
+      }
+      function syncAnimation() {
+        if (frameId !== null) cancelAnimationFrame(frameId);
+        frameId = null;
+        lastTime = null;
+        drawArrows();
+        if (shouldAnimate()) frameId = requestAnimationFrame(animate);
+      }
+
+      const plotX = volts => 42 + volts / 0.9 * 302;
+      const plotY = amps => 220 - amps / 0.1 * 144;
+      function drawGraph() {
+        const activeVoltage = N * VT * Math.log(0.005 / (BETA * IS_B) + 1);
+        const saturatedVoltage = N * VT * Math.log(icmax / (BETA * IS_B) + 1);
+        const activeX = plotX(activeVoltage);
+        const saturatedX = plotX(saturatedVoltage);
+        byId('off-zone').setAttribute('width', activeX - 42);
+        byId('active-zone').setAttribute('x', activeX);
+        byId('active-zone').setAttribute('width', saturatedX - activeX);
+        byId('saturated-zone').setAttribute('x', saturatedX);
+        byId('saturated-zone').setAttribute('width', 344 - saturatedX);
+        byId('off-zone-label').setAttribute('x', (42 + activeX) / 2);
+        byId('active-zone-label').setAttribute('x', (activeX + saturatedX) / 2);
+        const saturatedCenter = (saturatedX + 344) / 2;
+        byId('saturated-zone-label').setAttribute('x', saturatedCenter);
+        byId('saturated-leader').setAttribute('d', `M${saturatedCenter} 46 V70`);
+        const points = Array.from({ length: 451 }, (_, index) => {
+          const volts = index * 0.002;
+          return `${index === 0 ? 'M' : 'L'}${plotX(volts)} ${plotY(window.model(volts).ic)}`;
+        });
+        byId('current-curve').setAttribute('d', points.join(' '));
+        byId('load-limit').setAttribute('y1', plotY(icmax));
+        byId('load-limit').setAttribute('y2', plotY(icmax));
+      }
+
+      function update() {
+        const volts = Number(input.value);
+        const { ib, ic, vce, vb, state } = window.model(volts);
+        const voltageText = formatVolts(volts);
+        input.setAttribute('aria-valuetext', voltageText);
+        byId('voltage-value').textContent = voltageText;
+        byId('base-voltage-label').textContent = voltageText;
+        byId('base-ground-label').textContent = formatBase(vb);
+        byId('base-ground').textContent = formatBase(vb);
+        big.dataset.amps = String(ic);
+        big.dataset.ib = String(ib);
+        big.dataset.ic = String(ic);
+        big.dataset.vce = String(vce);
+        big.dataset.vb = String(vb);
+        big.dataset.state = state;
+        big.textContent = formatCurrent(ic);
+        byId('zero-note').hidden = ic >= 0.0000001;
+        byId('base-current').textContent = formatCurrent(ib);
+        byId('base-zero-note').hidden = ib >= 0.0000001;
+        byId('state-message').textContent = stateMessages[state];
+        byId('comparison').hidden = state !== 'active';
+        byId('comparison').textContent = `${formatCurrent(ib)} dalla base → ${formatCurrent(ic)} nel collettore`;
+        byId('collector-voltage').textContent = formatVolts(vce);
+        shortcuts.forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.voltage) === volts)));
+
+        const opening = ic / icmax;
+        const light = state === 'off' ? 0 : opening;
+        byId('lamp-fill').setAttribute('opacity', String(light));
+        byId('lamp-glow').setAttribute('opacity', String(light * 0.18));
+        byId('graph-point').setAttribute('cx', plotX(volts));
+        byId('graph-point').setAttribute('cy', plotY(ic));
+        byId('point-guide').setAttribute('d', `M${plotX(volts)} 220 V${plotY(ic)}`);
+        byId('plot-description').textContent = `A ${voltageText} fra emettitore e base, il collettore porta ${formatCurrent(ic)}. Massimo del carico: ${formatCurrent(icmax)}. ${stateMessages[state]}`;
+        collectorFlow.speed = speedFor(ic);
+        baseFlow.speed = speedFor(ib);
+        flows.forEach(flow => { flow.group.style.opacity = flow.speed === 0 ? '0' : '1'; });
+        syncAnimation();
+      }
+
+      input.addEventListener('input', update);
+      shortcuts.forEach(button => button.addEventListener('click', () => {
+        input.value = button.dataset.voltage;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }));
+      motionPreference.addEventListener('change', syncAnimation);
+      document.addEventListener('visibilitychange', syncAnimation);
+      drawGraph();
+      update();
+    })();
+  </script>
+</body>
+</html>
