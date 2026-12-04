@@ -143,6 +143,43 @@ const cards = {
     { name: 'quiz: i due gemelli danno «quasi giusto», gli altri no', fn: "/Quasi/.test(quizVerdict('eb-short', 'rb-open')) && /Quasi/.test(quizVerdict('rb-open', 'eb-short')) && quizVerdict('ec-short', 'rb-open') === 'Non è questo.' && quizVerdict('ok', 'ok') === 'Giusto!'", value: true },
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
   ],
+  // Relè: bobina 400 Ω; 12 V → 12 / 400 = 30 mA, 12 × 0,03 = 0,36 W; 6 V → 15 mA.
+  // Aggancia a 8,5 V, si stacca sotto 4 V: a 6 V resta com'era (12 → 6 agganciato, 0 → 6 a riposo).
+  'relay.html': [
+    { name: '12 V → 30 mA, agganciato', js: [setRange('vcoil', 12)], amps: 0.03, attrs: { state: 'engaged' }, num: { watts: 0.36 } },
+    { name: '12 V poi 6 V → 15 mA, resta agganciato', js: [setRange('vcoil', 12), setRange('vcoil', 6)], amps: 0.015, attrs: { state: 'engaged' } },
+    { name: '0 V poi 6 V → resta a riposo', js: [setRange('vcoil', 0), setRange('vcoil', 6)], amps: 0.015, attrs: { state: 'released' } },
+    { name: '12 V poi 3,9 V → si stacca', js: [setRange('vcoil', 12), setRange('vcoil', 3.9)], amps: 0.00975, attrs: { state: 'released' } },
+    { name: 'da 0: 8,4 V a riposo, 8,5 V aggancia', fn: `(${setRange('vcoil', 8.4)}, document.getElementById('big').dataset.state === 'released') && (${setRange('vcoil', 8.5)}, document.getElementById('big').dataset.state === 'engaged')`, value: true },
+    { name: 'pagina: agganciato accende NA e spegne NC', fn: `(${setRange('vcoil', 12)}, document.getElementById('na-fill').getAttribute('opacity') === '1' && document.getElementById('nc-fill').getAttribute('opacity') === '0')`, value: true },
+    { name: 'pagina: a 6 V da 12 spiega la memoria', fn: `(${setRange('vcoil', 12)}, ${setRange('vcoil', 6)}, /perché lo era già/.test(document.getElementById('memory-message').textContent))`, value: true },
+  ],
+  // Laboratorio del relè: comando 5 V con 25 Ω, 1 kΩ di base, NPN di Ebers–Moll (IS 1e-14 A, guadagno 100),
+  // bobina 400 Ω col diodo (IS 1e-9 A, N 1,8), contatto 0,05 Ω (bruciato 5 Ω), lampada 24 Ω.
+  // Valori attesi da un conto indipendente in Python (Newton con jacobiano numerico, voltmetro da 10 MΩ fra i puntali):
+  //   sano chiuso: bobina 11,941, C–E 0,0593, B–E 0,748, R di base 4,148, contatto 0,0249, lampada 11,975;
+  //   contatto bruciato: 12 × 5 / 29 = 2,069 sul contatto; diodo girato: bobina 0,922, C–E 11,078;
+  //   bobina aperta: 11,982 sulla bobina; aperta e comando aperto: C–E 0,0101.
+  'relay-faults.html': [
+    { name: 'sano: bobina ≈ 11,94 V', fn: "measure(1, 4, 'ok', true)", value: 11.9407, tol: 0.003 },
+    { name: 'sano: collettore–emettitore ≈ 0,059 V', fn: "measure(4, 6, 'ok', true)", value: 0.0593, tol: 0.002 },
+    { name: 'sano: contatto ≈ 25 mV', fn: "measure(1, 5, 'ok', true)", value: 0.0249, tol: 0.001 },
+    { name: 'sano, comando aperto: contatto 12 V, lampada 0', fn: "Math.abs(measure(1, 5, 'ok', false) - 12) < 0.01 && Math.abs(measure(5, 6, 'ok', false)) < 0.01", value: true },
+    { name: 'contatti bruciati: 2,07 V sul contatto, lampada 9,93 V', fn: "Math.abs(measure(1, 5, 'contact-burnt', true) - 2.069) < 0.003 && Math.abs(measure(5, 6, 'contact-burnt', true) - 9.931) < 0.003", value: true },
+    { name: 'contatti incollati, comando aperto: lampada accesa, bobina 0', fn: "Math.abs(measure(5, 6, 'contact-stuck', false) - 11.975) < 0.003 && Math.abs(measure(1, 4, 'contact-stuck', false)) < 0.01", value: true },
+    { name: 'bobina aperta: 11,98 V sulla bobina, lampada spenta', fn: "Math.abs(measure(1, 4, 'coil-open', true) - 11.982) < 0.003 && Math.abs(measure(5, 6, 'coil-open', true)) < 0.01", value: true },
+    { name: 'bobina aperta, comando aperto: C–E ≈ 0 invece di 12', fn: "measure(4, 6, 'coil-open', false)", value: 0.0101, tol: 0.003 },
+    { name: 'diodo girato: bobina 0,92 V, C–E 11,08 V', fn: "Math.abs(measure(1, 4, 'diode-reversed', true) - 0.9224) < 0.003 && Math.abs(measure(4, 6, 'diode-reversed', true) - 11.0776) < 0.003", value: true },
+    { name: 'R di base aperta: B–E 0, R ≈ 4,43 V', fn: "Math.abs(measure(3, 6, 'rb-open', true)) < 0.01 && Math.abs(measure(2, 3, 'rb-open', true) - 4.4258) < 0.005", value: true },
+    { name: 'diodo mancante, prima dell’apertura: uguale a sano', fn: "[[1,4],[4,6],[1,5]].every(([r,b]) => Math.abs(measure(r, b, 'diode-missing', true) - measure(r, b, 'ok', true)) < 1e-9)", value: true },
+    { name: 'colpo col diodo: 12 + 1,8 × 25,85 mV × ln(3e7) ≈ 12,80 V', fn: 'coilKick(true)', value: 12.802, tol: 0.003 },
+    { name: 'pagina: diodo mancante, apri il comando: transistor in corto, lampada accesa', fn: "(setFault('diode-missing'), setProbes(4, 6), setSwitch(false), transistorKilled() && relayEngaged() && Math.abs(+document.getElementById('big').dataset.volts) < 0.01 && +document.getElementById('lamp-fill').getAttribute('opacity') > 0.95)", value: true },
+    { name: 'pagina: sano, apri il comando: il diodo ferma il colpo, lampada spenta', fn: "(setFault('ok'), setSwitch(false), !transistorKilled() && !relayEngaged() && /12,80\\s*V/.test(document.getElementById('kick-note').textContent) && +document.getElementById('lamp-fill').getAttribute('opacity') < 0.01)", value: true },
+    { name: 'pagina: un guasto nuovo ripara il transistor', fn: "(setFault('diode-missing'), setSwitch(false), setFault('diode-missing'), !transistorKilled() && relayEngaged() && document.getElementById('switch').dataset.on === '1')", value: true },
+    { name: 'pagina: tabella, contatti bruciati, contatto evidenziato', fn: "(setFault('contact-burnt'), document.querySelector('[data-key=vcontact]').classList.contains('evidence') && !document.querySelector('[data-key=vcoil]').classList.contains('changed'))", value: true },
+    { name: 'risolutore: converge in ogni caso e con ogni coppia di puntali', fn: "(() => { for (const on of [true, false]) for (const k of [false, true]) for (const f of ['ok','rb-open','coil-open','diode-missing','diode-reversed','contact-burnt','contact-stuck']) for (let r = 1; r <= 6; r++) for (let b = 1; b <= 6; b++) measure(r, b, f, on, k); return true; })()", value: true },
+    { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
+  ],
   'resistor.html': [
     { name: '12 V, 1 kΩ → 12 mA', js: [setRange('v', 12), 'setOhms(1000)'], amps: 0.012 },
     { name: '9 V, 470 Ω → 19 mA', js: [setRange('v', 9), 'setOhms(470)'], amps: 0.01915 },

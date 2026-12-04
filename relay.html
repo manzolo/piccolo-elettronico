@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Il relè: una bobina che muove un contatto, COM, NA e NC, aggancia e sgancia a tensioni diverse, il colpo all’apertura e il diodo. Funziona anche offline.">
+  <title>Relè · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .subtitle { display: block; margin: 4px 0 12px; color: var(--accent); font-size: 23px; font-weight: 600; }
+    .symbol-note, .hint { color: var(--muted); font-size: 14px; }
+    .symbol-note { margin-top: 6px; }
+    .circuit .base-flow .flow-arrow { stroke-width: 1.8; }
+    .circuit .collector-flow .flow-arrow { stroke-width: 3.8; }
+    .circuit .base-wire { stroke-width: 1.8; }
+    .symbol-arrow { fill: var(--wire); }
+    .shortcuts { display: flex; gap: 10px; margin-top: 10px; }
+    .shortcuts button { flex: 1; min-width: 0; min-height: 44px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--accent); font-weight: 650; cursor: pointer; }
+    .shortcuts button[aria-pressed="true"] { border-color: var(--accent); background: var(--water); }
+    .controls .hint { margin-top: 12px; }
+    .base-reading { margin-top: 8px; font-size: 18px; }
+    #base-current { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .state-message { margin-top: 14px; font-size: 20px; font-weight: 650; line-height: 1.4; }
+    #comparison { margin-top: 8px; font-size: 16px; }
+    .voltage-reading { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+    #collector-voltage { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .voltage-reading span { display: block; color: var(--muted); font-size: 14px; }
+    .analogy svg { margin: 10px 0 14px; }
+    .analogy p + p { margin-top: 10px; }
+    .graph { margin: 0 0 24px; padding: 16px 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .graph h2, .graph .hint { margin-inline: 8px; }
+    .graph .axis { stroke: var(--muted); stroke-width: 1; fill: none; }
+    .graph .grid { stroke: var(--line); stroke-width: 1; }
+    .graph .curve { stroke: var(--current); stroke-width: 3; fill: none; stroke-linejoin: round; }
+    .graph .limit { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .graph text { font-size: 13px; }
+    .graph .zone-label { fill: var(--ink); font-size: 13px; font-weight: 650; }
+    .repair p + p { margin-top: 10px; }
+    .table-wrap { overflow-x: auto; margin: 14px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    thead th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+    tbody th { font-weight: 650; }
+    .trap { margin: 0 0 24px; padding: 18px; border-radius: var(--radius); background: var(--current-soft); }
+    .trap h2 { color: var(--current); }
+    .trap p + p { margin-top: 10px; }
+    .loop-line { fill: none; stroke: var(--current); stroke-width: 2.5; }
+    .graph .grid { stroke: var(--line); }
+    .voltage-reading output { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  </style>
+<style>.lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}.lab-link small{display:block;font-weight:400;opacity:.9}</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Relè</h1>
+        <span class="subtitle">un interruttore mosso da un magnete</span>
+        <p>Una bobina diventa una calamita e tira una levetta: la levetta sposta un contatto. Il circuito della bobina e quello del contatto non si toccano.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo e il pezzo vero</figcaption>
+        <svg viewBox="0 0 400 190" role="img" aria-labelledby="symbol-title symbol-description">
+          <title id="symbol-title">Relè: la bobina e il contatto con COM, NA e NC</title>
+          <desc id="symbol-description">A sinistra la bobina, un rettangolo con due fili. Una linea tratteggiata la collega al contatto: il comune COM tocca il contatto NC a riposo e passa su NA quando la bobina è alimentata. A destra il pezzo vero: una scatoletta con cinque piedini, due per la bobina e tre per il contatto.</desc>
+          <rect class="wire primary-symbol" x="34" y="56" width="44" height="64"/>
+          <path class="wire" d="M40 64 L72 112"/>
+          <path class="wire" d="M56 20 V56 M56 120 V156"/>
+          <path class="wire" d="M78 88 H136" style="stroke-dasharray:5 5"/>
+          <path class="wire" d="M150 156 V128 L172 92"/>
+          <circle cx="150" cy="128" r="3" fill="var(--wire)"/>
+          <path class="wire" d="M178 92 H196 V20 M178 128 H196 V156"/>
+          <circle cx="176" cy="92" r="3" fill="var(--wire)"/><circle cx="176" cy="128" r="3" fill="var(--wire)"/>
+          <text x="56" y="176" text-anchor="middle">bobina</text>
+          <text x="128" y="176" text-anchor="middle">COM</text><text x="206" y="34">NC</text><text x="206" y="156">NA</text>
+          <rect x="262" y="24" width="112" height="104" rx="6" fill="var(--wire)"/>
+          <text x="318" y="64" text-anchor="middle" style="fill:var(--surface);font-size:15px;font-weight:700">RELÈ</text>
+          <text x="318" y="86" text-anchor="middle" style="fill:var(--surface);font-size:12px">bobina 12 V⎓</text>
+          <text x="318" y="104" text-anchor="middle" style="fill:var(--surface);font-size:12px">contatto 10 A</text>
+          <path class="wire" d="M276 128 V150 M298 128 V150 M318 128 V150 M338 128 V150 M358 128 V150"/>
+          <text x="318" y="174" text-anchor="middle">5 piedini · visto di fronte</text>
+        </svg>
+        <p class="symbol-note"><strong>COM</strong>: il comune, la levetta · <strong>NC</strong>: normalmente chiuso, tocca COM a riposo · <strong>NA</strong>: normalmente aperto, tocca COM quando la bobina tira. Sui pezzi stranieri NA si chiama <strong>NO</strong>.</p>
+        <p class="symbol-note">Quale piedino è quale cambia da modello a modello: di solito è stampato sul relè, se no c’è il datasheet.</p>
+      </figure>
+
+      <section class="experiment" aria-label="Prova il relè">
+        <h2 class="section-label">Dai tensione alla bobina</h2>
+        <svg class="circuit" viewBox="0 0 360 340" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Il meccanismo del relè e i suoi due circuiti</title>
+          <desc id="circuit-description">A sinistra il circuito della bobina: un comando regolabile alimenta la bobina avvolta su un nucleo. Sopra il nucleo c’è una levetta incernierata a sinistra, tenuta su da una molla. A destra il circuito del contatto: una pila da 24 volt e due lampade, una sul contatto NC e una sul contatto NA. A riposo la levetta tocca NC e si accende la lampada NC; quando la bobina tira, la levetta scende su NA e si accende la lampada NA.</desc>
+          <path class="wire" d="M150 40 H200"/>
+          <path id="spring" class="wire" d="" style="stroke-width:2"/>
+          <rect x="70" y="150" width="40" height="80" rx="3" fill="var(--track)"/>
+          <path class="wire coil-wind" d="M66 158 H114 M66 168 H114 M66 178 H114 M66 188 H114 M66 198 H114 M66 208 H114 M66 218 H114"/>
+          <path id="core-glow" d="M70 150 H110" stroke="var(--current)" stroke-width="5" opacity="0"/>
+          <g id="lever">
+            <rect x="50" y="139" width="172" height="7" rx="2" fill="var(--wire)"/>
+            <circle cx="222" cy="142.5" r="4.5" fill="var(--current)"/>
+          </g>
+          <circle cx="50" cy="143" r="5" fill="var(--surface)" stroke="var(--wire)" stroke-width="2.5"/>
+          <path class="wire" d="M226 101 H281 M309 101 H330 V220 M226 150 H281 M309 150 H330"/>
+          <circle cx="226" cy="101" r="4" fill="var(--wire)"/><circle cx="226" cy="150" r="4" fill="var(--wire)"/><circle cx="330" cy="150" r="3" fill="var(--wire)"/>
+          <circle id="nc-glow" cx="295" cy="101" r="19" fill="var(--current)" opacity="0"/>
+          <circle id="nc-fill" cx="295" cy="101" r="14" fill="var(--current)" opacity="0"/>
+          <circle class="wire" cx="295" cy="101" r="14" fill="none"/><path class="wire" d="M285 91 L305 111 M285 111 L305 91"/>
+          <circle id="na-glow" cx="295" cy="150" r="19" fill="var(--current)" opacity="0"/>
+          <circle id="na-fill" cx="295" cy="150" r="14" fill="var(--current)" opacity="0"/>
+          <circle class="wire" cx="295" cy="150" r="14" fill="none"/><path class="wire" d="M285 140 L305 160 M285 160 L305 140"/>
+          <text x="234" y="90">NC</text><text x="234" y="174">NA</text>
+          <path class="wire" d="M314 220 H346 M321 240 H339 M330 240 V320 H30 V143 H45"/>
+          <text class="polarity" x="346" y="212">+</text><text class="polarity" x="346" y="262">−</text>
+          <text class="value" x="308" y="236" text-anchor="end">24 V</text>
+          <text x="4" y="132">COM</text>
+          <text x="120" y="196">bobina</text><text x="120" y="214">400 Ω</text>
+          <path class="wire" d="M80 230 V280 H76 M100 230 V264 M100 296 V300 H80 V296"/>
+          <circle class="wire" cx="90" cy="280" r="16" fill="var(--surface)"/>
+          <text class="polarity" x="84" y="277" style="font-size:14px">+</text><text class="polarity" x="85" y="293" style="font-size:14px">−</text>
+          <text x="114" y="274">comando</text>
+          <text id="coil-v-label" class="value" x="114" y="296">0 V</text>
+          <text id="click-label" x="196" y="62" class="value" style="fill:var(--current)" opacity="0">clic!</text>
+          <text x="180" y="336" text-anchor="middle" style="font-size:12px">due circuiti: si parlano solo col magnete</text>
+        </svg>
+        <div class="controls">
+          <div class="control">
+            <label for="vcoil">Tensione sulla bobina <output id="voltage-value" for="vcoil">0 V</output></label>
+            <input id="vcoil" type="range" min="0" max="15" step="0.1" value="0" aria-valuetext="0 V" aria-describedby="control-hint">
+            <div class="range-limits" aria-hidden="true"><span>0 V</span><span>15 V</span></div>
+          </div>
+          <div class="shortcuts" role="group" aria-label="Prova tre tensioni">
+            <button type="button" data-voltage="0" aria-pressed="true">0 V</button>
+            <button type="button" data-voltage="6" aria-pressed="false">6 V</button>
+            <button type="button" data-voltage="12" aria-pressed="false">12 V</button>
+          </div>
+          <p id="control-hint" class="hint">Prova: 12 V, poi 6 V. Poi 0 V, e di nuovo 6 V. A 6 V il relè fa quello che faceva prima.</p>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Stato del relè" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">Nella bobina</h2>
+        <output id="big" for="vcoil" data-amps="0" data-state="released" data-watts="0">0 mA</output>
+        <p id="state-message" class="state-message">A riposo: la molla tiene su la levetta. COM tocca NC, è accesa la lampada NC.</p>
+        <p id="memory-message" class="hint"></p>
+        <p class="voltage-reading"><output id="coil-watts" for="vcoil">0 W</output><span>scaldano la bobina finché resta agganciato</span></p>
+      </section>
+
+      <section class="graph" aria-labelledby="graph-title">
+        <h2 id="graph-title">Aggancia in alto, molla in basso</h2>
+        <svg viewBox="0 0 360 200" role="img" aria-labelledby="loop-title loop-description">
+          <title id="loop-title">Il ciclo del relè: aggancia e sgancia a tensioni diverse</title>
+          <desc id="loop-description">Salendo, il relè resta a riposo fino a 8,5 volt, poi aggancia. Scendendo, resta agganciato fino a 4 volt, poi la molla lo riporta a riposo. Fra 4 e 8,5 volt lo stato dipende da dove vieni. Il punto segue il cursore.</desc>
+          <path class="grid" d="M42 50 H344 M42 140 H344"/>
+          <path class="axis" d="M42 30 V160 H344"/>
+          <text x="36" y="54" text-anchor="end">NA</text><text x="36" y="144" text-anchor="end">NC</text>
+          <path class="loop-line" d="M42 140 H241 V50 H344"/>
+          <path class="loop-line" d="M344 50 H123 V140 H42" style="stroke-dasharray:6 5"/>
+          <path class="symbol-arrow" d="M241 92 L236 102 L246 102 Z"/>
+          <path class="symbol-arrow" d="M123 98 L118 88 L128 88 Z"/>
+          <text x="248" y="100">aggancia · 8,5 V</text>
+          <text x="132" y="124">sgancia · 4 V</text>
+          <text x="42" y="178" text-anchor="middle">0</text><text x="143" y="178" text-anchor="middle">5</text><text x="243" y="178" text-anchor="middle">10</text><text x="344" y="178" text-anchor="middle">15</text>
+          <text x="193" y="196" text-anchor="middle">Tensione sulla bobina · V</text>
+          <circle id="loop-point" cx="42" cy="140" r="6" fill="var(--current)" stroke="var(--surface)" stroke-width="2"/>
+        </svg>
+        <p class="hint">Agganciare costa più forza che tenere: con la levetta già giù, il magnete è vicinissimo. I numeri sono di questo relè. Il datasheet di un relè da 12 V di solito promette solo che aggancia entro 9 V e che si stacca sotto 1,2 V: ogni pezzo vero ha i suoi valori, in mezzo.</p>
+      </section>
+
+      <section class="analogy" aria-labelledby="kick-title">
+        <h2 id="kick-title">Il colpo all’apertura, e il diodo</h2>
+        <p>La bobina del relè è una bobina vera: quando il comando si spegne di colpo, vuole continuare a far passare i suoi 30 mA. Se nessuno le dà una strada, la tensione sale finché qualcosa cede. Di solito cede il transistor che la comanda.</p>
+        <p>Il rimedio è un diodo montato al contrario sui due fili della bobina, col catodo verso il +. Da acceso non conduce. All’apertura dà alla corrente un giro chiuso: il colpo si ferma meno di un volt sopra l’alimentazione.</p>
+        <p class="hint">In cambio il relè si stacca un po’ più tardi, qualche millesimo di secondo. Il colpo l’hai già visto nella <a href="inductor.html">scheda della bobina</a>.</p>
+      </section>
+
+      <section class="trap" aria-labelledby="safe-title">
+        <h2 id="safe-title">Due circuiti separati</h2>
+        <p>È il motivo per cui si usa: 5 o 12 V e pochi milliampere comandano un carico grosso, che sta in un altro circuito. Un relè così regge sul contatto anche 10 A, e la tensione della presa.</p>
+        <p><strong>La 230 V della presa può uccidere.</strong> Qui il contatto accende lampade a 24 V. Un relè collegato alla rete si tocca e si misura solo a spina staccata, e la parte di rete va chiusa in una scatola.</p>
+      </section>
+
+      <a class="lab-link" href="relay-faults.html"><span>Guasti col relè<small>La bobina aperta, i contatti bruciati o incollati, il diodo che manca.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Prima ascolta: col comando acceso il relè fa <strong>clic</strong>? Se non scatta, misura in <strong>volt DC</strong> ai capi della bobina, comando acceso. Circa 12 V e niente clic: la bobina può essere interrotta; a circuito spento, in ohm, una bobina sana ha qualche centinaio di ohm, una interrotta nessun valore. Zero volt: il comando non arriva, cerca prima del relè.</p>
+        <p>Se scatta ma il carico non si accende, misura ai capi del contatto chiuso, fra COM e NA, a circuito acceso. Pochi millivolt: il contatto è buono, guarda il carico. Qualche volt: i contatti sono bruciati e fanno resistenza.</p>
+        <p>Se il carico resta acceso col relè a riposo, i contatti possono essere incollati: a circuito spento, misura in ohm fra COM e NA. Zero ohm con la bobina spenta: va cambiato.</p>
+      </aside>
+    </main>
+
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="pnp.html" rel="prev"><span>Scheda precedente</span>← Transistor PNP</a>
+      <a href="index.html" rel="next"><span>Successiva · fine delle schede</span>Indice →</a>
+    </nav>
+  </div>
+  <script>
+    (() => {
+      'use strict';
+      const RCOIL = 400, PULL_IN = 8.5, DROP_OUT = 4;
+      // Il relè ha memoria: fra DROP_OUT e PULL_IN resta com'era.
+      window.relayStep = (volts, engaged) => volts >= PULL_IN ? true : volts < DROP_OUT ? false : engaged;
+      window.model = (volts, engaged) => {
+        const amps = volts / RCOIL;
+        return { amps, watts: volts * amps, engaged: window.relayStep(volts, engaged) };
+      };
+
+      const byId = id => document.getElementById(id);
+      const input = byId('vcoil');
+      const big = byId('big');
+      const shortcuts = [...document.querySelectorAll('[data-voltage]')];
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const number = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+      const watts = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 });
+      let engaged = false, angle = -12.6, target = -12.6, frame = null, clickTimer = null;
+      const PIVOT = [50, 143];
+      const ENGAGED_ANGLE = 0, RELEASED_ANGLE = -12.6;
+
+      function drawLever() {
+        byId('lever').setAttribute('transform', `rotate(${angle} ${PIVOT[0]} ${PIVOT[1]})`);
+        // La molla va dalla staffa (175, 40) alla levetta.
+        const rad = angle * Math.PI / 180;
+        const lx = PIVOT[0] + (175 - PIVOT[0]) * Math.cos(rad), ly = PIVOT[1] + (175 - PIVOT[0]) * Math.sin(rad) - 4;
+        const top = 44, n = 8, step = (ly - top) / n;
+        let d = `M175 40 V${top}`;
+        for (let i = 0; i < n; i++) d += ` L${i % 2 ? 167 : 183} ${top + step * (i + 0.5)}`;
+        d += ` L${lx} ${ly}`;
+        byId('spring').setAttribute('d', d);
+      }
+      function moveLever() {
+        if (frame !== null) cancelAnimationFrame(frame);
+        frame = null;
+        if (motion.matches) { angle = target; drawLever(); return; }
+        let last = null;
+        const tick = time => {
+          if (last === null) last = time;
+          const stepMax = (time - last) * 0.25; last = time;
+          const diff = target - angle;
+          angle = Math.abs(diff) <= stepMax ? target : angle + Math.sign(diff) * stepMax;
+          drawLever();
+          frame = angle === target ? null : requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+      }
+
+      function update() {
+        const volts = Number(input.value);
+        const before = engaged;
+        const result = window.model(volts, engaged);
+        engaged = result.engaged;
+        const text = `${number.format(volts)} V`;
+        input.setAttribute('aria-valuetext', text);
+        byId('voltage-value').textContent = text;
+        byId('coil-v-label').textContent = text;
+        big.dataset.amps = String(result.amps);
+        big.dataset.watts = String(result.watts);
+        big.dataset.state = engaged ? 'engaged' : 'released';
+        big.textContent = result.amps < 1e-7 ? '0 mA' : `${number.format(result.amps * 1000)} mA`;
+        byId('coil-watts').textContent = `${watts.format(result.watts)} W`;
+        byId('state-message').textContent = engaged
+          ? 'Agganciato: la bobina tira giù la levetta. COM tocca NA, è accesa la lampada NA.'
+          : 'A riposo: la molla tiene su la levetta. COM tocca NC, è accesa la lampada NC.';
+        byId('memory-message').textContent = volts >= DROP_OUT && volts < PULL_IN
+          ? (engaged ? 'Fra 4 e 8,5 V: è agganciato perché lo era già. Salendo da zero, qui sarebbe a riposo.' : 'Fra 4 e 8,5 V: è a riposo perché lo era già. Scendendo da 12 V, qui sarebbe ancora agganciato.')
+          : '';
+        shortcuts.forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.voltage) === volts)));
+        byId('na-fill').setAttribute('opacity', engaged ? '1' : '0');
+        byId('na-glow').setAttribute('opacity', engaged ? '0.2' : '0');
+        byId('nc-fill').setAttribute('opacity', engaged ? '0' : '1');
+        byId('nc-glow').setAttribute('opacity', engaged ? '0' : '0.2');
+        byId('core-glow').setAttribute('opacity', String(Math.min(1, volts / 12)));
+        byId('loop-point').setAttribute('cx', String(42 + volts / 15 * 302));
+        byId('loop-point').setAttribute('cy', engaged ? '50' : '140');
+        target = engaged ? ENGAGED_ANGLE : RELEASED_ANGLE;
+        if (before !== engaged) {
+          byId('click-label').setAttribute('opacity', '1');
+          clearTimeout(clickTimer);
+          clickTimer = setTimeout(() => byId('click-label').setAttribute('opacity', '0'), 900);
+        }
+        moveLever();
+      }
+
+      input.addEventListener('input', update);
+      shortcuts.forEach(button => button.addEventListener('click', () => {
+        input.value = button.dataset.voltage;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }));
+      drawLever();
+      update();
+    })();
+  </script>
+</body>
+</html>
