@@ -232,6 +232,38 @@ const cards = {
     { name: 'quiz: il giro conta come misura', fn: "(document.getElementById('quiz').click(), runSweep(), document.querySelectorAll('#measurement-log li').length === 2 && /Giro della manopola/.test(document.getElementById('measurement-log').textContent))", value: true },
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
   ],
+  // Laboratorio di sezione: lato A come il laboratorio del relè (senza lampada), lato B 24 V, contatto 0,05 Ω
+  // (bruciato 5 Ω), lampada 48 Ω, con un'altra massa. Conto indipendente in Python (Newton con jacobiano numerico
+  // per il lato A, partitore a mano per il lato B, colpo con Runge–Kutta 4, L 0,2 H):
+  //   sano chiuso: bobina 11,9407, C–E 0,0593, B–E 0,7484, contatto 0,0250, lampada 23,9750;
+  //   contatti bruciati: contatto 2,2641, lampada 21,7358; transistor in corto, comando aperto: bobina 11,9997;
+  //   colpo col diodo: picco 12,8009 V, finito in 1,48 ms.
+  'relay-lab.html': [
+    { name: 'sano: bobina 11,9407 V, C–E 0,0593 V', fn: "Math.abs(measure(4, 3, 'ok', true) - 11.9407) < 0.0005 && Math.abs(measure(3, 5, 'ok', true) - 0.0593) < 0.0005", value: true },
+    { name: 'sano: contatto 25 mV, lampada 23,975 V', fn: "Math.abs(measure(6, 7, 'ok', true) - 0.0250) < 0.0002 && Math.abs(measure(7, 8, 'ok', true) - 23.9750) < 0.0005", value: true },
+    { name: 'sano, comando aperto: contatto 24 V, lampada 0', fn: "Math.abs(measure(6, 7, 'ok', false) - 23.9999) < 0.0005 && Math.abs(measure(7, 8, 'ok', false)) < 0.001", value: true },
+    { name: 'contatti bruciati: 2,2641 V sul contatto', fn: "measure(6, 7, 'contact-burnt', true)", value: 2.2641, tol: 0.0005 },
+    { name: 'R di base aperta: 4,4258 V su di lei, B–E zero', fn: "Math.abs(measure(1, 2, 'rb-open', true) - 4.4258) < 0.0005 && Math.abs(measure(2, 5, 'rb-open', true)) < 0.001", value: true },
+    { name: 'transistor in corto, comando aperto: bobina 11,9997 V, lampada accesa', fn: "Math.abs(measure(4, 3, 'ce-short', false) - 11.9997) < 0.0005 && Math.abs(measure(7, 8, 'ce-short', false) - 23.9750) < 0.0005", value: true },
+    { name: 'contatti incollati, comando aperto: bobina zero, lampada accesa', fn: "Math.abs(measure(4, 3, 'contact-stuck', false)) < 0.001 && Math.abs(measure(7, 8, 'contact-stuck', false) - 23.9750) < 0.0005", value: true },
+    { name: 'diodo girato: bobina 0,9224 V, C–E 11,0776 V', fn: "Math.abs(measure(4, 3, 'diode-reversed', true) - 0.9224) < 0.0005 && Math.abs(measure(3, 5, 'diode-reversed', true) - 11.0776) < 0.0005", value: true },
+    { name: 'alimentatore B spento: 6 → 8 zero, lato A sano', fn: "Math.abs(measure(6, 8, 'supply-b-off', true)) < 1e-9 && Math.abs(measure(4, 3, 'supply-b-off', true) - 11.9407) < 0.0005", value: true },
+    { name: 'lampada bruciata: tutti i 24 V su di lei, contatto zero', fn: "Math.abs(measure(7, 8, 'lamp-open', true) - 24) < 0.001 && Math.abs(measure(6, 7, 'lamp-open', true)) < 0.001", value: true },
+    { name: 'un puntale per parte: nessun numero', fn: "[[3, 8], [6, 5], [1, 7], [4, 6]].every(([r, b]) => Number.isNaN(measure(r, b, 'ok', true)))", value: true },
+    { name: 'oscilloscopio: col diodo il colpo si ferma a 12,80 V e dura 1,5 ms', fn: "(t => Math.abs(t.peak - 12.8009) < 0.001 && Math.abs(t.duration - 0.00148) < 0.00003 && Math.abs(t.final - 12) < 0.001 && !t.killed)(scopeTrace('ok', 'open'))", value: true },
+    { name: 'oscilloscopio: senza diodo oltre 45 V, poi il transistor in corto', fn: "(t => t.peak > 45 && t.killed && t.final < 0.01)(scopeTrace('diode-missing', 'open'))", value: true },
+    { name: 'oscilloscopio: transistor in corto, nessun colpo', fn: "(t => t.kick === null && t.peak < 0.01)(scopeTrace('ce-short', 'open'))", value: true },
+    { name: 'oscilloscopio: diodo girato, nessun colpo', fn: "scopeTrace('diode-reversed', 'open').kick === null", value: true },
+    { name: 'pagina: diodo mancante, apri: transistor in corto, lampada accesa, riga del 45 V', fn: "(setFault('diode-missing'), setSwitch(false), transistorKilled() && relayEngaged() && +document.getElementById('lamp-fill').getAttribute('opacity') > 0.95 && !document.getElementById('scope-limit').hasAttribute('hidden') && /oltre 45/.test(document.getElementById('scope-peak').textContent))", value: true },
+    { name: 'pagina: sano, apri: 12,80 V sull’oscilloscopio, lampada spenta', fn: "(setFault('ok'), setSwitch(false), !transistorKilled() && !relayEngaged() && /12,80/.test(document.getElementById('scope-peak').textContent) && document.getElementById('scope-limit').hasAttribute('hidden') && +document.getElementById('lamp-fill').getAttribute('opacity') < 0.01)", value: true },
+    { name: 'pagina: un guasto nuovo ripara il transistor e pulisce l’oscilloscopio', fn: "(setFault('diode-missing'), setSwitch(false), setFault('diode-missing'), !transistorKilled() && document.getElementById('scope-trace').getAttribute('d') === '' && document.getElementById('kick-note').textContent === '')", value: true },
+    { name: 'pagina: un puntale per parte, il display lo dice', fn: "(setFault('ok'), setProbes(3, 8), document.getElementById('big').dataset.volts === 'NaN' && /masse sono separate/.test(document.getElementById('probe-reading').textContent))", value: true },
+    { name: 'pagina: tabella, contatti bruciati, contatto evidenziato e bobina no', fn: "(setFault('contact-burnt'), document.querySelector('[data-key=vcontact]').classList.contains('evidence') && !document.querySelector('[data-key=vcoil]').classList.contains('changed'))", value: true },
+    { name: 'quiz: la riga di quello che si vede resta, la traccia sana no', fn: "(document.getElementById('quiz').click(), setSwitch(false), (o => /Lampada (accesa|spenta)/.test(o.textContent) && /relè/.test(o.textContent))(document.getElementById('observed')) && document.getElementById('scope-ghost').getAttribute('d') === '')", value: true },
+    { name: 'quiz: diodo mancante e transistor in corto sono gemelli', fn: "quizVerdict('ce-short', 'diode-missing').startsWith('Quasi') && quizVerdict('diode-missing', 'ce-short').startsWith('Quasi') && quizVerdict('lamp-open', 'ce-short') === 'Non è questo.'", value: true },
+    { name: 'risolutore: converge in ogni caso e con ogni coppia di puntali', fn: "(() => { for (const on of [true, false]) for (const k of [false, true]) for (const f of ['ok','rb-open','ce-short','coil-open','diode-missing','diode-reversed','supply-b-off','contact-burnt','contact-stuck','lamp-open']) for (let r = 1; r <= 8; r++) for (let b = 1; b <= 8; b++) measure(r, b, f, on, k); return true; })()", value: true },
+    { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
+  ],
   // Laboratorio del relè: comando 5 V con 25 Ω, 1 kΩ di base, NPN di Ebers–Moll (IS 1e-14 A, guadagno 100),
   // bobina 400 Ω col diodo (IS 1e-9 A, N 1,8), contatto 0,05 Ω (bruciato 5 Ω), lampada 24 Ω.
   // Valori attesi da un conto indipendente in Python (Newton con jacobiano numerico, voltmetro da 10 MΩ fra i puntali):
