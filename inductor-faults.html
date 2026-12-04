@@ -670,7 +670,8 @@
         [state.icoil, fault === 'diode-reversed' ? -state.idiode : state.idiode, state.iswitch, state.isupply].forEach((amps, i) => {
           flows[i].direction = amps < 0 ? -1 : 1;
           flows[i].speed = Math.abs(amps) < 1e-7 ? 0 : Math.min(190, 14 * Math.sqrt(Math.abs(amps) * 1000));
-          flows[i].group.style.opacity = flows[i].speed === 0 ? '0' : '1';
+          // Nel quiz le frecce non si vedono: direbbero dove passa corrente senza bisogno di misurare.
+          flows[i].group.style.opacity = flows[i].speed === 0 || (quizActive && !quizRevealed) ? '0' : '1';
         });
         $('current-reading').textContent = `Nella bobina: ${current(state.icoil)}. Dall’alimentatore: ${current(state.isupply)}.`;
       }

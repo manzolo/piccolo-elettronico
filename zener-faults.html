@@ -703,6 +703,8 @@
         updateHeat(bare);
         const hide = quizActive && !quizRevealed;
         $('current-reading').hidden = hide;
+        // Nel quiz le frecce non si vedono: direbbero dove passa corrente senza bisogno di misurare.
+        $('arrows').style.visibility = hide ? 'hidden' : '';
         $('current-reading').textContent = `Corrente nella resistenza: ${current(bare.ir)}. Nello zener: ${current(bare.iz)}. Nel carico: ${current(bare.il)}.`;
         $('key-table').hidden = hide;
         $('fault-control').hidden = hide;

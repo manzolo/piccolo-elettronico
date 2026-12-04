@@ -870,6 +870,8 @@
         $('d3').classList.toggle('shorted', st.fault === 'd-short');
         drawFuse();
         const hidden = quizActive && !quizRevealed, sol = powered(st);
+        // Nel quiz le frecce non si vedono: direbbero dove passa corrente senza bisogno di misurare.
+        $('arrows').style.visibility = hidden ? 'hidden' : '';
         const iload = sol.samples.reduce((a, s) => a + s.i['load-a'] + s.i['load-b'] + s.i['load-c'], 0) / sol.samples.length;
         $('current-reading').textContent = mode === 'ohm' ? '' : `Nei rami, in media: ${amps(iload)}. Nel fusibile, efficace: ${amps(st.fuseOpen ? 0 : sol.fuseRms)} su 1 A.`;
         $('key-table').hidden = hidden; $('fault-control').hidden = hidden;

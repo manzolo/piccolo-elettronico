@@ -651,7 +651,8 @@
         [activeSolution.isw, activeSolution.ir, activeSolution.id].forEach((amps, i) => {
           flows[i].direction = amps < 0 ? -1 : 1;
           flows[i].speed = testing || Math.abs(amps) < 1e-7 ? 0 : Math.min(190, 14 * Math.sqrt(Math.abs(amps) * 1000));
-          flows[i].group.style.opacity = flows[i].speed === 0 ? '0' : '1';
+          // Nel quiz le frecce non si vedono: direbbero dove passa corrente senza bisogno di misurare.
+          flows[i].group.style.opacity = flows[i].speed === 0 || (quizActive && !quizRevealed) ? '0' : '1';
         });
         $('current-reading').hidden = quizActive && !quizRevealed;
         $('current-reading').textContent = testing ? 'Pila esclusa. La corrente di prova passa solo nel diodo isolato.' : `Corrente nella resistenza: ${current(activeSolution.ir)}.`;

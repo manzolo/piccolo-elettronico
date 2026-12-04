@@ -744,6 +744,8 @@
           node.classList.toggle('black', Number(node.dataset.node) === black);
         });
         const hidden = quizActive && !quizRevealed, sol = solve(fault);
+        // Nel quiz le frecce non si vedono: direbbero dove passa corrente senza bisogno di misurare.
+        $('arrows').style.visibility = hidden ? 'hidden' : '';
         $('current-reading').hidden = hidden;
         $('current-reading').textContent = sol.flowing
           ? `A spina attaccata: nel primario ${two.format(sol.ipri)} A, nel carico ${one.format(sol.isec)} A. La NTC si scalda a ${zero.format(sol.tNtc)} °C e scende a ${fmtOhm(sol.rNtc)}.`

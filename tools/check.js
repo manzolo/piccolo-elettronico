@@ -88,6 +88,7 @@ const cards = {
   // Gate bucato: 5 / 125 = 40 mA, comando 5 − 1 = 4,0 V, sulla R di gate 4,0 V.
   // R di gate aperta: il voltmetro (10 MΩ) e la 10 kΩ fanno un partitore: 5 × 1e7 / (1e7 + 1e4 + 25) ≈ 4,995 V.
   'mosfet-faults.html': [
+    { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (gs => gs.length > 0 && gs.every(g => g.style.opacity === '0') && (document.getElementById('verify').click(), gs.some(g => g.style.opacity === '1')))([...document.querySelectorAll('#circuit [id$=\"-arrows\"]')]))", value: true },
     { name: 'sano: gate–source ≈ 4,94 V', fn: "measure(3, 5, 'ok', true)", value: 4.938, tol: 0.01 },
     { name: 'sano: drain–source ≈ 0,086 V', fn: "measure(4, 5, 'ok', true)", value: 0.0857, tol: 0.003 },
     { name: 'sano: lampada ≈ 11,91 V', fn: "measure(1, 4, 'ok', true)", value: 11.914, tol: 0.01 },
@@ -128,6 +129,7 @@ const cards = {
   //   comando a 5 V, aperto: comando 5,151, base 11,185, Vec 0,160; E–B aperta: Veb 10,883, base 1,116;
   //   E–B in corto: R di base 11,707, comando 0,293; R di base aperta: R di base 11,988, comando 0.
   'pnp-faults.html': [
+    { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (gs => gs.length > 0 && gs.every(g => g.style.opacity === '0') && (document.getElementById('verify').click(), gs.some(g => g.style.opacity === '1')))([...document.querySelectorAll('#circuit [id$=\"-arrows\"]')]))", value: true },
     { name: 'sano: emettitore–base ≈ 0,816 V', fn: "measure(1, 3, 'ok', true)", value: 0.8158, tol: 0.002 },
     { name: 'sano: emettitore–collettore ≈ 0,116 V', fn: "measure(1, 4, 'ok', true)", value: 0.1157, tol: 0.002 },
     { name: 'sano: lampada ≈ 11,88 V', fn: "measure(4, 5, 'ok', true)", value: 11.884, tol: 0.005 },
@@ -284,6 +286,7 @@ const cards = {
   //   contatto bruciato: 12 × 5 / 29 = 2,069 sul contatto; diodo girato: bobina 0,922, C–E 11,078;
   //   bobina aperta: 11,982 sulla bobina; aperta e comando aperto: C–E 0,0101.
   'relay-faults.html': [
+    { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (gs => gs.length > 0 && gs.every(g => g.style.opacity === '0') && (document.getElementById('verify').click(), gs.some(g => g.style.opacity === '1')))([...document.querySelectorAll('#circuit [id$=\"-arrows\"]')]))", value: true },
     { name: 'sano: bobina ≈ 11,94 V', fn: "measure(1, 4, 'ok', true)", value: 11.9407, tol: 0.003 },
     { name: 'sano: collettore–emettitore ≈ 0,059 V', fn: "measure(4, 6, 'ok', true)", value: 0.0593, tol: 0.002 },
     { name: 'sano: contatto ≈ 25 mV', fn: "measure(1, 5, 'ok', true)", value: 0.0249, tol: 0.001 },
@@ -394,6 +397,7 @@ const cards = {
     { name: 'pagina: col diodo dice «si spegne dopo circa 2,9 ms»', fn: "new Promise(done => { const d = document.getElementById('diode'); if (!d.checked) d.click(); document.getElementById('sw').click(); setTimeout(() => { document.getElementById('sw').click(); setTimeout(() => done(/circa 2,9 ms/.test(document.getElementById('spike-note').textContent) && /circa 2,9 ms/.test(document.getElementById('state-note').textContent)), 100); }, 4500); })", value: true },
   ],
   'transistor-faults.html': [
+    { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (gs => gs.length > 0 && gs.every(g => g.style.opacity === '0') && (document.getElementById('verify').click(), gs.some(g => g.style.opacity === '1')))([...document.querySelectorAll('#circuit [id$=\"-arrows\"]')]))", value: true },
     // valori calcolati a mano (vedi resoconto): tolleranza assoluta in volt
     { name: 'sano: base-emettitore ≈ 0,73 V', fn: "measure(3, 6, 'ok', true)", value: 0.73, tol: 0.05 },
     { name: 'sano: collettore-emettitore ≈ 0,1 V', fn: "measure(4, 6, 'ok', true)", value: 0.12, tol: 0.08 },
@@ -416,6 +420,7 @@ const cards = {
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
   ],
   'resistor-faults.html': [
+    { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (gs => gs.length > 0 && gs.every(g => g.style.opacity === '0') && (document.getElementById('verify').click(), gs.some(g => g.style.opacity === '1')))([...document.querySelectorAll('#circuit [id$=\"-arrows\"]')]))", value: true },
     // partitore 9 V, 2 kΩ sopra e 1 kΩ sotto: conti a mano col rapporto
     { name: 'sano: R1 6 V', fn: "measure(1, 2, 'ok')", value: 6.0, tol: 0.01 },
     { name: 'sano: mezzo 3 V', fn: "measure(2, 3, 'ok')", value: 3.0, tol: 0.01 },
@@ -427,6 +432,7 @@ const cards = {
     { name: 'pagina: tabella R2 sbagliata', fn: "(setFault('r2-wrong'), Math.abs(+document.querySelector('[data-key=vr2]').dataset.volts - 7.5) < 0.01)", value: true },
   ],
   'led-faults.html': [
+    { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (gs => gs.length > 0 && gs.every(g => g.style.opacity === '0') && (document.getElementById('verify').click(), gs.some(g => g.style.opacity === '1')))([...document.querySelectorAll('#circuit [id$=\"-arrows\"]')]))", value: true },
     // 9 V, 470 Ω, LED rosso: (9 − 1,98) ÷ 470 = 14,9 mA
     { name: 'sano: LED ≈ 1,98 V', fn: "measure(3, 4, 'ok', true)", value: 1.985, tol: 0.03 },
     { name: 'sano: R ≈ 7,0 V (14,9 mA)', fn: "measure(2, 3, 'ok', true)", value: 7.015, tol: 0.03 },
@@ -438,6 +444,7 @@ const cards = {
     { name: 'per ripararlo: 0 V sul LED ha più ipotesi, LED in corto compreso', fn: "(t => /0 V sul LED/.test(t) && /LED è in corto/.test(t) && /rosso 2, nero 3/.test(t))(document.querySelector('.repair').textContent)", value: true },
   ],
   'diode-faults.html': [
+    { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (gs => gs.length > 0 && gs.every(g => g.style.opacity === '0') && (document.getElementById('verify').click(), gs.some(g => g.style.opacity === '1')))([...document.querySelectorAll('#circuit [id$=\"-arrows\"]')]))", value: true },
     // 9 V, 1 kΩ, diodo al silicio: 0,69 V e 8,3 mA
     { name: 'sano: diodo ≈ 0,69 V', fn: "measure(3, 4, 'ok', true)", value: 0.69, tol: 0.02 },
     { name: 'sano: R ≈ 8,31 V', fn: "measure(2, 3, 'ok', true)", value: 8.31, tol: 0.02 },
@@ -448,6 +455,7 @@ const cards = {
     { name: 'prova diodi girato: 0,59 V al contrario', fn: "diodeTest('d-reversed', false)", value: 0.592, tol: 0.03 },
   ],
   'capacitor-faults.html': [
+    { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (gs => gs.length > 0 && gs.every(g => g.style.opacity === '0') && (document.getElementById('verify').click(), gs.some(g => g.style.opacity === '1')))([...document.querySelectorAll('#circuit [id$=\"-arrows\"]')]))", value: true },
     // 9 V, 10 kΩ, 100 µF: R·C = 1 s
     { name: 'sano: dopo 1 s ≈ 5,7 V (63 %)', fn: "measure(3, 4, 'ok', true, 1)", value: 9 * (1 - Math.exp(-1)), tol: 0.05 },
     { name: 'sano: a regime ≈ 9 V', fn: "measure(3, 4, 'ok', true, 10)", value: 9.0, tol: 0.02 },
@@ -457,6 +465,7 @@ const cards = {
     { name: 'perde: dopo 1 s 3,9 V', fn: "measure(3, 4, 'c-leak', true, 1)", value: 4.5 * (1 - Math.exp(-2)), tol: 0.05 },
   ],
   'inductor-faults.html': [
+    { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (gs => gs.length > 0 && gs.every(g => g.style.opacity === '0') && (document.getElementById('verify').click(), gs.some(g => g.style.opacity === '1')))([...document.querySelectorAll('#circuit [id$=\"-arrows\"]')]))", value: true },
     SCOPE_BOX,
     // 12 V, bobina 100 Ω + 100 mH, diodo di ricircolo; 0,5 Ω di fili
     { name: 'sano: bobina ≈ 11,94 V (119 mA)', fn: "measure(1, 2, 'ok', true)", value: 12 * 100 / 100.5, tol: 0.03 },
@@ -491,6 +500,7 @@ const cards = {
     { name: 'riparare: quattro coppie, ponte tolto, condensatori scarichi', fn: "(t => /− → ~/.test(t) && /− → l’altro ~/.test(t) && /~ → \\+/.test(t) && /l’altro ~ → \\+/.test(t) && /tolto dal circuito/.test(t) && /condensatori scarichi/.test(t))(document.querySelector('.repair').textContent)", value: true },
   ],
   'bridge-rectifier-faults.html': [
+    { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (a => a.style.visibility === 'hidden' && (document.getElementById('verify').click(), a.style.visibility === ''))(document.getElementById('arrows')))", value: true },
     SCOPE_BOX,
     // secondario 12 V~ con 0,5 Ω, fusibile 1 A T, diodi di Shockley, 1000 µF + 0,1 Ω, carico 150 Ω, voltmetro 10 MΩ fra i puntali
     { name: 'sano: secondario 1→3 ≈ 12 V~', fn: "measure(1, 3, 'ok', 'ac')", value: 12, tol: 0.3 },
@@ -537,6 +547,7 @@ const cards = {
     { name: 'soglia: 240 spire sotto 50 V, 575 sopra', fn: 'model(240, Infinity).open < 50 && model(575, Infinity).open > 50', value: true },
   ],
   'transformer-faults.html': [
+    { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (a => a.style.visibility === 'hidden' && (document.getElementById('verify').click(), a.style.visibility === ''))(document.getElementById('arrows')))", value: true },
     // 230 V; primario 1150 spire, 220 Ω; secondario 65 spire, 0,9 Ω; carico 24 Ω; voltmetro 10 MΩ
     { name: 'sano: secondario a vuoto ≈ 12,9 V~', fn: "measure(3, 4, 'ok', 'ac', false)", value: 230 * 65 / 1150, tol: 0.06 },
     { name: 'sano: sotto carico ≈ 12,1 V~ (0,5 A)', fn: "measure(3, 4, 'ok', 'ac', true)", value: 12.14, tol: 0.05 },
@@ -579,6 +590,7 @@ const cards = {
     { name: 'testo: niente «scotta», temperatura col termometro', fn: "!/scotta/.test(document.body.textContent) && /termometro/.test(document.body.textContent)", value: true },
   ],
   'zener-faults.html': [
+    { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (a => a.style.visibility === 'hidden' && (document.getElementById('verify').click(), a.style.visibility === ''))(document.getElementById('arrows')))", value: true },
     // Punti 29 e 30: zero non è solo zener in corto; la potenza dal conto. r-small: (V2−V3)/47 − V3/1000, per V3:
     // 6,80 / 47 = 0,1447 A; 5,20 / 1000 = 0,0052 A; 0,1395 × 5,20 = 0,725 W (il modello dà pz = 0,725).
     { name: 'riparare: zero ha tre cause; potenza dal conto, termometro solo conferma', fn: "(t => /zener in corto/.test(t) && /resistenza aperta/.test(t) && /carico in corto/.test(t))(document.getElementById('zero-causes').textContent) && (t => /Fai il conto/.test(t) && /0,73 W/.test(t) && /conferma/.test(t))(document.getElementById('power-check').textContent) && !/oltre il limite \\(al banco: molto più caldo/.test(document.body.textContent)", value: true },
@@ -630,6 +642,7 @@ const cards = {
     { name: 'pagina: niente dito, si misura (12 V, 250 mA)', fn: `(${setRange('v', 12)}, ${setRange('i', 0.25)}, setSink(false), !/oltre 60 °C|ci tieni il dito/.test(document.body.textContent) && /termometro a contatto/.test(document.getElementById('rule').textContent) && /spento e raffreddato/.test(document.querySelector('.repair').textContent))`, value: true },
   ],
   'regulator-7805-faults.html': [
+    { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (a => a.style.visibility === 'hidden' && (document.getElementById('verify').click(), a.style.visibility === ''))(document.getElementById('arrows')))", value: true },
     SCOPE_BOX,
     // 12 V con 2 Ω interni, 7805 (5 V, caduta 2 V, 1,6 A, 5 mA di riposo), carico 50 Ω;
     // il 7805 di queste pagine: 65 °C/W, si spegne a 150 °C e riparte a 130 °C, costante di tempo 20 s
@@ -685,6 +698,7 @@ const cards = {
     { name: 'potere d’interruzione: L basso, H alto, dalla sigla; mai «L vetro, H ceramica»', fn: "(t => /L[^.;]{0,20}bass/.test(t) && /H[^.;]{0,20}alt/.test(t) && !/L (è il |= )?vetro/.test(t) && !/H (la |è la )?ceramica/.test(t) && !/vetro, poco potere/.test(t))(document.body.textContent.replace(/\\s+/g, ' '))", value: true },
   ],
   'fuse-faults.html': [
+    { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (a => a.style.visibility === 'hidden' && (document.getElementById('verify').click(), a.style.visibility === ''))(document.getElementById('arrows')))", value: true },
     // secondario 12 V~ con 0,5 Ω, fusibile 1 A T, ponte di Shockley, 2200 µF, rami 470 · 150 · 68 Ω
     { name: 'sano: il fusibile regge (≈ 0,68 A efficaci)', fn: "!solve('ok').fuseBlown && solve('ok').fuseRms > 0.5 && solve('ok').fuseRms < 1", value: true },
     { name: 'sano: uscita 4→5 fra 13 e 15 V⎓', fn: "(v => v > 13 && v < 15)(measure(4, 5, 'ok', 'dc'))", value: true },
@@ -742,6 +756,7 @@ const cards = {
     { name: 'ricambio del varistore: VAC, energia, corrente impulsiva, limitazione, termica', fn: "(t => /275 VAC/.test(t) && /energia/.test(t) && /corrente impulsiva/.test(t) && /limitazione/.test(t) && /protezione termica/.test(t))(document.getElementById('mov-spare').textContent)", value: true },
   ],
   'ntc-varistor-faults.html': [
+    { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (a => a.style.visibility === 'hidden' && (document.getElementById('verify').click(), a.style.visibility === ''))(document.getElementById('arrows')))", value: true },
     // spina staccata: fusibile 0,05 Ω, NTC 10 Ω, primario 5 Ω, varistore 10 GΩ in ohm; attaccata: 230 → 13 V, carico 1,5 Ω
     { name: 'sano: spina 1→2 ≈ 15,05 Ω', fn: "measure(1, 2, 'ok', 'ohm')", value: 15.05, tol: 0.01 },
     { name: 'sano: fusibile 1→3 ≈ 0,05 Ω', fn: "measure(1, 3, 'ok', 'ohm')", value: 0.05, tol: 0.001 },
@@ -762,6 +777,7 @@ const cards = {
     { name: 'ricambio: rimanda alla scheda per il varistore', fn: "!!document.querySelector('.repair a[href^=\"ntc-varistor.html\"]')", value: true },
   ],
   'power-supply-lab.html': [
+    { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (a => a.style.visibility === 'hidden' && (document.getElementById('verify').click(), a.style.visibility === ''))(document.getElementById('arrows')))", value: true },
     SCOPE_BOX,
     // Punto 18: lo schema si ingrandisce del doppio in una finestra che scorre; IN e OUT passano da ≈ 13 a ≈ 25 px (corpo del carattere a 380 px; la finestra ha un bordo, quindi 1,9 volte),
     // la pagina non scorre di lato, i fili dei puntali si nascondono.

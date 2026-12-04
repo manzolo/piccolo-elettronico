@@ -1211,6 +1211,8 @@
         });
         const hidden = quizActive && !quizRevealed;
         if (!solve(fault).thermal) phase = 'on';
+        // Nel quiz le frecce non si vedono: direbbero dove passa corrente senza bisogno di misurare.
+        $('arrows').style.visibility = hidden ? 'hidden' : '';
         $('current-reading').hidden = hidden;
         $('current-reading').textContent = `Nel carico, in media: ${amps(loadAmps(fault, curPhase()))}. Nel LED spia: ${amps(mean(phaseSamples(solve(fault), curPhase()).map(s => s.i.rled)))}.`;
         $('key-table').hidden = hidden; $('fault-control').hidden = hidden;

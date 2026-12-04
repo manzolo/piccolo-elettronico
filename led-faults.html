@@ -623,7 +623,8 @@
         [activeSolution.isw, activeSolution.ir, activeSolution.iled].forEach((amps, i) => {
           flows[i].direction = amps < 0 ? -1 : 1;
           flows[i].speed = Math.abs(amps) < 1e-7 ? 0 : Math.min(190, 14 * Math.sqrt(Math.abs(amps) * 1000));
-          flows[i].group.style.opacity = flows[i].speed === 0 ? '0' : '1';
+          // Nel quiz le frecce non si vedono: direbbero dove passa corrente senza bisogno di misurare.
+          flows[i].group.style.opacity = flows[i].speed === 0 || (quizActive && !quizRevealed) ? '0' : '1';
         });
         // Il quiz nasconde i valori calcolati che il multimetro non sta misurando.
         $('current-reading').hidden = quizActive && !quizRevealed;

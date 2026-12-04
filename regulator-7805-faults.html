@@ -872,6 +872,8 @@
           node.classList.toggle('black', Number(node.dataset.node) === black);
         });
         const hidden = quizActive && !quizRevealed;
+        // Nel quiz le frecce non si vedono: direbbero dove passa corrente senza bisogno di misurare.
+        $('arrows').style.visibility = hidden ? 'hidden' : '';
         $('jumper').toggleAttribute('hidden', hidden || fault !== 'out-short');
         $('caps').classList.toggle('absent', !hidden && fault === 'caps-missing');
         $('current-reading').hidden = hidden;

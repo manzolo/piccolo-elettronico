@@ -25,7 +25,9 @@ Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si a
   multimetro e oscilloscopio sul collettore, che mostra il colpo all'apertura; nove guasti dai due lati.
 - **Seconda revisione della sezione 3** (Codex, sola lettura, su fotoaccoppiatore, potenziometro e laboratorio di
   sezione): 20 punti, tutti verificati e corretti (sotto).
-- **Prossimo: PDF e file unico; poi la sezione 4.**
+- **Quiz senza frecce** (chiesto da Andrea il 2026-12-04): in tutti i laboratori le frecce delle correnti si nascondono
+  durante «indovina il guasto» e tornano dopo «Verifica»; un caso noto per laboratorio.
+- **Prossimo: la sezione 4.** PDF e file unico della sezione 3 inviati il 2026-12-04.
 
 ## Seconda revisione della sezione 3 (2026-12-04)
 

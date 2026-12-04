@@ -785,6 +785,8 @@
           node.classList.toggle('black', Number(node.dataset.node) === black);
         });
         const hidden = quizActive && !quizRevealed, sol = solve(fault, red, black);
+        // Nel quiz le frecce non si vedono: direbbero dove passa corrente senza bisogno di misurare.
+        $('arrows').style.visibility = hidden ? 'hidden' : '';
         $('scope-ground-warn').hidden = black === GROUND;
         $('scope-ground-warn').textContent = black === GROUND ? '' : `Il nero non è sulla massa (punto ${GROUND}, il −). Qui va bene: la sonda virtuale è differenziale. Con una sonda normale, no: guarda il riquadro qui sotto.`;
         $('current-reading').hidden = hidden;

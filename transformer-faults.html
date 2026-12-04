@@ -880,6 +880,8 @@
           node.classList.toggle('black', Number(node.dataset.node) === black);
         });
         const hidden = quizActive && !quizRevealed, sol = solve(fault, { load: loadOn, plug });
+        // Nel quiz le frecce non si vedono: direbbero dove passa corrente senza bisogno di misurare.
+        $('arrows').style.visibility = hidden ? 'hidden' : '';
         $('current-reading').hidden = hidden;
         $('current-reading').textContent = plug ? `Nel carico: ${amps(sol.iload)} efficaci. Nel primario: ${amps(sol.iprimary)}.` : 'Spina staccata: nessuna corrente.';
         $('key-table').hidden = hidden; $('fault-control').hidden = hidden;
