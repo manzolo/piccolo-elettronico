@@ -611,7 +611,7 @@
           : 'Il gate è a zero e la lampada spenta: sembra sano. Ma nessuno lo tiene lì. Chiudi e riapri il comando: la lampada resterà accesa.';
         if (fault === 'ok') return 'Comando aperto: la resistenza da 10 kΩ porta il gate a zero, il MOSFET si apre e la lampada si spegne. Fra drain e source trovi tutti i 12 V.';
         if (fault === 'ds-short') return 'Comando aperto, gate a zero, eppure la lampada è accesa: fra drain e source quasi zero. Il MOSFET è in corto.';
-        if (fault === 'lamp-open') return explanations['lamp-open'];
+        if (fault === 'lamp-open') return 'Comando aperto: il MOSFET è aperto e la lampada è interrotta, due interruzioni in fila. Il drain non ha più nessuno che lo tiri su: lì misuri zero invece di 12 V, e zero anche ai capi della lampada, perché al tester manca la strada per chiudere il giro. Chiudi il comando: i 12 V compaiono sulla lampada, da 1 a 4.';
         return 'Comando aperto: il gate è a zero e la lampada spenta, come da sano. Chiudi il comando per cercare la diga.';
       }
       function updateTable() {

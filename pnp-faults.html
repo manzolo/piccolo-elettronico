@@ -493,8 +493,10 @@
           // ib e ic escono dal PNP verso i nodi b e c: per i nodi sono correnti che entrano.
           let ib, ic;
           if (fault === 'ec-open') {
-            ib = ISB * (eeb - 1); ic = 0;
-            f[1] -= ib; j[1][1] += ISB * geb;
+            // Il collettore è staccato dentro: ic = 0. La giunzione emettitore–base resta intera, e quello che l'emettitore
+            // inietta esce tutto dalla base: da ic = IS·(eeb − 2·ecb + 1) = 0 viene ecb = (eeb + 1) ÷ 2, e ib = (ISB + IS ÷ 2)·(eeb − 1).
+            ib = (ISB + IS / 2) * (eeb - 1); ic = 0;
+            f[1] -= ib; j[1][1] += (ISB + IS / 2) * geb;
           } else {
             ic = IS * (eeb - ecb) - IS * (ecb - 1);
             ib = ISB * (eeb - 1) + IS * (ecb - 1);
@@ -552,7 +554,7 @@
         'eb-open': 'La giunzione fra emettitore e base è interrotta: niente tiene più la base 0,8 V sotto l’emettitore, e il comando la porta quasi a massa. Fra emettitore e base trovi circa 10,9 V invece di 0,82. La lampada è spenta.',
         'eb-short': 'Base ed emettitore sono incollati: fra loro zero, e la lampada è spenta. La resistenza di base ha quasi 12 V ai capi, come quando è interrotta, ma qui ci passa corrente: il punto 2 sta a 0,29 V invece che a zero. Troppo poco per giurarci. Si separano a circuito spento: prova diodi fra emettitore e base, ohm sulla resistenza.',
         'ec-short': 'Emettitore e collettore sono incollati: fra loro quasi zero, sempre. La lampada resta accesa anche con il comando aperto, mentre la base torna a 12 V come da sano. La conferma è a circuito spento: zero ohm fra emettitore e collettore in tutti e due i sensi.',
-        'ec-open': 'Il comando arriva e la base è 0,84 V sotto l’emettitore, ma il PNP non conduce: fra emettitore e collettore trovi tutti i 12 V, e la lampada ha zero. La diga è lui. Prima di cambiarlo controlla i piedini: un pezzo girato o montato al posto di un altro fa lo stesso.',
+        'ec-open': 'Il comando arriva e la base è 0,73 V sotto l’emettitore (un po’ meno che da sano: nella giunzione passa solo la corrente di base), ma il PNP non conduce: fra emettitore e collettore trovi tutti i 12 V, e la lampada ha zero. La diga è lui. Prima di cambiarlo controlla i piedini: un pezzo girato o montato al posto di un altro fa lo stesso.',
         'lamp-open': 'Il PNP fa il suo lavoro: fra emettitore e collettore quasi zero. La lampada, da 4 a 5, ha tutti i 12 V: la diga è lei. Con il comando aperto il collettore non ha più nessuno che lo tenga: fra emettitore e collettore misuri zero invece di 12 V.'
       };
       const keys = [['veb', 1, 3], ['vec', 1, 4], ['vlamp', 4, 5], ['vrb', 3, 2], ['vcmd', 2, 5], ['vb', 3, 5]];
@@ -613,7 +615,8 @@
         if (fault === 'ok') return 'Comando aperto: la resistenza da 10 kΩ riporta la base a 12 V, come l’emettitore. Il PNP si apre e la lampada si spegne: fra emettitore e collettore trovi tutti i 12 V.';
         if (fault === 'cmd-5v') return 'Il comando aperto non lascia andare la base: dà 5 V. Al punto 2 misuri circa 5,15 V invece di quasi 12; la base sta a 11,18 V, 0,82 V sotto l’emettitore, e la lampada resta accesa. Non è un pezzo rotto: a un PNP con l’emettitore a 12 V serve un comando che lasci tornare la base a 12 V, per esempio un NPN piccolo che la tira giù.';
         if (fault === 'ec-short') return 'Comando aperto, base a 12 V come da sano, eppure la lampada è accesa: fra emettitore e collettore quasi zero. Il PNP è in corto.';
-        if (fault === 'lamp-open') return explanations['lamp-open'];
+        if (fault === 'lamp-open') return 'Comando aperto: il PNP è aperto e la lampada è interrotta, due interruzioni in fila. Il collettore non ha più nessuno che lo tenga: fra emettitore e collettore misuri zero invece di 12 V, e zero anche sulla lampada, perché al tester manca la strada per chiudere il giro. Chiudi il comando: i 12 V compaiono sulla lampada, da 4 a 5.';
+        if (fault === 'rb-open') return 'Comando aperto: la base è a 12 V e la lampada spenta, come da sano. Ma il punto 2 legge zero invece di quasi 12 V: la resistenza di base, interrotta, non glieli porta più. Chiudi il comando per vedere la diga ai suoi capi.';
         return 'Comando aperto: la base è a 12 V e la lampada spenta, come da sano. Chiudi il comando per cercare la diga.';
       }
       function updateTable() {

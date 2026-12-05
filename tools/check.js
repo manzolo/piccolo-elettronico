@@ -109,6 +109,10 @@ const cards = {
     { name: 'risolutore: converge in ogni caso (gate da 0 a 12 V)', fn: "(() => { for (const on of [true, false]) for (const f of ['ok','switch-dead','rg-open','pd-missing','gs-short','ds-short','ds-open','lamp-open']) for (const vg of [0, 2.5, 5, 12]) for (let r = 1; r <= 5; r++) for (let b = 1; b <= 5; b++) solve(f, on, r, b, vg); return true; })()", value: true },
     { name: 'pagina: tabella, gate appeso a comando aperto, D–S evidenziato', fn: "(setProbes(4, 5), setFault('pd-missing'), setSwitch(true), setSwitch(false), document.querySelector('[data-key=vds]').classList.contains('evidence'))", value: true },
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
+    // Revisione dei guasti (2026-12-05): lampada interrotta e comando aperto. Due interruzioni in fila (lampada e MOSFET):
+    // il tester da 10 MΩ fra 1 e 4 non chiude nessun giro e legge 0 V, non 12. La spiegazione a comando aperto lo dice.
+    { name: 'lampada interrotta, comando aperto: 0 V sulla lampada e sul drain', fn: "Math.abs(measure(1, 4, 'lamp-open', false)) < 0.01 && Math.abs(measure(4, 5, 'lamp-open', false)) < 0.01 && Math.abs(measure(1, 4, 'lamp-open', true) - 12) < 0.01", value: true },
+    { name: 'lampada interrotta, comando aperto: la spiegazione non dice «ha tutti i 12 V»', fn: "(setFault('lamp-open'), setSwitch(false), (t => /due interruzioni in fila/.test(t) && !/ha tutti i 12 V/.test(t))(document.getElementById('fault-explanation').textContent)) && (setSwitch(true), /ha tutti i 12 V/.test(document.getElementById('fault-explanation').textContent))", value: true },
   ],
   // PNP: lo stesso modello dell'NPN con la tensione presa fra emettitore e base (vedi 'transistor.html');
   // in più la base da massa: 12 − Veb (0,50 → 11,50 V; 0,70 → 11,30 V; 0,80 → 11,20 V).
@@ -152,6 +156,17 @@ const cards = {
     { name: 'pagina: sano, comando aperto, lampada spenta', fn: "(setFault('ok'), setSwitch(false), +document.getElementById('lamp-fill').getAttribute('opacity') < 0.01)", value: true },
     { name: 'quiz: i due gemelli danno «quasi giusto», gli altri no', fn: "/Quasi/.test(quizVerdict('eb-short', 'rb-open')) && /Quasi/.test(quizVerdict('rb-open', 'eb-short')) && quizVerdict('ec-short', 'rb-open') === 'Non è questo.' && quizVerdict('ok', 'ok') === 'Giusto!'", value: true },
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
+    // Revisione dei guasti (2026-12-05): emettitore–collettore interrotto. Il collettore è staccato, ma la giunzione
+    // emettitore–base resta intera e porta solo la corrente di base (10,9 mA invece dei 506 mA dell'emettitore sano):
+    // ic = 0 → ecb = eeb ÷ 2, ib = 0,51 · IS · eeb → Veb = 25,85 mV × ln(10,92 mA ÷ 0,51e-14 A) = 0,734 V, meno che da sano (0,816).
+    // È la stessa giunzione della lampada interrotta (collettore appeso). Prima il modello dava 0,836 V, più che da sano.
+    { name: 'E–C interrotto: fra emettitore e base 0,734 V, meno che da sano', fn: "measure(1, 3, 'ec-open', true)", value: 0.734, tol: 0.004 },
+    { name: 'E–C interrotto: stessa giunzione della lampada interrotta, e sotto il sano', fn: "Math.abs(measure(1, 3, 'ec-open', true) - measure(1, 3, 'lamp-open', true)) < 0.002 && measure(1, 3, 'ec-open', true) < measure(1, 3, 'ok', true) - 0.05", value: true },
+    { name: 'E–C interrotto: la spiegazione dice 0,73 V', fn: "(setFault('ec-open'), /0,73 V sotto l.emettitore/.test(document.getElementById('fault-explanation').textContent) && /0,73 V/.test(document.querySelector('table tbody tr').textContent))", value: true },
+    // Comando aperto: lampada interrotta = due interruzioni in fila, il tester legge 0 V sulla lampada (non «tutti i 12 V»);
+    // resistenza di base interrotta = il punto 2 è isolato e il tester lo porta a zero, da sano legge 12 × 10 ÷ 10,011 = 11,99 V.
+    { name: 'comando aperto, lampada interrotta: 0 V sulla lampada, e la spiegazione lo dice', fn: "Math.abs(measure(4, 5, 'lamp-open', false)) < 0.01 && (setFault('lamp-open'), setSwitch(false), (t => /due interruzioni in fila/.test(t) && !/ha tutti i 12 V/.test(t))(document.getElementById('fault-explanation').textContent))", value: true },
+    { name: 'comando aperto, R di base interrotta: punto 2 a zero invece di 11,99 V, e la spiegazione lo dice', fn: "Math.abs(measure(2, 5, 'rb-open', false)) < 0.01 && Math.abs(measure(2, 5, 'ok', false) - 11.987) < 0.01 && (setFault('rb-open'), setSwitch(false), /il punto 2 legge zero/.test(document.getElementById('fault-explanation').textContent))", value: true },
   ],
   // Relè: bobina 400 Ω; 12 V → 12 / 400 = 30 mA, 12 × 0,03 = 0,36 W; 6 V → 15 mA.
   // Aggancia a 8,5 V, si stacca sotto 4 V: a 6 V resta com'era (12 → 6 agganciato, 0 → 6 a riposo).
