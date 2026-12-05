@@ -490,8 +490,16 @@
           const bc = exp(v.b - v.c), gbc = slope(v.b - v.c);
           let ib, ic;
           if (fault === 'ce-open') {
-            ib = 1e-16 * (be - 1); ic = 0;
-            f[1] += ib; j[1][1] += 1e-16 * gbe;
+            // Collector lead open: the internal collector floats until it carries no current,
+            // so the base sees its own diode plus half of the transport saturation current.
+            ib = (1e-16 + 1e-14 / 2) * (be - 1); ic = 0;
+            f[1] += ib; j[1][1] += (1e-16 + 1e-14 / 2) * gbe;
+          } else if (fault === 'be-open') {
+            // Emitter lead open: no current can leave through it. Only the B-C diode is left.
+            ib = 1e-14 * (bc - 1); ic = -ib;
+            f[1] += ib; f[2] += ic;
+            j[1][1] += 1e-14 * gbc; j[1][2] -= 1e-14 * gbc;
+            j[2][1] -= 1e-14 * gbc; j[2][2] += 1e-14 * gbc;
           } else {
             const it = 1e-14 * (be - bc);
             ic = it - 1e-14 * (bc - 1);
@@ -545,9 +553,9 @@
         'led-open': 'Il dito preme e il transistor chiude, ma l’acqua non passa. Quasi tutta la tensione è ai capi del LED: è lui la diga. Sulla sua resistenza leggi quasi zero.',
         'rled-open': 'Il dito preme e il transistor chiude. La diga è la resistenza del LED. Quando la misuri, il voltmetro fa passare un filo di corrente: il LED sano si prende circa 1,4 V e il resto cade sulla resistenza interrotta.',
         'be-open': 'Il dito non riesce più a premere. Fra base ed emettitore trovi quasi 5 V. Rimane la giunzione base–collettore: può spostare i nodi appesi, ma non accende il LED.',
-        'ce-open': 'Il dito preme, ma l’interruttore interno non chiude. Fra base ed emettitore trovi circa 0,75 V, mentre il collettore resta alto. Misurandolo, il voltmetro fa passare un filo di corrente nel LED: circa 1,4 V restano sul LED.',
+        'ce-open': 'Il dito preme, ma l’interruttore interno non chiude. Fra base ed emettitore trovi circa 0,65 V, un po’ meno che da sano: senza la corrente di collettore la giunzione ne chiede meno. Il collettore resta alto. Misurandolo, il voltmetro fa passare un filo di corrente nel LED: circa 1,4 V restano sul LED.',
         'ce-short': 'L’interruttore interno è incollato: il collettore è quasi a massa. Il LED resta acceso anche quando togli il dito. Apri il comando: è la prova che distingue questo corto dal circuito sano.',
-        'led-short': 'Il LED è diventato un filo: ai suoi capi trovi quasi zero e non fa luce. L’acqua passa troppo facilmente: nella resistenza e nel transistor scorrono circa 33 mA.'
+        'led-short': 'Il LED è diventato un filo: ai suoi capi trovi quasi zero e non fa luce. L’acqua passa troppo facilmente: nella resistenza e nel transistor scorrono circa 32 mA.'
       };
       const keys = [ ['vbe',3,6], ['vled',5,4], ['vrled',1,5], ['vrb',2,3], ['vce',4,6] ];
       let fault = 'ok', switchOn = true, red = 3, black = 6, nextProbe = 'red';
