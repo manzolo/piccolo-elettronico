@@ -241,7 +241,7 @@ Quello che si vede solo con l'oscilloscopio.
 | | Scheda | Laboratorio dei guasti |
 |---|---|---|
 | ✅ | Timer 555: il lampeggiatore, la frequenza da R e C | condensatore staccato (oscilla a 200 kHz, LED a metà luce), in corto, secco; R1 aperta; R2 sbagliata; reset a massa; LED girato |
-| ⬜ | PWM: un'onda quadra che regola luce e motori con quanto resta accesa (il 555 che comanda il MOSFET della sezione 3) | potenziometro del duty staccato (duty bloccato), diodo sul motore mancante, frequenza troppo bassa (il LED sfarfalla) |
+| ✅ | PWM: un'onda quadra che regola luce e motori con quanto resta accesa (il 555 che comanda il MOSFET della sezione 3) | potenziometro del duty staccato (duty bloccato), diodo sul motore mancante, frequenza troppo bassa (il LED sfarfalla) |
 | ⬜ | Amplificatore operazionale: confronta e amplifica, il guadagno dalle resistenze | retroazione aperta (uscita incollata al +), alimentazione mancante |
 | ⬜ | Quarzo: il diapason del circuito digitale | quarzo morto (niente clock), condensatori di carico sbagliati |
 | ⬜ | Buzzer e altoparlante | bobina aperta, cono bloccato |
@@ -272,11 +272,15 @@ preso la strada più semplice e l'ho scritta qui.
    metà, **non** «non oscilla»), condensatore in corto (uscita ferma alta), R1 aperta (uscita ferma alta, ma il
    piedino 7 a 0 V invece che a 7,8 V), R2 da 680 kΩ (un lampeggio ogni 10 s), reset a massa (uscita ferma bassa),
    LED girato.
-2. **PWM** (`pwm.html`, `pwm-faults.html`). Un 555 con potenziometro e due diodi (duty dal 5 al 95 %, frequenza
-   ferma) comanda il MOSFET della sezione 3 e un motorino a 12 V col diodo. Il tester sul motore legge la media,
-   D × 12 V; l'oscilloscopio mostra l'onda quadra. Guasti: cursore staccato (duty bloccato), diodo sul motore
-   mancante (picchi a ogni spegnimento), condensatore 100 volte più grande (pochi Hz: il motore va a scatti),
-   resistenza di gate aperta, MOSFET in corto.
+2. **PWM** (`pwm.html`, `pwm-faults.html`). ✅ Un 555 con potenziometro e due diodi (duty dal 2 al 99 %, frequenza
+   ferma intorno ai 1240 Hz) comanda un MOSFET e un motorino a 12 V col diodo (4 Ω, 10 mH, 0,3 A di carico: la corrente
+   non si ferma mai dentro un giro). Il tester sul motore legge la media, vicina ma non uguale a D × 12 V: la forza
+   controelettromotrice si assesta dove la corrente media basta al carico. Guasti: cursore staccato (uscita ferma alta,
+   motore al massimo e muto), diodo mancante (picco a 65 V per circa 100 µs, MOSFET in valanga; con la corrente
+   tagliata a ogni giro il motore resta fermo e ronza fino a duty alti), condensatore **10** volte più grande (124 Hz,
+   fischio basso, motore più svelto del dovuto: a 100 volte il motore andrebbe a scatti e il modello a forza costante
+   dentro un giro non varrebbe più), resistenza di gate aperta, MOSFET in corto (si distingue dal cursore solo
+   guardando l'uscita).
 3. **Amplificatore operazionale** (`op-amp.html`, `op-amp-faults.html`). LM358 a 12 V singola: comparatore (LED che
    si accende oltre una soglia) e non invertente G = 1 + Rf/Rg. Guasti: retroazione aperta (uscita incollata in alto),
    Rg aperta (guadagno 1), alimentazione mancante, Rf sbagliata, ingresso staccato.

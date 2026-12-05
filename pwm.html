@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Il PWM: acceso e spento mille volte al secondo, il duty che fa la media, il 555 che comanda un MOSFET, il motore e il suo diodo. Funziona anche offline.">
+  <title>PWM · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .subtitle { display: block; margin: 4px 0 12px; color: var(--accent); font-size: 23px; font-weight: 600; }
+    .symbol-note, .hint { color: var(--muted); font-size: 14px; }
+    .symbol-note { margin-top: 6px; }
+    .circuit .base-flow .flow-arrow { stroke-width: 1.8; }
+    .circuit .collector-flow .flow-arrow { stroke-width: 3.8; }
+    .circuit .base-wire { stroke-width: 1.8; }
+    .symbol-arrow { fill: var(--wire); }
+    .shortcuts { display: flex; gap: 10px; margin-top: 10px; }
+    .shortcuts button { flex: 1; min-width: 0; min-height: 44px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--accent); font-weight: 650; cursor: pointer; }
+    .shortcuts button[aria-pressed="true"] { border-color: var(--accent); background: var(--water); }
+    .controls .hint { margin-top: 12px; }
+    .base-reading { margin-top: 8px; font-size: 18px; }
+    #base-current { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .state-message { margin-top: 14px; font-size: 20px; font-weight: 650; line-height: 1.4; }
+    #comparison { margin-top: 8px; font-size: 16px; }
+    .voltage-reading { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+    #collector-voltage { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .voltage-reading span { display: block; color: var(--muted); font-size: 14px; }
+    .analogy svg { margin: 10px 0 14px; }
+    .analogy p + p { margin-top: 10px; }
+    .graph { margin: 0 0 24px; padding: 16px 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .graph h2, .graph .hint { margin-inline: 8px; }
+    .graph .axis { stroke: var(--muted); stroke-width: 1; fill: none; }
+    .graph .grid { stroke: var(--line); stroke-width: 1; }
+    .graph .curve { stroke: var(--current); stroke-width: 3; fill: none; stroke-linejoin: round; }
+    .graph .limit { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .graph text { font-size: 13px; }
+    .graph .zone-label { fill: var(--ink); font-size: 13px; font-weight: 650; }
+    .repair p + p { margin-top: 10px; }
+    .table-wrap { overflow-x: auto; margin: 14px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    thead th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+    tbody th { font-weight: 650; }
+    .trap { margin: 0 0 24px; padding: 18px; border-radius: var(--radius); background: var(--current-soft); }
+    .trap h2 { color: var(--current); }
+    .trap p + p { margin-top: 10px; }
+    .loop-line { fill: none; stroke: var(--current); stroke-width: 2.5; }
+    .graph .grid { stroke: var(--line); }
+    .age-control { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; font-size: 15px; }
+    .age-control input { width: 22px; height: 22px; accent-color: var(--accent); }
+    .voltage-reading output { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    /* Il 555 */
+    :root { --led: #ed3b2e; --cap: #28616b; }
+    @media (prefers-color-scheme: dark) { :root { --led: #ff6b5e; --cap: #8bcbd5; } }
+    .pin-name { font-size: 12px; fill: var(--ink); }
+    .chip { fill: var(--surface); stroke: var(--wire); stroke-width: 2.5; }
+    .chip-name { fill: var(--ink); font-size: 18px; font-weight: 750; }
+    .pin-num { font-size: 11px; fill: var(--muted); }
+    .circuit .path.active { stroke: var(--current); }
+    .circuit .component.active { stroke: var(--current); }
+    .tank { fill: var(--surface); stroke: var(--accent); stroke-width: 1.5; }
+    .tank-level { fill: var(--water); stroke: none; }
+    .tank-mark { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 2; }
+    .led-body { fill: var(--surface); stroke: var(--wire); stroke-width: 2.5; stroke-linejoin: round; }
+    .led-body.lit { fill: var(--led); stroke: var(--led); }
+    .phase-line { margin: 0 18px 12px; min-height: 3.1em; color: var(--ink); font-size: 15px; }
+    .scope .screen { fill: var(--paper); stroke: var(--line); }
+    .trace-cap { fill: none; stroke: var(--cap); stroke-width: 2.5; stroke-linejoin: round; }
+    .trace-out { fill: none; stroke: var(--current); stroke-width: 2.5; stroke-linejoin: round; opacity: .85; }
+    .legend { margin: 6px 8px 8px; font-size: 13px; color: var(--muted); }
+    .key { display: inline-block; width: 18px; height: 4px; margin: 0 6px 3px 0; border-radius: 2px; vertical-align: middle; }
+    .key + .key, .legend .key-out { margin-left: 10px; }
+    .key-cap { background: var(--cap); } .key-out { background: var(--current); }
+    .meter-box { margin: 0 0 24px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .meter-reading output { color: var(--current); font-size: 40px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    #big { font-size: 48px; }
+    .diode-sym { fill: none; stroke: var(--wire); stroke-width: 2; stroke-linejoin: round; }
+    .fan-blade { fill: var(--accent); }
+  </style>
+<style>.lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}.lab-link small{display:block;font-weight:400;opacity:.9}.load-buttons button{white-space:nowrap;font-size:14px;padding:6px 2px}</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>PWM</h1>
+        <span class="subtitle">acceso e spento, tante volte al secondo</span>
+        <p>Per far andare un motore a metà velocità non si dà metà tensione: si dà tutta, ma solo per metà del tempo, mille volte al secondo. Il motore non fa in tempo a fermarsi né a partire del tutto, e va a metà. Una lampadina, a metà luce. Quanto resta acceso si chiama <strong>duty</strong>.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">La stessa frequenza, un duty diverso</figcaption>
+        <svg viewBox="0 0 400 170" role="img" aria-labelledby="symbol-title symbol-description">
+          <title id="symbol-title">Tre onde quadre con lo stesso periodo</title>
+          <desc id="symbol-description">In alto acceso un quarto del tempo, in mezzo metà, in basso tre quarti. Il periodo è lo stesso, cambia solo la parte accesa.</desc>
+          <path class="wire" d="M60 40 h20 V12 h20 V40 h60 V12 h20 V40 h60 V12 h20 V40 h20"/>
+          <path class="wire" d="M60 95 h0 V67 h40 V95 h40 V67 h40 V95 h40 V67 h40 V95 h20"/>
+          <path class="wire" d="M60 150 V122 h60 V150 h20 V122 h60 V150 h20 V122 h60 V150"/>
+          <text x="54" y="34" text-anchor="end">25 %</text><text x="54" y="89" text-anchor="end">50 %</text><text x="54" y="144" text-anchor="end">75 %</text>
+          <text x="352" y="34">media 3 V</text><text x="352" y="89">6 V</text><text x="352" y="144">9 V</text>
+        </svg>
+        <p class="symbol-note">Su 12 V, la media è il duty per 12: un quarto, 3 V; metà, 6 V. Il tester legge proprio quella, perché fa la media. La forma la vede l’oscilloscopio.</p>
+      </figure>
+
+      <section class="experiment" aria-label="Prova il PWM">
+        <h2 class="section-label">Il 555 comanda il MOSFET</h2>
+        <svg class="circuit" viewBox="0 0 380 330" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Un 555 con potenziometro e due diodi comanda un MOSFET che accende il carico a 12 volt</title>
+          <desc id="circuit-description">Il potenziometro divide la strada del condensatore: la carica passa da un lato e da un diodo, la scarica dall’altro lato e dall’altro diodo. La somma non cambia, e la frequenza resta ferma; cambia solo quanto resta alta l’uscita. L’uscita del 555, attraverso 100 ohm, va al gate del MOSFET; il MOSFET accende il carico fra i 12 volt e la massa. Col motore, un diodo in parallelo prende la corrente quando il MOSFET si spegne.</desc>
+          <path class="wire" d="M24 128 V30 H350 M24 160 V300 H350"/>
+          <circle class="wire" cx="24" cy="144" r="16" fill="var(--surface)"/>
+          <text class="polarity" x="18" y="141" style="font-size:14px">+</text><text class="polarity" x="19" y="157" style="font-size:14px">−</text>
+          <text class="value" x="34" y="124">12 V</text>
+          <path class="wire" d="M90 30 V44 M90 70 V96 H170 M90 96 V112"/>
+          <rect class="wire component" x="82" y="44" width="16" height="26"/>
+          <text x="104" y="62" style="font-size:11px">1 kΩ</text>
+          <circle cx="90" cy="96" r="3" fill="var(--wire)"/>
+          <rect class="wire component" x="82" y="112" width="16" height="22"/>
+          <text x="104" y="127" style="font-size:11px">1 kΩ</text>
+          <path id="wiper" class="wire" d="M90 134 V146"/>
+          <path id="wiper-arrow" class="symbol-arrow" d="M84 146 L96 146 L90 156 Z"/>
+          <rect class="wire component" x="50" y="158" width="80" height="16"/>
+          <text x="90" y="192" text-anchor="middle" style="font-size:11px">100 kΩ</text>
+          <path class="wire" d="M50 166 H40 V206 M130 166 H140 V206"/>
+          <path class="diode-sym" d="M33 206 H47 L40 218 Z M33 218 H47"/>
+          <path class="diode-sym" d="M133 218 H147 L140 206 Z M133 206 H147"/>
+          <path class="wire" d="M40 218 V232 H140 V218 M90 232 V252 M90 262 V300"/>
+          <path class="wire" d="M76 252 H104 M76 262 H104"/>
+          <text x="108" y="262" style="font-size:11px">10 nF</text>
+          <circle cx="90" cy="232" r="3" fill="var(--wire)"/>
+          <path class="wire" d="M140 232 H160 V212 H170 M160 232 V246 H170"/>
+          <rect class="chip" x="170" y="80" width="70" height="180" rx="6"/>
+          <text x="205" y="176" text-anchor="middle" class="chip-name">555</text>
+          <text x="174" y="100" class="pin-num">7</text><text x="174" y="216" class="pin-num">6</text><text x="174" y="250" class="pin-num">2</text>
+          <text x="232" y="140" class="pin-num">3</text>
+          <path class="wire" d="M190 30 V80 M220 30 V80 M205 260 V300"/>
+          <path id="gate-wire" class="wire" d="M240 150 H254 M280 150 H292 V176"/>
+          <rect class="wire component" x="254" y="144" width="26" height="12"/>
+          <text x="267" y="138" text-anchor="middle" style="font-size:11px">100 Ω</text>
+          <path class="wire" d="M292 176 H300 M304 166 V196 M304 172 H320 V130 M304 190 H320 V300"/>
+          <text x="326" y="200" style="font-size:11px">MOSFET</text>
+          <g id="load-motor">
+            <path id="drain-wire" class="wire" d="M320 30 V58 M320 102 V130"/>
+            <circle class="wire" cx="320" cy="80" r="22" fill="var(--surface)"/>
+            <g id="fan" transform="translate(320 80)"><path class="fan-blade" d="M0 0 L5 -16 Q0 -19 -5 -16 Z"/><path class="fan-blade" d="M0 0 L5 -16 Q0 -19 -5 -16 Z" transform="rotate(120)"/><path class="fan-blade" d="M0 0 L5 -16 Q0 -19 -5 -16 Z" transform="rotate(240)"/><circle r="3" fill="var(--wire)"/></g>
+            <path class="wire" d="M320 50 H356 V70 M320 110 H356 V90"/>
+            <path class="diode-sym" d="M349 90 H363 L356 76 Z M349 76 H363"/>
+          </g>
+          <g id="load-lamp" hidden>
+            <path class="wire" d="M320 30 V58 M320 102 V130"/>
+            <circle id="lamp-glow" cx="320" cy="80" r="30" fill="var(--current)" opacity="0"/>
+            <circle class="wire" cx="320" cy="80" r="22" fill="var(--surface)"/>
+            <path class="wire" d="M305 65 L335 95 M335 65 L305 95"/>
+          </g>
+          <circle cx="320" cy="300" r="3" fill="var(--wire)"/><circle cx="205" cy="300" r="3" fill="var(--wire)"/><circle cx="90" cy="300" r="3" fill="var(--wire)"/>
+          <path class="wire" d="M150 300 V310 M138 310 H162 M142 315 H158 M146 320 H154"/>
+        </svg>
+        <div class="controls">
+          <div class="control">
+            <label for="knob">Il potenziometro <output id="knob-value" for="knob">50 %</output></label>
+            <input id="knob" type="range" min="0" max="100" step="1" value="50" aria-valuetext="50 %">
+            <div class="range-limits" aria-hidden="true"><span>0 % · corto acceso</span><span>100 % · lungo acceso</span></div>
+          </div>
+          <p class="hint" style="margin-top:14px">Il carico</p>
+          <div class="shortcuts load-buttons" role="group" aria-label="Scegli il carico">
+            <button type="button" data-load="motor" aria-pressed="true">Motorino</button>
+            <button type="button" data-load="lamp" aria-pressed="false">Lampadina 6 W</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Il PWM in numeri" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">Acceso per quanto del tempo</h2>
+        <output id="big" data-duty="0" data-hz="0" data-vavg="0" data-speed="0" data-power="0">50 %</output>
+        <p id="freq-line" class="base-reading"></p>
+        <p id="load-line" class="state-message"></p>
+        <p id="calculation" class="hint"></p>
+      </section>
+
+      <section class="graph scope" aria-labelledby="scope-title">
+        <h2 id="scope-title">All’oscilloscopio: il gate e il drain</h2>
+        <svg viewBox="0 0 360 230" role="img" aria-labelledby="scope-svg-title scope-description">
+          <title id="scope-svg-title">Due tracce: la tensione sul gate e quella sul drain, per due giri</title>
+          <desc id="scope-description"></desc>
+          <rect class="screen" x="42" y="14" width="302" height="180" rx="4"/>
+          <path class="grid" d="M42 50 H344 M42 86 H344 M42 122 H344 M42 158 H344 M102.4 14 V194 M162.8 14 V194 M223.2 14 V194 M283.6 14 V194"/>
+          <text x="36" y="18" text-anchor="end">15 V</text><text x="36" y="110" text-anchor="end">7,5</text><text x="36" y="198" text-anchor="end">0</text>
+          <path id="trace-drain" class="trace-out" d=""/>
+          <path id="trace-gate" class="trace-cap" d=""/>
+          <text x="42" y="212">0</text><text x="344" y="212" text-anchor="end" id="scope-right"></text>
+        </svg>
+        <p class="legend"><span class="key key-cap"></span>gate (uscita del 555) <span class="key key-out"></span>drain (il lato basso del carico)</p>
+        <p class="hint">Quando il gate è alto il MOSFET conduce e il drain cade a zero: il carico ha tutti i 12 V. Quando il gate scende il drain risale. Col motore sale a 12,7 V: la corrente del motore sta girando nel diodo.</p>
+      </section>
+
+      <section class="analogy" aria-labelledby="analogy-title">
+        <h2 id="analogy-title">Come una porta girevole</h2>
+        <p>Un rubinetto mezzo aperto spreca: frena l’acqua e si scalda. Il PWM invece apre del tutto e chiude del tutto, in fretta. Aperto, non frena niente; chiuso, non passa niente. In nessuno dei due casi si spreca, e la media è quella che vuoi.</p>
+        <p>Per questo il MOSFET scalda così poco: acceso ha 0,03 Ω, e con 0,3 A brucia meno di 3 milliwatt. Una resistenza in serie al motore, per andare a metà, brucerebbe più di un watt.</p>
+      </section>
+
+      <section class="trap" aria-labelledby="trap-title">
+        <h2 id="trap-title">Il fischio, e il diodo</h2>
+        <p>A 1,2 kHz il motore <strong>fischia</strong>: la bobina vibra al ritmo del PWM. È normale; i circuiti veri salgono sopra i 20 kHz, dove l’orecchio non sente.</p>
+        <p>Il diodo sul motore non è un dettaglio. Mille volte al secondo il MOSFET si spegne con la corrente che corre nella bobina: il diodo la fa girare, e intanto il motore continua a tirare. Senza, la tensione sul drain schizza in alto a ogni giro: lo dice il laboratorio.</p>
+        <p>Col 555 il duty va dal 2 al 99 %; la frequenza cambia appena, perché i diodi non sono perfetti.</p>
+      </section>
+
+      <a class="lab-link" href="pwm-faults.html"><span>Guasti col PWM<small>Il cursore staccato, il diodo del motore che manca, il condensatore sbagliato, il gate aperto, il MOSFET in corto.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Il tester sul motore dà la media: gira il potenziometro e deve seguire, da quasi zero a quasi 12 V. Se resta a 12 V qualunque cosa fai, il MOSFET è sempre acceso: in corto, oppure il 555 ha l’uscita ferma in alto. L’oscilloscopio sul gate li separa: onda quadra o riga.</p>
+        <p>Il diodo del motore va con la riga, il catodo, verso i 12 V. Girato, appena il MOSFET si accende mette in corto l’alimentazione.</p>
+      </aside>
+    </main>
+
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="timer-555.html" rel="prev"><span>Scheda precedente</span>← Timer 555</a>
+      <a href="op-amp.html" rel="next"><span>Scheda successiva</span>Amplificatore operazionale →</a>
+    </nav>
+  </div>
+  <script>
+    (() => {
+      'use strict';
+      // PWM col 555 a 12 V: carica da RA + RW + p·RPOT e un diodo, scarica da RW + (1 − p)·RPOT e l'altro diodo.
+      // Soglie a 4 e 8 V; il diodo di temporizzazione toglie 0,6 V, il piedino 7 chiuso sta a 0,1 V.
+      const VCC = 12, RA = 1e3, RW = 1e3, RPOT = 100e3, VD = 0.6, VDIS = 0.1, VH = 10.4, VL = 0.1, VTH = 8, VTR = 4;
+      // Motorino: 4 Ω, 10 mH, carico che chiede 0,3 A di media; diodo di ricircolo 0,7 V; MOSFET acceso 0,03 Ω,
+      // in valanga a 65 V se la corrente non ha dove andare.
+      const RM = 4, LM = 10e-3, I0 = 0.3, VFLY = 0.7, VAV = 65, RDS = 0.03, TAU = LM / RM, TAU_ON = LM / (RM + RDS), EFULL = VCC - I0 * RM;
+      const K_HIGH = Math.log((VCC - VD - VTR) / (VCC - VD - VTH)), K_LOW = Math.log((VTH - VDIS - VD) / (VTR - VDIS - VD));
+      function pwmTiming(p, c) {
+        const rch = RA + RW + p * RPOT, rdis = RW + (1 - p) * RPOT;
+        const high = rch * c * K_HIGH, low = rdis * c * K_LOW;
+        return { high, low, period: high + low, hz: 1 / (high + low), duty: high / (high + low), rch, rdis };
+      }
+      // Un giro della corrente nel motore, a regime, con forza controelettromotrice E costante nel giro.
+      // mode: 'pwm' col diodo, 'nodiode' senza, 'on' sempre acceso, 'off' sempre spento.
+      function motorCycle(E, ton, toff, mode) {
+        if (mode === 'off') return { i0: 0, i1: 0, td: 0, avg: 0 };
+        const ion = (VCC - E) / (RM + RDS);
+        if (mode === 'on') return { i0: ion, i1: ion, td: 0, avg: ion };
+        const ioff = mode === 'nodiode' ? (VCC - VAV - E) / RM : (-VFLY - E) / RM;
+        let i0 = 0, i1 = 0, td = 0;
+        for (let k = 0; k < 400; k++) {
+          i1 = ion + (i0 - ion) * Math.exp(-ton / TAU_ON);
+          const tz = i1 > 0 ? TAU * Math.log((i1 - ioff) / (-ioff)) : 0;
+          td = Math.min(tz, toff);
+          const i2 = tz >= toff ? ioff + (i1 - ioff) * Math.exp(-toff / TAU) : 0;
+          if (Math.abs(i2 - i0) < 1e-12) { i0 = i2; break; }
+          i0 = i2;
+        }
+        i1 = ion + (i0 - ion) * Math.exp(-ton / TAU_ON);
+        const qon = ion * ton + (i0 - ion) * TAU_ON * (1 - Math.exp(-ton / TAU_ON));
+        const qoff = td > 0 ? ioff * td + (i1 - ioff) * TAU * (1 - Math.exp(-td / TAU)) : 0;
+        return { i0, i1, td, avg: (qon + qoff) / (ton + toff), ion, ioff };
+      }
+      // La velocità si assesta dove la corrente media paga l'attrito; se non basta neanche da fermo, il motore è fermo.
+      function solveMotor(ton, toff, mode) {
+        if (mode === 'off') return { E: 0, speed: 0, ...motorCycle(0, ton, toff, 'off') };
+        const f = E => motorCycle(E, ton, toff, mode).avg - I0;
+        if (f(0) <= 0) return { E: 0, speed: 0, stalled: true, ...motorCycle(0, ton, toff, mode) };
+        let lo = 0, hi = VCC;
+        for (let k = 0; k < 60; k++) { const mid = (lo + hi) / 2; if (f(mid) > 0) lo = mid; else hi = mid; }
+        const E = (lo + hi) / 2;
+        return { E, speed: E / EFULL, ...motorCycle(E, ton, toff, mode) };
+      }
+
+      window.pwmTiming = pwmTiming; window.solveMotor = solveMotor;
+      const C = 10e-9, RLAMP = 24;
+      // La lampadina: 24 Ω, nessuna bobina; la sua luce va con la potenza media.
+      window.loadState = (p, load) => {
+        const t = pwmTiming(p, C);
+        if (load === 'lamp') {
+          const ion = VCC / (RLAMP + RDS), vavg = t.duty * (VCC - ion * RDS);
+          return { t, vavg, power: t.duty * ion * ion * RLAMP, speed: 0 };
+        }
+        const m = solveMotor(t.high, t.low, 'pwm');
+        const vavg = (t.high * (VCC - RDS * 0) - m.td * VFLY + (t.low - m.td) * m.E) / t.period - RDS * m.avg * t.duty;
+        return { t, m, vavg, speed: m.speed, power: 0 };
+      };
+      // Le due tracce a un istante del giro (0 = il gate sale).
+      window.tracesAt = (p, load, ph) => {
+        const s = window.loadState(p, load), t = s.t;
+        const x = ((ph % t.period) + t.period) % t.period, on = x < t.high;
+        const gate = on ? VH : VL;
+        if (load === 'lamp') return { gate, drain: on ? VCC / (RLAMP + RDS) * RDS : VCC };
+        if (on) {
+          const i = s.m.ion + (s.m.i0 - s.m.ion) * Math.exp(-x / TAU_ON);
+          return { gate, drain: i * RDS };
+        }
+        return { gate, drain: x - t.high < s.m.td ? VCC + VFLY : VCC - s.m.E };
+      };
+
+      const byId = id => document.getElementById(id);
+      const knob = byId('knob'), loads = [...document.querySelectorAll('[data-load]')];
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const two = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const one = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      const sig3 = v => new Intl.NumberFormat('it-IT', { maximumSignificantDigits: 3 }).format(v);
+      const volts = v => `${two.format(Math.abs(v) < 0.005 ? 0 : v)} V`;
+      const pct = v => `${Math.round(v * 100)} %`;
+      let load = 'motor', angle = 0, last = null, frame = null, speed = 0;
+      const Y = v => 194 - Math.max(0, Math.min(15, v)) / 15 * 180;
+      function drawScope(p) {
+        const t = pwmTiming(p, C), w = 2.5 * t.period, n = 500;
+        let dg = '', dd = '';
+        for (let i = 0; i <= n; i++) {
+          const tr = window.tracesAt(p, load, w * i / n), x = (42 + 302 * i / n).toFixed(1);
+          dg += `${i ? 'L' : 'M'}${x} ${Y(tr.gate).toFixed(1)}`; dd += `${i ? 'L' : 'M'}${x} ${Y(tr.drain).toFixed(1)}`;
+        }
+        byId('trace-gate').setAttribute('d', dg); byId('trace-drain').setAttribute('d', dd);
+        byId('scope-right').textContent = `${sig3(w * 1e3)} ms`;
+        byId('scope-description').textContent = `Gate alto il ${pct(t.duty)} del tempo, un giro ogni ${sig3(t.period * 1e3)} ms; il drain fa il contrario, fra 0 e ${load === 'lamp' ? '12' : '12,7'} V.`;
+      }
+      function update() {
+        const p = Number(knob.value) / 100, s = window.loadState(p, load), t = s.t;
+        knob.setAttribute('aria-valuetext', `${knob.value} %`); byId('knob-value').textContent = `${knob.value} %`;
+        const big = byId('big');
+        big.textContent = pct(t.duty);
+        big.dataset.duty = String(t.duty); big.dataset.hz = String(t.hz); big.dataset.vavg = String(s.vavg);
+        big.dataset.speed = String(s.speed); big.dataset.power = String(s.power);
+        byId('freq-line').textContent = `${sig3(t.hz)} volte al secondo · acceso ${sig3(t.high * 1e3)} ms, spento ${sig3(t.low * 1e3)} ms`;
+        byId('load-line').textContent = load === 'lamp'
+          ? `La lampadina riceve in media ${one.format(s.power)} W su 6: ${pct(s.power / 6)} della luce piena. Il tester sui suoi capi legge ${volts(s.vavg)}.`
+          : s.m.stalled ? `Il motorino resta fermo e ronza: la corrente media, ${two.format(s.m.avg)} A, non vince l’attrito. Il tester sui suoi capi legge ${volts(s.vavg)}.`
+          : `Il motorino gira al ${pct(s.speed)} della velocità piena. Il tester sui suoi capi legge ${volts(s.vavg)}: quasi il duty per 12 V.`;
+        byId('calculation').textContent = load === 'lamp'
+          ? `Media: ${pct(t.duty)} × 12 V = ${volts(t.duty * 12)}.`
+          : `Media: ${pct(t.duty)} × 12 V = ${volts(t.duty * 12)}, meno il pezzetto di quando la corrente gira nel diodo.`;
+        byId('wiper-arrow').setAttribute('d', `M${84 + p * 0} 146 L${96} 146 L90 156 Z`);
+        const wx = 52 + p * 76;
+        byId('wiper').setAttribute('d', `M90 134 V140 H${wx.toFixed(1)} V146`);
+        byId('wiper-arrow').setAttribute('d', `M${(wx - 6).toFixed(1)} 146 L${(wx + 6).toFixed(1)} 146 L${wx.toFixed(1)} 156 Z`);
+        byId('load-motor').toggleAttribute('hidden', load !== 'motor');
+        byId('load-lamp').toggleAttribute('hidden', load !== 'lamp');
+        byId('lamp-glow').setAttribute('opacity', (0.75 * s.power / 6).toFixed(2));
+        loads.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.load === load)));
+        speed = s.speed;
+        drawScope(p);
+        if (reduce.matches) byId('fan').setAttribute('transform', `translate(320 80) rotate(${Math.round(speed * 90)})`);
+        else schedule();
+      }
+      // La ventola gira davvero, a 3 giri al secondo a piena velocità: si vede la differenza, non si conta.
+      function loop(ms) {
+        frame = null;
+        if (last !== null) angle = (angle + speed * 3 * 360 * (ms - last) / 1000) % 360;
+        last = ms;
+        byId('fan').setAttribute('transform', `translate(320 80) rotate(${angle.toFixed(1)})`);
+        if (speed > 0) schedule(); else last = null;
+      }
+      function schedule() { if (frame === null && !document.hidden && !reduce.matches && speed > 0) frame = requestAnimationFrame(loop); }
+      knob.addEventListener('input', update);
+      loads.forEach(b => b.addEventListener('click', () => { load = b.dataset.load; update(); }));
+      document.addEventListener('visibilitychange', () => { last = null; schedule(); });
+      window.setKnob = v => { knob.value = String(v); update(); };
+      window.setLoad = l => { load = l; update(); };
+      update();
+    })();
+  </script>
+</body>
+</html>

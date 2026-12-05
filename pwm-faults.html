@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Un laboratorio offline: un 555 che comanda un motorino col PWM, il tester che fa la media e un oscilloscopio con due portate. Rompi un pezzo, misura e trova il guasto.">
+  <title>Guasti col PWM · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+      /* Estensioni del laboratorio; i componenti comuni sono quelli di Resistenza. */
+    :root { --probe-red: #b52e30; --probe-black: #253743; }
+    @media (prefers-color-scheme: dark) {
+      :root { --probe-red: #ff8587; --probe-black: #cad7e2; }
+    }
+    [hidden] { display: none !important; }
+    button, select { font: inherit; color: var(--ink); }
+    button, select { min-height: 44px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+    button { padding: 8px 12px; cursor: pointer; touch-action: manipulation; }
+    button:hover { border-color: var(--accent); }
+    button:focus-visible, select:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    select { display: block; width: 100%; min-width: 0; padding: 10px 28px 10px 8px; font-size: 14px; }
+    .bench { position: relative; margin-bottom: 24px; }
+    .experiment > .section-label { padding-inline: 16px; }
+    .circuit { padding: 0; }
+    .circuit text { font-size: 13px; }
+    .circuit .value { font-size: 14px; }
+    .node { cursor: pointer; touch-action: manipulation; }
+    .node circle { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+    .node text { fill: var(--ink); font-size: 17px; font-weight: 750; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .node.red circle { stroke: var(--probe-red); stroke-width: 4; }
+    .node.black circle { stroke: var(--probe-black); stroke-width: 4; }
+    .node.red.black circle { stroke: var(--probe-red); stroke-dasharray: 6 4; }
+    .switch-hit { cursor: pointer; }
+    .controls { padding-inline: 16px; }
+    .control label { margin-bottom: 5px; }
+    .switch-button { width: 100%; margin-bottom: 14px; font-weight: 650; }
+    .switch-button[aria-pressed="true"] { background: var(--repair-bg); border-color: var(--accent); }
+    .help { margin: 0 0 10px; font-size: 15px; }
+    .probe-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+    .probe-row button { padding: 6px 0; min-width: 0; font-weight: 700; }
+    .probe-label { font-size: 14px; margin: 10px 0 5px; }
+    .red-label { color: var(--probe-red); }
+    .black-label { color: var(--probe-black); }
+    [data-red][aria-pressed="true"] { background: var(--current-soft); border: 2px solid var(--probe-red); }
+    [data-black][aria-pressed="true"] { background: var(--repair-bg); border: 2px solid var(--probe-black); }
+    .small { font-size: 14px; color: var(--muted); }
+    #next-probe { margin-top: 10px; }
+    .meter { border: 2px solid var(--line); position: relative; }
+    .meter-top, .ports { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .meter-top { font-size: 14px; }
+    .meter-top strong { font-size: 21px; }
+    .meter #big { font-size: clamp(44px, 13vw, 56px); white-space: nowrap; }
+    .ports { margin-top: 15px; font-size: 12px; }
+    .jack { display: inline-block; vertical-align: middle; width: 15px; height: 15px; border: 3px solid var(--surface); border-radius: 50%; box-shadow: 0 0 0 2px currentColor; margin: 3px 6px; background: currentColor; }
+    #leads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; }
+    .lead { fill: none; stroke: var(--probe-cable-stroke, currentColor); stroke-width: var(--probe-cable-width, 2.6px); stroke-linecap: round; stroke-linejoin: round; }
+    .red-lead { color: var(--probe-red); }
+    .black-lead { color: var(--probe-black); }
+    .probe-cable-outline { --probe-cable-stroke: var(--wire); --probe-cable-width: 3.8px; opacity: .65; }
+    .probe-body, .probe-guard { fill: currentColor; stroke: var(--wire); stroke-width: .6; stroke-linejoin: round; }
+    .probe-metal { fill: url(#probe-metal); stroke: var(--wire); stroke-width: .45; stroke-linejoin: round; }
+    .probe-shine { fill: url(#probe-shine); stroke: none; }
+    .probe-ribs { fill: none; stroke: var(--surface); stroke-width: .65; stroke-linecap: round; opacity: .45; }
+    .probe-boot, .probe-boot-outline { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; }
+    .probe-boot-outline { stroke: var(--wire); stroke-width: 4.4; }
+    .measurements { padding: 18px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 14px; margin-top: 10px; }
+    th, td { padding: 10px 4px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+    thead th { color: var(--muted); font-size: 12px; }
+    th:first-child { width: 46%; text-align: left; }
+    tbody th { font-weight: 550; }
+    tbody th span { display: block; font-size: 12px; color: var(--muted); }
+    tr.changed { background: var(--current-soft); }
+    tr.evidence th { box-shadow: inset 3px 0 var(--current); padding-left: 9px; }
+    .legend { margin-top: 10px; font-size: 12px; color: var(--muted); }
+    #fault-explanation { margin-top: 14px; font-size: 15px; }
+    .golden-rule { font-size: 22px; font-weight: 700; line-height: 1.4; margin: 12px 0; }
+    .repair ol { padding-left: 20px; margin: 0; font-size: 15px; }
+    .repair li + li { margin-top: 6px; }
+    .quiz-section { margin: 24px 0; padding: 18px 16px; border: 1px solid var(--line); border-radius: var(--radius); }
+    .primary { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 650; }
+    #quiz { width: 100%; margin-top: 12px; }
+    #quiz-panel > * + * { margin-top: 12px; }
+    #measurement-log { padding-left: 22px; max-height: 220px; overflow-y: auto; font-size: 14px; }
+    #measurement-log li { padding: 5px 2px; }
+    #measurement-log .evidence { background: var(--current-soft); border-left: 3px solid var(--current); }
+    .quiz-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    #quiz-result { font-weight: 650; }
+    details { margin-top: 22px; font-size: 14px; color: var(--muted); }
+    summary { cursor: pointer; min-height: 44px; color: var(--accent); }
+  </style>
+
+<style>
+    .probe-row { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .probe-row button { padding: 6px 0; font-size: 15px; }
+    :root { --led: #ed3b2e; --screen: #0f1a1d; --screen-grid: rgba(150, 205, 200, .13); --trace: #ffa65f; --glow: rgba(255, 166, 95, .55); }
+    @media (prefers-color-scheme: dark) { :root { --led: #ff6b5e; } }
+    .chip { fill: var(--surface); stroke: var(--wire); stroke-width: 2.5; }
+    .chip-name { fill: var(--ink); font-size: 18px; font-weight: 750; }
+    .pin-num { font-size: 11px; fill: var(--muted); }
+    .led-body { fill: var(--surface); stroke: var(--wire); stroke-width: 2.5; stroke-linejoin: round; }
+    .led-body.lit { fill: var(--led); stroke: var(--led); }
+    .meter-range { margin-top: 4px; font-size: 16px; font-weight: 650; color: var(--ink); min-height: 1.5em; }
+    .scope { margin: 20px 0; padding: 16px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .scope-screen { fill: var(--screen); }
+    .scope .grid { stroke: var(--screen-grid); stroke-width: 1; fill: none; }
+    .scope svg text { fill: #a9c4c6; font-size: 11px; }
+    #scope-ghost { fill: none; stroke: var(--trace); stroke-width: 2.2; opacity: .22; stroke-linejoin: round; }
+    #scope-trace { fill: none; stroke: var(--trace); stroke-width: 2.4; stroke-linejoin: round; filter: drop-shadow(0 0 3px var(--glow)); }
+    #scope-band { fill: var(--trace); opacity: .55; }
+    .timebase { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+    .vrange { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .vrange button[aria-pressed="true"] { background: var(--water); border-color: var(--accent); }
+    .diode-sym { fill: none; stroke: var(--wire); stroke-width: 2; stroke-linejoin: round; }
+    .fan-blade { fill: var(--accent); }
+    .timebase button { padding: 6px 2px; font-size: 14px; font-weight: 650; }
+    .timebase button[aria-pressed="true"] { background: var(--water); border-color: var(--accent); }
+    .scope-real { margin: 14px 0 0; padding: 14px 16px; border: 2px solid var(--probe-black); border-radius: var(--radius); background: var(--surface); }
+    .scope-real h3 { margin: 0 0 6px; font-size: 16px; }
+    .scope-real ul { margin: 0; padding-left: 20px; font-size: 15px; }
+    .scope-real li + li { margin-top: 4px; }
+    #observed { margin: 0 0 6px; font-size: 16px; color: var(--ink); font-weight: 600; }
+    td { font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar"><a href="index.html">← Indice</a><span>Il piccolo elettronico</span></header>
+    <main>
+      <div class="intro">
+        <h1>Guasti col PWM</h1>
+        <p>Il circuito della scheda: un 555 a 12 V con potenziometro e due diodi, che attraverso 100 Ω comanda un MOSFET; il MOSFET accende un motorino col suo diodo. Gira il potenziometro, ascolta il motore, misura, trova il colpevole.</p>
+      </div>
+
+      <div class="bench" id="bench">
+        <section class="experiment" aria-label="Laboratorio dei guasti">
+          <h2 class="section-label">Segui il circuito · sette punti</h2>
+          <svg id="circuit" class="circuit" viewBox="0 0 340 420" role="group" aria-labelledby="circuit-title circuit-description">
+            <title id="circuit-title">Un 555 col potenziometro comanda un MOSFET e un motorino a 12 volt</title>
+            <desc id="circuit-description">Dal più dei 12 volt, 1 kiloohm va al piedino 7; da lì 1 kiloohm porta al cursore di un potenziometro da 100 kiloohm. I due estremi del potenziometro arrivano al condensatore da 10 nanofarad, ognuno con un diodo: da una parte passa la carica, dall’altra la scarica. Il condensatore sta sui piedini 6 e 2. L’uscita, piedino 3, attraverso 100 ohm va al gate del MOSFET, che ha 100 kiloohm verso massa. Il MOSFET accende il motorino, che ha un diodo in parallelo. I sette cerchi sono punti di misura: 1 il più, 2 il piedino 7, 3 il condensatore, 4 l’uscita, 5 il gate, 6 il drain, 7 la massa.</desc>
+            <path class="wire" d="M20 182 V40 H320 M20 218 V390 H320"/>
+            <circle class="wire" cx="20" cy="200" r="16" fill="var(--surface)"/>
+            <text class="polarity" x="14" y="197" style="font-size:14px">+</text><text class="polarity" x="15" y="213" style="font-size:14px">−</text>
+            <text class="value" x="26" y="284" style="font-size:12px">12 V</text>
+            <path class="wire" d="M90 40 V58 M90 88 V110 H150 M90 110 V126 M90 150 V158"/>
+            <rect class="wire component" x="82" y="58" width="16" height="30"/>
+            <text x="102" y="78" style="font-size:11px">1 kΩ</text>
+            <circle cx="90" cy="110" r="3" fill="var(--wire)"/>
+            <rect class="wire component" x="82" y="126" width="16" height="24"/>
+            <text x="102" y="142" style="font-size:11px">1 kΩ</text>
+            <path id="wiper" class="wire" d="M90 150 V162"/>
+            <path id="wiper-arrow" class="symbol-arrow" d="M84 162 L96 162 L90 172 Z"/>
+            <rect class="wire component" x="48" y="174" width="84" height="16"/>
+            <text x="90" y="206" text-anchor="middle" style="font-size:11px">100 kΩ</text>
+            <path class="wire" d="M48 182 H40 V218 M132 182 H140 V218"/>
+            <path class="diode-sym" d="M33 218 H47 L40 230 Z M33 230 H47"/>
+            <path class="diode-sym" d="M133 230 H147 L140 218 Z M133 218 H147"/>
+            <path class="wire" d="M40 230 V250 H140 V230 M90 250 V300 M90 312 V390"/>
+            <path class="wire" d="M76 300 H104 M76 312 H104"/>
+            <text x="108" y="312" style="font-size:11px">10 nF</text>
+            <circle cx="90" cy="250" r="3" fill="var(--wire)"/>
+            <path class="wire" d="M140 250 H156 V236 H170 M156 250 V262 H170"/>
+            <rect class="chip" x="170" y="90" width="64" height="190" rx="6"/>
+            <text x="202" y="190" text-anchor="middle" class="chip-name">555</text>
+            <text x="174" y="114" class="pin-num">7</text><text x="174" y="240" class="pin-num">6</text><text x="174" y="266" class="pin-num">2</text>
+            <text x="226" y="154" class="pin-num">3</text>
+            <path class="wire" d="M150 110 H170 M188 40 V90 M216 40 V90 M202 280 V390"/>
+            <path class="wire" d="M234 160 H246 M262 160 H270 V210 M262 210 H270"/>
+            <rect class="wire component" x="246" y="155" width="16" height="10"/>
+            <text x="254" y="150" text-anchor="middle" style="font-size:10px">100 Ω</text>
+            <path class="wire" d="M270 210 H280 M284 196 V224 M284 200 H300 V170 M284 220 H300 V390 M250 210 V250 M250 270 V390"/>
+            <rect class="wire component" x="244" y="250" width="12" height="20"/>
+            <text x="260" y="292" style="font-size:10px">100 kΩ</text>
+            <text x="318" y="236" text-anchor="middle" transform="rotate(90 318 236)" style="font-size:10px">MOSFET</text>
+            <path class="wire" d="M300 40 V60 M300 104 V170"/>
+            <circle class="wire" cx="300" cy="82" r="20" fill="var(--surface)"/>
+            <g id="fan" transform="translate(300 82)"><path class="fan-blade" d="M0 0 L5 -14 Q0 -17 -5 -14 Z"/><path class="fan-blade" d="M0 0 L5 -14 Q0 -17 -5 -14 Z" transform="rotate(120)"/><path class="fan-blade" d="M0 0 L5 -14 Q0 -17 -5 -14 Z" transform="rotate(240)"/><circle r="3" fill="var(--wire)"/></g>
+            <path class="wire" d="M300 54 H330 V74 M300 116 H330 V96"/>
+            <path class="diode-sym" d="M323 96 H337 L330 82 Z M323 82 H337"/>
+            <circle cx="90" cy="40" r="3" fill="var(--wire)"/><circle cx="188" cy="40" r="3" fill="var(--wire)"/><circle cx="216" cy="40" r="3" fill="var(--wire)"/>
+            <circle cx="90" cy="390" r="3" fill="var(--wire)"/><circle cx="202" cy="390" r="3" fill="var(--wire)"/><circle cx="250" cy="390" r="3" fill="var(--wire)"/>
+            <path class="wire" d="M20 390 V400 M8 400 H32 M12 405 H28 M16 410 H24"/>
+            <g class="node" data-node="1" role="button" tabindex="0" aria-label="Punto 1: più 12 volt"><circle cx="54" cy="40" r="16"/><text x="54" y="40">1</text></g>
+            <g class="node" data-node="2" role="button" tabindex="0" aria-label="Punto 2: piedino 7"><circle cx="128" cy="110" r="16"/><text x="128" y="110">2</text></g>
+            <g class="node" data-node="3" role="button" tabindex="0" aria-label="Punto 3: il condensatore, piedini 6 e 2"><circle cx="118" cy="250" r="16"/><text x="118" y="250">3</text></g>
+            <g class="node" data-node="4" role="button" tabindex="0" aria-label="Punto 4: l'uscita, piedino 3"><circle cx="252" cy="188" r="16"/><text x="252" y="188">4</text></g>
+            <g class="node" data-node="5" role="button" tabindex="0" aria-label="Punto 5: il gate del MOSFET"><circle cx="270" cy="236" r="14"/><text x="270" y="236">5</text></g>
+            <g class="node" data-node="6" role="button" tabindex="0" aria-label="Punto 6: il drain, il lato basso del motore"><circle cx="300" cy="140" r="16"/><text x="300" y="140">6</text></g>
+            <g class="node" data-node="7" role="button" tabindex="0" aria-label="Punto 7: massa"><circle cx="150" cy="390" r="16"/><text x="150" y="390">7</text></g>
+            <path class="wire" d="M252 172 V160 M270 222 V210" style="stroke-dasharray:3 3"/>
+            <text x="54" y="16" text-anchor="middle">+ 12 V</text><text x="104" y="410" text-anchor="middle">massa</text>
+          </svg>
+          <div class="controls">
+            <div class="control">
+              <label for="knob">Il potenziometro <output id="knob-value" for="knob">70 %</output></label>
+              <input id="knob" type="range" min="0" max="100" step="1" value="70" aria-valuetext="70 %">
+              <div class="range-limits" aria-hidden="true"><span>0 % · corto acceso</span><span>100 % · lungo acceso</span></div>
+            </div>
+            <div class="control" id="fault-control">
+              <label for="fault">Il pezzo da rompere</label>
+              <select id="fault">
+                <option value="ok">Tutto sano</option>
+                <option value="wiper-open">Cursore del potenziometro staccato</option>
+                <option value="diode-missing">Diodo del motore mancante</option>
+                <option value="c-big">Condensatore da 100 nF invece di 10 nF</option>
+                <option value="rg-open">Resistenza di gate interrotta</option>
+                <option value="mosfet-short">MOSFET in corto fra drain e source</option>
+              </select>
+            </div>
+            <p class="help" style="margin-top:16px">Tocca un punto per il puntale rosso, poi uno per il nero.</p>
+            <div class="probe-label red-label" id="red-label">Puntale rosso · <span id="red-name">6 · drain</span></div>
+            <div class="probe-row" id="red-buttons" role="group" aria-labelledby="red-label"></div>
+            <div class="probe-label black-label" id="black-label">Puntale nero · <span id="black-name">7 · massa</span></div>
+            <div class="probe-row" id="black-buttons" role="group" aria-labelledby="black-label"></div>
+            <p id="next-probe" class="small" aria-live="polite">Prossimo tocco nel circuito: rosso.</p>
+          </div>
+        </section>
+        <section class="result meter" aria-label="Multimetro in volt continui">
+          <div class="meter-top"><h2 class="section-label">Multimetro</h2><strong>V⎓</strong></div>
+          <output id="big" data-volts="0" data-min="0" data-max="0" data-avg="0" aria-live="polite" aria-atomic="true">0,00 V</output>
+          <p id="meter-range" class="meter-range"></p>
+          <p id="probe-reading" class="small">Rosso 6 − nero 7</p>
+          <p class="small">Il tester fa la media: mille giri al secondo, per lui, sono una tensione ferma. Il segno − indica i puntali invertiti.</p>
+          <div class="ports"><span class="red-label"><i class="jack" id="red-jack"></i>V · rosso</span><span class="small">10 MΩ</span><span class="black-label">COM · nero<i class="jack" id="black-jack"></i></span></div>
+        </section>
+        <svg id="leads" viewBox="0 0 320 1000" aria-hidden="true">
+          <defs>
+            <linearGradient id="probe-metal" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="var(--wire)"/>
+              <stop offset=".45" stop-color="var(--surface)"/>
+              <stop offset="1" stop-color="var(--wire)"/>
+            </linearGradient>
+            <linearGradient id="probe-shine" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+              <stop offset=".3" stop-color="#fff" stop-opacity=".3"/>
+              <stop offset=".65" stop-color="#fff" stop-opacity="0"/>
+              <stop offset="1" stop-color="#000" stop-opacity=".16"/>
+            </linearGradient>
+            <!-- Punta in (0,0), coda in (-23,34); il nero specchia la stessa sagoma. -->
+            <g id="probe-shape">
+              <path class="probe-boot-outline" d="M-17.9 26.5 Q-21 34 -23 34"/>
+              <path class="probe-boot" d="M-17.9 26.5 Q-21 34 -23 34"/>
+              <g transform="rotate(34.077195)">
+                <path class="probe-metal" d="M0 0 L1.15 5 L1.15 12 L-1.15 12 L-1.15 5 Z"/>
+                <path class="probe-body" d="M-2.1 10.5 Q-2.5 10.5 -2.7 12 L-3.5 17 Q-3.8 23 -2.7 30 Q-2.5 32.5 0 33 Q2.5 32.5 2.7 30 Q3.8 23 3.5 17 L2.7 12 Q2.5 10.5 2.1 10.5 Z"/>
+                <path class="probe-shine" d="M-2.1 10.5 Q-2.5 10.5 -2.7 12 L-3.5 17 Q-3.8 23 -2.7 30 Q-2.5 32.5 0 33 Q2.5 32.5 2.7 30 Q3.8 23 3.5 17 L2.7 12 Q2.5 10.5 2.1 10.5 Z"/>
+                <rect class="probe-guard" x="-5.2" y="12.5" width="10.4" height="3" rx="1.3"/>
+                <rect class="probe-shine" x="-5.2" y="12.5" width="10.4" height="3" rx="1.3"/>
+                <path class="probe-ribs" d="M-2.5 25 Q0 25.8 2.5 25 M-2.3 27.5 Q0 28.3 2.3 27.5 M-2 30 Q0 30.8 2 30"/>
+              </g>
+            </g>
+          </defs>
+          <!-- Le copie seguono il d aggiornato da drawLeads, senza altro JS. -->
+          <use href="#red-lead" class="probe-cable-outline"/>
+          <path id="red-lead" class="lead red-lead"/>
+          <use href="#black-lead" class="probe-cable-outline"/>
+          <path id="black-lead" class="lead black-lead"/>
+          <g id="red-probe" class="red-lead"><use href="#probe-shape"/></g>
+          <g id="black-probe" class="black-lead"><use href="#probe-shape" transform="scale(-1 1)"/></g>
+        </svg>
+      </div>
+
+      <p id="observed" aria-live="polite"></p>
+
+      <section class="scope" aria-labelledby="scope-title">
+        <h2 id="scope-title">L’oscilloscopio sugli stessi due punti</h2>
+        <p class="small">La sonda va dove sta il rosso, il coccodrillo dove sta il nero. Quattro divisioni in orizzontale e quattro in verticale: scegli quanto vale ognuna.</p>
+        <svg viewBox="0 0 320 200" role="img" aria-labelledby="scope-svg-title scope-description">
+          <title id="scope-svg-title">Oscilloscopio: la tensione fra i puntali nel tempo</title>
+          <desc id="scope-description"></desc>
+          <rect class="scope-screen" x="2" y="2" width="316" height="196" rx="12"/>
+          <path class="grid" d="M50 20 V172 M115 20 V172 M180 20 V172 M245 20 V172 M310 20 V172 M50 20 H310 M50 58 H310 M50 96 H310 M50 134 H310 M50 172 H310"/>
+          <text id="scope-top" x="45" y="24" text-anchor="end">20 V</text><text id="scope-mid" x="45" y="100" text-anchor="end">10</text><text x="45" y="176" text-anchor="end">0</text>
+          <path id="scope-ghost"/>
+          <path id="scope-trace"/>
+          <text id="scope-clip" x="180" y="34" text-anchor="middle" style="fill:#ffd2a8;font-size:12px"></text>
+          <text id="scope-left" x="50" y="190">0</text><text id="scope-right" x="310" y="190" text-anchor="end"></text>
+        </svg>
+        <div class="timebase" role="group" aria-label="Base dei tempi">
+          <button type="button" data-tb="0.002" aria-pressed="false">2 ms/div</button>
+          <button type="button" data-tb="0.0002" aria-pressed="true">0,2 ms/div</button>
+          <button type="button" data-tb="0.00002" aria-pressed="false">20 µs/div</button>
+        </div>
+        <div class="timebase vrange" role="group" aria-label="Portata verticale">
+          <button type="button" data-vr="20" aria-pressed="true">5 V/div</button>
+          <button type="button" data-vr="80" aria-pressed="false">20 V/div</button>
+        </div>
+        <p id="scope-note" class="small" style="margin-top:8px"></p>
+        <aside class="scope-real" aria-labelledby="scope-real-title">
+          <h3 id="scope-real-title">Con un oscilloscopio vero</h3>
+          <ul>
+            <li>Il coccodrillo va sulla massa, il punto 7: è collegato alla terra della presa. Questo oscilloscopio virtuale accetta il nero ovunque; quello vero no.</li>
+            <li>A 20 µs/div lo schermo riparte quando il gate scende: si vede cosa fa il drain nell’istante in cui il MOSFET si spegne.</li>
+            <li>Sui picchi, prima la portata grande: una traccia che esce dallo schermo non dice quanto è alta.</li>
+          </ul>
+        </aside>
+      </section>
+
+      <section class="quiz-section" aria-labelledby="quiz-title">
+        <h2 id="quiz-title">Indovina il guasto</h2>
+        <p class="small">Un pezzo misterioso, oppure tutto sano. Ascolta il motore, gira il potenziometro, misura, usa l’oscilloscopio.</p>
+        <button type="button" id="quiz" class="primary">Indovina il guasto</button>
+        <div id="quiz-panel" hidden>
+          <p id="quiz-count" aria-live="polite">0 misure</p>
+          <p class="small">La lettura iniziale conta. Aggiungi una misura scegliendo il nero, spostando il potenziometro o cambiando l’oscilloscopio.</p>
+          <ol id="measurement-log" aria-label="Le tue misure"></ol>
+          <div id="guess-control"><label for="guess">Il colpevole è…</label><select id="guess"></select></div>
+          <button type="button" id="verify" class="primary">Verifica</button>
+          <p id="quiz-result" role="status" hidden></p>
+          <div id="quiz-evidence" hidden></div>
+          <div class="quiz-actions"><button type="button" id="again" hidden>Un altro</button><button type="button" id="exit-quiz">Torna al laboratorio</button></div>
+        </div>
+      </section>
+
+      <section class="measurements" id="key-table" aria-labelledby="key-title">
+        <h2 id="key-title">Le misure chiave</h2>
+        <p class="small" id="table-context">Potenziometro al 70 %. Nero sulla massa, punto 7, tranne il motore.</p>
+        <table>
+          <thead><tr><th scope="col">Dove misuri</th><th scope="col">Ora</th><th scope="col">Da sano</th></tr></thead>
+          <tbody>
+            <tr data-key="vsup"><th scope="row">Alimentazione<span>1 → 7</span></th><td></td><td></td></tr>
+            <tr data-key="vdis"><th scope="row">Piedino 7<span>2 → 7</span></th><td></td><td></td></tr>
+            <tr data-key="vcap"><th scope="row">Condensatore<span>3 → 7</span></th><td></td><td></td></tr>
+            <tr data-key="vout"><th scope="row">Uscita<span>4 → 7</span></th><td></td><td></td></tr>
+            <tr data-key="vgate"><th scope="row">Gate<span>5 → 7</span></th><td></td><td></td></tr>
+            <tr data-key="vdrain"><th scope="row">Drain<span>6 → 7</span></th><td></td><td></td></tr>
+            <tr data-key="vmotor"><th scope="row">Motore<span>1 → 6</span></th><td></td><td></td></tr>
+          </tbody>
+        </table>
+        <p class="legend">Fondo arancio: cambia di almeno 0,05 V. Barra sul bordo: scarto di almeno 0,30 V, un indizio forte.</p>
+        <p id="fault-explanation"></p>
+      </section>
+
+      <section class="analogy" aria-labelledby="rule-title">
+        <h2 id="rule-title">Il tester fa la media, l’orecchio no</h2>
+        <p>Qui tutto va su e giù più di mille volte al secondo: il tester legge medie, e una media giusta può nascondere una forma sbagliata. Il motore invece si sente: fischia col PWM, ronza da fermo, tace se non gli arriva niente, gira muto se riceve continua.</p>
+        <p class="golden-rule">«La media dice quanto, l’oscilloscopio dice come.»</p>
+        <p class="small" style="margin-top:10px">E il potenziometro è una prova gratis: un circuito sano risponde, uno rotto spesso no.</p>
+      </section>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <ol>
+          <li>Alimentazione, 1 → 7. Poi gira il potenziometro col rosso sul motore, 1 → 6: la media deve seguire.</li>
+          <li>Se il motore va al massimo qualunque cosa fai: oscilloscopio sull’uscita, 4 → 7. Riga ferma in alto: il 555 non oscilla, guarda il potenziometro. Onda quadra: è il MOSFET, in corto.</li>
+          <li>Motore fermo: onda sul 4 ma non sul 5, la resistenza di gate; onda sul 5 e drain fermo a 12 V, il MOSFET o il motore.</li>
+          <li>Drain a 20 V/div e 20 µs/div: senza diodo, a ogni spegnimento una punta di decine di volt. Il MOSFET la regge un po’, scaldando; prima o poi cede.</li>
+          <li>A circuito spento: il diodo con la prova diodi, il MOSFET fra drain e source (in corto: zero nei due versi, con gate e source collegati).</li>
+        </ol>
+      </aside>
+      <details>
+        <summary>Cosa c’è dentro questo laboratorio</summary>
+        <p>Il 555: soglie a 4 e 8 V, uscita alta 10,4 V e bassa 0,1 V, piedino 7 a 0,1 V quando scarica; i diodi del potenziometro tolgono 0,6 V. Il MOSFET acceso vale 0,03 Ω. Il motorino: 4 Ω, 10 mH, una forza controelettromotrice che si assesta dove la corrente media fa 0,3 A, quanto chiede il carico; costante dentro un giro, perché il motore cambia velocità molto più piano del PWM. Il diodo del motore fa 0,7 V.</p>
+        <p style="margin-top:8px">Senza diodo, quando il MOSFET si spegne la corrente della bobina lo porta in valanga: il drain sale a 65 V finché la corrente non si esaurisce. Con la corrente tagliata a ogni giro il motore non ce la fa a partire fino a duty alti. Il tester legge la media su 100 ms; l’oscilloscopio è differenziale.</p>
+      </details>
+      <noscript><p>Attiva JavaScript per usare il multimetro e l’oscilloscopio. La pagina funziona anche senza connessione.</p></noscript>
+    </main>
+    <nav class="page-nav" aria-label="La scheda e l’indice">
+      <a href="pwm.html" rel="prev"><span>La sua scheda</span>← PWM</a>
+      <a href="index.html"><span>Tutte le schede</span>Indice →</a>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      // PWM col 555 a 12 V: carica da RA + RW + p·RPOT e un diodo, scarica da RW + (1 − p)·RPOT e l'altro diodo.
+      // Soglie a 4 e 8 V; il diodo di temporizzazione toglie 0,6 V, il piedino 7 chiuso sta a 0,1 V.
+      const VCC = 12, RA = 1e3, RW = 1e3, RPOT = 100e3, VD = 0.6, VDIS = 0.1, VH = 10.4, VL = 0.1, VTH = 8, VTR = 4;
+      // Motorino: 4 Ω, 10 mH, carico che chiede 0,3 A di media; diodo di ricircolo 0,7 V; MOSFET acceso 0,03 Ω,
+      // in valanga a 65 V se la corrente non ha dove andare.
+      const RM = 4, LM = 10e-3, I0 = 0.3, VFLY = 0.7, VAV = 65, RDS = 0.03, TAU = LM / RM, TAU_ON = LM / (RM + RDS), EFULL = VCC - I0 * RM;
+      const K_HIGH = Math.log((VCC - VD - VTR) / (VCC - VD - VTH)), K_LOW = Math.log((VTH - VDIS - VD) / (VTR - VDIS - VD));
+      function pwmTiming(p, c) {
+        const rch = RA + RW + p * RPOT, rdis = RW + (1 - p) * RPOT;
+        const high = rch * c * K_HIGH, low = rdis * c * K_LOW;
+        return { high, low, period: high + low, hz: 1 / (high + low), duty: high / (high + low), rch, rdis };
+      }
+      // Un giro della corrente nel motore, a regime, con forza controelettromotrice E costante nel giro.
+      // mode: 'pwm' col diodo, 'nodiode' senza, 'on' sempre acceso, 'off' sempre spento.
+      function motorCycle(E, ton, toff, mode) {
+        if (mode === 'off') return { i0: 0, i1: 0, td: 0, avg: 0 };
+        const ion = (VCC - E) / (RM + RDS);
+        if (mode === 'on') return { i0: ion, i1: ion, td: 0, avg: ion };
+        const ioff = mode === 'nodiode' ? (VCC - VAV - E) / RM : (-VFLY - E) / RM;
+        let i0 = 0, i1 = 0, td = 0;
+        for (let k = 0; k < 400; k++) {
+          i1 = ion + (i0 - ion) * Math.exp(-ton / TAU_ON);
+          const tz = i1 > 0 ? TAU * Math.log((i1 - ioff) / (-ioff)) : 0;
+          td = Math.min(tz, toff);
+          const i2 = tz >= toff ? ioff + (i1 - ioff) * Math.exp(-toff / TAU) : 0;
+          if (Math.abs(i2 - i0) < 1e-12) { i0 = i2; break; }
+          i0 = i2;
+        }
+        i1 = ion + (i0 - ion) * Math.exp(-ton / TAU_ON);
+        const qon = ion * ton + (i0 - ion) * TAU_ON * (1 - Math.exp(-ton / TAU_ON));
+        const qoff = td > 0 ? ioff * td + (i1 - ioff) * TAU * (1 - Math.exp(-td / TAU)) : 0;
+        return { i0, i1, td, avg: (qon + qoff) / (ton + toff), ion, ioff };
+      }
+      // La velocità si assesta dove la corrente media paga l'attrito; se non basta neanche da fermo, il motore è fermo.
+      function solveMotor(ton, toff, mode) {
+        if (mode === 'off') return { E: 0, speed: 0, ...motorCycle(0, ton, toff, 'off') };
+        const f = E => motorCycle(E, ton, toff, mode).avg - I0;
+        if (f(0) <= 0) return { E: 0, speed: 0, stalled: true, ...motorCycle(0, ton, toff, mode) };
+        let lo = 0, hi = VCC;
+        for (let k = 0; k < 60; k++) { const mid = (lo + hi) / 2; if (f(mid) > 0) lo = mid; else hi = mid; }
+        const E = (lo + hi) / 2;
+        return { E, speed: E / EFULL, ...motorCycle(E, ton, toff, mode) };
+      }
+
+      const faultNames = ['ok', 'wiper-open', 'diode-missing', 'c-big', 'rg-open', 'mosfet-short'];
+      const nodeLabels = ['+ 12 V', 'piedino 7', 'condensatore', 'uscita', 'gate', 'drain', 'massa'];
+      const checkFault = f => { if (!faultNames.includes(f)) throw new RangeError('Guasto sconosciuto.'); };
+      const checkProbe = n => { if (!Number.isInteger(n) || n < 1 || n > 7) throw new RangeError('Il punto deve essere fra 1 e 7.'); };
+      const checkKnob = p => { if (!(p >= 0 && p <= 1)) throw new RangeError('Il potenziometro va da 0 a 1.'); };
+      const RG = 100, RPD = 100e3, RDS_SHORT = 0.01;
+      const GATE = RPD / (RPD + RG);
+      const cache = new Map();
+      // Lo stato di regime di un guasto a una posizione del potenziometro: tempi del 555 e corrente del motore.
+      function state(fault, p) {
+        checkFault(fault); checkKnob(p);
+        const key = fault + '|' + p;
+        if (cache.has(key)) return cache.get(key);
+        const c = fault === 'c-big' ? 100e-9 : 10e-9;
+        const st = { fault, p, run: fault !== 'wiper-open' };
+        if (st.run) Object.assign(st, pwmTiming(p, c), { c });
+        if (fault === 'wiper-open') st.motor = { mode: 'on', E: VCC - I0 * (RM + RDS), avg: I0, ion: I0 };
+        else if (fault === 'mosfet-short') st.motor = { mode: 'on', E: VCC - I0 * (RM + RDS_SHORT), avg: I0, ion: I0 };
+        else if (fault === 'rg-open') st.motor = { mode: 'off', E: 0, avg: 0 };
+        else {
+          const mode = fault === 'diode-missing' ? 'nodiode' : 'pwm';
+          st.motor = { mode, ...solveMotor(st.high, st.low, mode) };
+        }
+        st.motor.speed = st.motor.E / EFULL;
+        cache.set(key, st);
+        return st;
+      }
+      window.state = state;
+      // Le sette tensioni a un istante t (0 = l'uscita sale).
+      function nodes(fault, p, t) {
+        const st = state(fault, p), m = st.motor;
+        let cap, out, dis;
+        if (!st.run) { cap = 0; out = VH; dis = VCC; }
+        else {
+          const x = ((t % st.period) + st.period) % st.period;
+          if (x < st.high) {
+            cap = (VCC - VD) - (VCC - VD - VTR) * Math.exp(-x / (st.rch * st.c));
+            out = VH; dis = VCC - (VCC - VD - cap) / st.rch * RA;
+          } else {
+            cap = (VDIS + VD) + (VTH - VDIS - VD) * Math.exp(-(x - st.high) / (st.rdis * st.c));
+            out = VL; dis = VDIS;
+          }
+        }
+        const gate = fault === 'rg-open' ? 0 : out * GATE;
+        let drain;
+        if (m.mode === 'on') drain = I0 * (fault === 'mosfet-short' ? RDS_SHORT : RDS);
+        else if (m.mode === 'off') drain = VCC;
+        else {
+          const x = ((t % st.period) + st.period) % st.period;
+          if (x < st.high) drain = (m.ion + (m.i0 - m.ion) * Math.exp(-x / TAU_ON)) * RDS;
+          else drain = x - st.high < m.td ? (m.mode === 'nodiode' ? VAV : VCC + VFLY) : VCC - m.E;
+        }
+        return [VCC, dis, cap, out, gate, drain, 0];
+      }
+      window.nodes = nodes;
+      const diff = (f, p, r, b, t) => { const v = nodes(f, p, t); return v[r - 1] - v[b - 1]; };
+      // Media su un giro: parte alta e parte bassa ciascuna col suo peso; il picco del drain senza diodo ha il suo pezzo.
+      function periodMean(f, p, r, b) {
+        const st = state(f, p);
+        if (!st.run) return diff(f, p, r, b, 0);
+        const n = 400; let hi = 0, lo = 0;
+        for (let k = 0; k < n; k++) {
+          hi += diff(f, p, r, b, st.high * (k + 0.5) / n);
+          lo += diff(f, p, r, b, st.high + st.low * (k + 0.5) / n);
+        }
+        let mean = (hi / n * st.high + lo / n * st.low) / st.period;
+        // Il tratto in cui la corrente gira nel diodo (o in valanga) finisce dentro la parte bassa: correggi il bordo.
+        const m = st.motor;
+        if ((m.mode === 'pwm' || m.mode === 'nodiode') && m.td > 0 && m.td < st.low && (r === 6 || b === 6)) {
+          const sign = r === 6 ? 1 : -1, vtd = m.mode === 'nodiode' ? VAV : VCC + VFLY, vafter = VCC - m.E;
+          const sampled = Math.floor(m.td / st.low * n + 0.5) / n * st.low;
+          mean += sign * (vtd - vafter) * (m.td - sampled) / st.period;
+        }
+        return mean;
+      }
+      window.periodMean = periodMean;
+      // Il tester: media degli ultimi 100 ms. Qui i giri sono tutti molto più corti: legge la media vera.
+      window.measure = (r, b, fault = 'ok', p = 0.7) => { checkProbe(r); checkProbe(b); const v = periodMean(fault, p, r, b); return { min: v, max: v, avg: v }; };
+      // Quello che si vede e si sente del motore, senza strumenti.
+      window.motorLooks = (fault, p) => {
+        const st = state(fault, p), m = st.motor;
+        if (m.mode === 'off') return 'dead';
+        if (m.E <= 0) return 'hum';
+        const pace = m.speed < 0.35 ? 'slow' : m.speed < 0.7 ? 'half' : m.speed < 0.95 ? 'fast' : 'full';
+        const sound = m.mode === 'on' ? 'silent' : st.hz < 500 ? 'low' : 'whistle';
+        return `${pace}-${sound}`;
+      };
+      const paceText = { slow: 'gira piano', half: 'gira a metà', fast: 'gira svelto', full: 'gira al massimo' };
+      const soundText = { whistle: 'e fischia, acuto', low: 'e fischia basso, quasi un ronzio', silent: 'senza nessun fischio' };
+      const looksText = l => l === 'dead' ? 'Il motore è fermo e muto.' : l === 'hum' ? 'Il motore è fermo e ronza.' : `Il motore ${paceText[l.split('-')[0]]} ${soundText[l.split('-')[1]]}.`;
+
+      const $ = id => document.getElementById(id);
+      const two = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const sig3 = v => new Intl.NumberFormat('it-IT', { maximumSignificantDigits: 3 }).format(v);
+      const volts = v => `${two.format(Math.abs(v) < .005 ? 0 : v).replace('-', '−')} V`;
+      const secs = s => s >= 1e-3 ? `${sig3(s * 1e3)} ms` : `${sig3(s * 1e6)} µs`;
+      const faultLabels = Object.fromEntries([...$('fault').options].map(o => [o.value, o.textContent]));
+      const keys = [['vsup', 1, 7], ['vdis', 2, 7], ['vcap', 3, 7], ['vout', 4, 7], ['vgate', 5, 7], ['vdrain', 6, 7], ['vmotor', 1, 6]];
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let fault = 'ok', p = 0.7, red = 6, black = 7, nextProbe = 'red', tb = 0.0002, vr = 20, angle = 0, last = null, frame = null;
+      let quizActive = false, quizRevealed = false, records = [];
+      window.quizFault = null;
+      const pct = v => `${Math.round(v * 100)} %`;
+
+      function explain() {
+        const st = state(fault, p), m = window.measure, mot = v => volts(m(1, 6, fault, p).avg);
+        switch (fault) {
+          case 'ok': return `Il 555 va a ${sig3(st.hz)} Hz, acceso il ${pct(st.duty)} del tempo; il motore riceve in media ${mot()} e gira al ${pct(st.motor.speed)}. Gira il potenziometro: tutto segue.`;
+          case 'wiper-open': return `Col cursore staccato al condensatore non arriva carica: resta a zero, sotto un terzo, e il 555 tiene l’uscita alta per sempre. Il MOSFET è sempre acceso, il motore va al massimo in continua: niente fischio, e il potenziometro non fa niente. Il piedino 7 sta a 12 V: nessuno ci tira corrente.`;
+          case 'diode-missing': return `Senza diodo, a ogni spegnimento la corrente del motore non ha dove andare: il drain schizza a 65 V, il MOSFET va in valanga per ${secs(st.motor.td)} e intanto scalda. La corrente si ferma a ogni giro e il motore perde forza: ${st.motor.E > 0 ? `gira al ${pct(st.motor.speed)}` : 'qui non riesce neanche a partire, e ronza'}. Il tester sul drain legge appena di più del sano; il picco lo vede solo l’oscilloscopio, a 20 V/div.`;
+          case 'c-big': return `Con 100 nF il giro è dieci volte più lungo: ${sig3(st.hz)} Hz invece di 1240. Il motore fischia basso, e nel giro lungo la corrente fa in tempo a fermarsi: il motore va più svelto di quanto dice il potenziometro, al ${pct(st.motor.speed)} invece del ${pct(state('ok', p).motor.speed)}. A 2 ms/div si vede un giro solo dove ce ne dovrebbero essere dieci.`;
+          case 'rg-open': return 'Il 555 lavora: l’uscita, punto 4, fa la sua onda. Ma la resistenza di gate è interrotta, e i 100 kΩ tengono il gate a massa: il MOSFET è sempre spento, il motore fermo e muto, il drain fermo a 12 V.';
+          case 'mosfet-short': return 'Il 555 e il gate lavorano come da sano, ma il MOSFET in corto conduce sempre: drain quasi a zero, motore al massimo in continua, senza fischio. Si distingue dal cursore staccato perché l’uscita e il gate fanno l’onda quadra.';
+        }
+        return '';
+      }
+      function updateTable() {
+        for (const [key, r, b] of keys) {
+          const now = window.measure(r, b, fault, p).avg, ok = window.measure(r, b, 'ok', p).avg;
+          const row = document.querySelector(`[data-key="${key}"]`);
+          row.dataset.volts = String(now); row.dataset.healthy = String(ok);
+          row.classList.toggle('changed', Math.abs(now - ok) >= .05); row.classList.toggle('evidence', Math.abs(now - ok) >= .3);
+          row.cells[1].textContent = volts(now); row.cells[2].textContent = volts(ok);
+        }
+        $('table-context').textContent = `Potenziometro al ${pct(p)}. Nero sulla massa, punto 7, tranne il motore.`;
+        $('fault-explanation').textContent = explain();
+      }
+      function drawLeads() {
+        const bounds = $('bench').getBoundingClientRect();
+        $('leads').setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
+        for (const [color, point, direction] of [['red', red, -1], ['black', black, 1]]) {
+          const node = document.querySelector(`[data-node="${point}"] circle`).getBoundingClientRect();
+          const jack = $(`${color}-jack`).getBoundingClientRect();
+          const x = node.x + node.width / 2 - bounds.x, y = node.y + node.height / 2 - bounds.y;
+          const startX = jack.x + jack.width / 2 - bounds.x, startY = jack.y + jack.height / 2 - bounds.y;
+          const edge = direction < 0 ? 6 : bounds.width - 6;
+          $(`${color}-lead`).setAttribute('d', `M${startX} ${startY} Q${edge} ${startY + 10} ${edge} ${startY - 30} V${y + 60} Q${edge} ${y + 34} ${x + direction * 23} ${y + 34}`);
+          $(`${color}-probe`).setAttribute('transform', `translate(${x} ${y})`);
+        }
+      }
+      // Oscilloscopio: sempre agganciato. A 20 µs/div riparte quando il gate scende, con lo spegnimento a un quarto dello schermo.
+      const SX = f => 50 + f * 260;
+      function scopeFrame(f) {
+        const st = state(f, p), w = 4 * tb, n = 520, SY = v => 172 - Math.max(-0.05 * vr, Math.min(vr * 1.04, v)) / vr * 152;
+        let start = 0;
+        if (st.run && tb < 1e-4) start = st.high - w / 4;
+        let d = '', top = -Infinity;
+        for (let i = 0; i <= n; i++) {
+          const v = diff(f, p, red, black, start + w * i / n); top = Math.max(top, v);
+          d += `${i ? 'L' : 'M'}${SX(i / n).toFixed(1)} ${SY(v).toFixed(1)}`;
+        }
+        return { trace: d, top, clipped: top > vr * 1.02 };
+      }
+      window.scopeFrame = f => scopeFrame(f);
+      function drawScope() {
+        const fr = scopeFrame(fault);
+        $('scope-trace').setAttribute('d', fr.trace);
+        const showGhost = !(quizActive && !quizRevealed) && fault !== 'ok';
+        $('scope-ghost').setAttribute('d', showGhost ? scopeFrame('ok').trace : '');
+        $('scope-top').textContent = `${vr} V`; $('scope-mid').textContent = String(vr / 2);
+        $('scope-right').textContent = secs(4 * tb);
+        $('scope-clip').textContent = fr.clipped ? '↑ la traccia esce dallo schermo' : '';
+        $('scope-note').textContent = (fr.clipped ? 'Qualcosa supera la portata: passa a 20 V/div. ' : '') + (tb < 1e-4 ? 'Lo schermo riparte quando il gate scende.' : 'Lo schermo riparte quando l’uscita sale.') + (showGhost ? ' La traccia chiara è il circuito sano.' : '');
+        $('scope-description').textContent = `Rosso ${red} meno nero ${black}: ${secs(4 * tb)} di schermo, ${vr} V a pieno schermo; massimo ${volts(fr.top)}${fr.clipped ? ', fuori schermo' : ''}.`;
+      }
+      function spin(ms) {
+        frame = null;
+        const sp = state(fault, p).motor.speed;
+        if (last !== null) angle = (angle + sp * 3 * 360 * (ms - last) / 1000) % 360;
+        last = ms;
+        $('fan').setAttribute('transform', `translate(300 82) rotate(${angle.toFixed(1)})`);
+        schedule();
+      }
+      function schedule() { if (frame === null && !document.hidden && !reduce.matches && state(fault, p).motor.speed > 0) frame = requestAnimationFrame(spin); if (state(fault, p).motor.speed <= 0) last = null; }
+      function update() {
+        const m = window.measure(red, black, fault, p);
+        $('big').textContent = volts(m.avg); $('big').dataset.volts = String(m.avg); $('big').dataset.avg = String(m.avg);
+        $('meter-range').textContent = '';
+        $('probe-reading').textContent = `Rosso ${red} − nero ${black}`;
+        $('red-name').textContent = `${red} · ${nodeLabels[red - 1]}`;
+        $('black-name').textContent = `${black} · ${nodeLabels[black - 1]}`;
+        $('next-probe').textContent = `Prossimo tocco nel circuito: ${nextProbe === 'red' ? 'rosso' : 'nero'}.`;
+        $('fault').value = fault;
+        $('knob').value = String(Math.round(p * 100)); $('knob').setAttribute('aria-valuetext', pct(p)); $('knob-value').textContent = pct(p);
+        const wx = 50 + p * 80;
+        $('wiper').setAttribute('d', `M90 150 V156 H${wx.toFixed(1)} V162`);
+        $('wiper-arrow').setAttribute('d', `M${(wx - 6).toFixed(1)} 162 L${(wx + 6).toFixed(1)} 162 L${wx.toFixed(1)} 172 Z`);
+        document.querySelectorAll('[data-red]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.red) === red)));
+        document.querySelectorAll('[data-black]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.black) === black)));
+        document.querySelectorAll('[data-node]').forEach(node => {
+          node.classList.toggle('red', Number(node.dataset.node) === red);
+          node.classList.toggle('black', Number(node.dataset.node) === black);
+        });
+        document.querySelectorAll('[data-tb]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.tb) === tb)));
+        document.querySelectorAll('[data-vr]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.vr) === vr)));
+        const hidden = quizActive && !quizRevealed;
+        $('observed').textContent = looksText(window.motorLooks(fault, p));
+        $('key-table').hidden = hidden; $('fault-control').hidden = hidden;
+        if (!hidden) updateTable();
+        drawScope();
+        if (reduce.matches) $('fan').setAttribute('transform', `translate(300 82) rotate(${Math.round(state(fault, p).motor.speed * 90)})`);
+        schedule();
+        drawLeads();
+      }
+      function renderLog() {
+        $('quiz-count').textContent = `${records.length} ${records.length === 1 ? 'misura' : 'misure'}`;
+        $('measurement-log').replaceChildren();
+        records.forEach(rec => {
+          const li = document.createElement('li');
+          if (rec.scope) { li.textContent = rec.text; $('measurement-log').appendChild(li); return; }
+          li.textContent = `Rosso ${rec.red}, nero ${rec.black}: ${volts(rec.value)} · potenziometro al ${pct(rec.p)}`;
+          if (quizRevealed && Math.abs(rec.value - rec.healthy) >= .3) { li.classList.add('evidence'); li.textContent += ` · da sano ${volts(rec.healthy)}`; }
+          $('measurement-log').appendChild(li);
+        });
+      }
+      function recordMeasurement() {
+        if (!quizActive || quizRevealed) return;
+        records.push({ red, black, p, value: window.measure(red, black, fault, p).avg, healthy: window.measure(red, black, 'ok', p).avg });
+        renderLog();
+      }
+      function recordScope() {
+        if (!quizActive || quizRevealed) return;
+        const st = state(fault, p), fr = scopeFrame(fault);
+        const flat = !st.run || fault === 'rg-open' && red === 5 || st.motor.mode === 'on' && red === 6;
+        const what = fr.clipped ? `una traccia che esce dallo schermo, oltre ${vr} V` : `massimo ${volts(fr.top)}`;
+        records.push({ scope: true, text: `Oscilloscopio ${red}–${black} a ${secs(tb)}/div, ${vr / 4} V/div: ${what}${st.run ? `; l’uscita fa un giro ogni ${secs(st.period)}` : ''}.` });
+        renderLog();
+      }
+      window.setProbes = (r, b) => { checkProbe(r); checkProbe(b); red = r; black = b; nextProbe = 'red'; update(); recordMeasurement(); };
+      window.setKnob = v => { checkKnob(v); const changed = v !== p; p = v; update(); if (changed) recordMeasurement(); };
+      window.setTimebase = s => { tb = s; update(); recordScope(); };
+      window.setRange = v => { vr = v; update(); recordScope(); };
+      function leaveQuiz() { quizActive = false; quizRevealed = false; window.quizFault = null; $('quiz-panel').hidden = true; $('quiz').hidden = false; }
+      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; update(); };
+      function selectProbe(color, point) {
+        if (color === 'red') { red = point; nextProbe = 'black'; update(); }
+        else { black = point; nextProbe = 'red'; update(); recordMeasurement(); }
+      }
+      function activate(el, action) {
+        el.addEventListener('click', action);
+        el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); action(); } });
+      }
+      for (let n = 1; n <= 7; n++) for (const color of ['red', 'black']) {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = n;
+        b.dataset[color] = n; b.setAttribute('aria-label', `${color === 'red' ? 'Rosso' : 'Nero'} su ${n}: ${nodeLabels[n - 1]}`);
+        b.addEventListener('click', () => selectProbe(color, n)); $(`${color}-buttons`).appendChild(b);
+      }
+      document.querySelectorAll('[data-node]').forEach(node => activate(node, () => selectProbe(nextProbe, Number(node.dataset.node))));
+      document.querySelectorAll('[data-tb]').forEach(b => b.addEventListener('click', () => window.setTimebase(Number(b.dataset.tb))));
+      document.querySelectorAll('[data-vr]').forEach(b => b.addEventListener('click', () => window.setRange(Number(b.dataset.vr))));
+      $('knob').addEventListener('input', () => { p = Number($('knob').value) / 100; update(); });
+      $('knob').addEventListener('change', () => recordMeasurement());
+      $('fault').addEventListener('input', () => window.setFault($('fault').value));
+      $('guess').innerHTML = $('fault').innerHTML;
+      function startQuiz() {
+        quizActive = true; quizRevealed = false; records = [];
+        fault = faultNames[Math.floor(Math.random() * faultNames.length)]; window.quizFault = fault;
+        p = 0.7; red = 6; black = 7; nextProbe = 'red'; tb = 0.0002; vr = 20;
+        $('quiz').hidden = true; $('quiz-panel').hidden = false; $('quiz-result').hidden = true;
+        $('again').hidden = true; $('verify').hidden = false; $('guess-control').hidden = false; $('guess').value = 'ok';
+        $('quiz-evidence').hidden = true;
+        update(); recordMeasurement();
+        $('big').scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+      $('quiz').addEventListener('click', startQuiz); $('again').addEventListener('click', startQuiz);
+      window.quizVerdict = (guess, truth) => guess === truth ? 'Giusto!' : 'Non è questo.';
+      $('verify').addEventListener('click', () => {
+        quizRevealed = true;
+        const hints = {
+          ok: ' Nessuno scarto: il circuito è sano.',
+          'wiper-open': ' La prova: motore al massimo senza fischio, uscita ferma in alto, piedino 7 a 12 V.',
+          'diode-missing': ' La prova: sul drain, a 20 V/div, il picco a 65 V a ogni spegnimento.',
+          'c-big': ' La prova: il fischio basso, e all’oscilloscopio un giro dieci volte più lungo.',
+          'rg-open': ' La prova: onda sull’uscita, gate fermo a zero.',
+          'mosfet-short': ' La prova: motore al massimo senza fischio, ma uscita e gate fanno l’onda; drain quasi a zero.'
+        };
+        $('quiz-result').textContent = `${window.quizVerdict($('guess').value, fault)} ${faultLabels[fault]}. Le barre arancioni segnalano le letture che si scostano da sano di almeno 0,30 V.${hints[fault] || ''}`;
+        $('quiz-result').hidden = false; $('again').hidden = false; $('verify').hidden = true; $('guess-control').hidden = true;
+        update(); renderLog();
+        const evidence = [];
+        for (const [key, r, b] of keys) {
+          const now = window.measure(r, b, fault, p).avg, ok = window.measure(r, b, 'ok', p).avg;
+          if (Math.abs(now - ok) >= .3) evidence.push({ r, b, now, ok, d: Math.abs(now - ok) });
+        }
+        evidence.sort((a, b) => b.d - a.d);
+        $('quiz-evidence').replaceChildren();
+        const title = document.createElement('p');
+        title.textContent = evidence.length ? 'Le prove più nette · tocca per ripeterle' : 'Nessuna media del tester lo tradisce: serve l’oscilloscopio.';
+        $('quiz-evidence').appendChild(title);
+        for (const pr of evidence.slice(0, 3)) {
+          const b = document.createElement('button'); b.type = 'button';
+          b.style.cssText = 'width:100%;margin-top:8px;text-align:left;background:var(--current-soft)';
+          b.textContent = `${pr.r} → ${pr.b}: ${volts(pr.now)} · da sano ${volts(pr.ok)}`;
+          b.addEventListener('click', () => window.setProbes(pr.r, pr.b));
+          $('quiz-evidence').appendChild(b);
+        }
+        $('quiz-evidence').hidden = false;
+      });
+      $('exit-quiz').addEventListener('click', () => { leaveQuiz(); update(); });
+      window.addEventListener('resize', drawLeads);
+      document.addEventListener('visibilitychange', () => { last = null; schedule(); });
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(drawLeads).observe($('bench'));
+      update();
+    })();
+  </script>
+</body>
+</html>
