@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Il quarzo: il diapason del circuito digitale. L’oscillatore con una porta logica, i condensatori di carico, il margine per partire, la sonda che lo sposta. Funziona anche offline.">
+  <title>Quarzo · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .subtitle { display: block; margin: 4px 0 12px; color: var(--accent); font-size: 23px; font-weight: 600; }
+    .symbol-note, .hint { color: var(--muted); font-size: 14px; }
+    .symbol-note { margin-top: 6px; }
+    .circuit .base-flow .flow-arrow { stroke-width: 1.8; }
+    .circuit .collector-flow .flow-arrow { stroke-width: 3.8; }
+    .circuit .base-wire { stroke-width: 1.8; }
+    .symbol-arrow { fill: var(--wire); }
+    .shortcuts { display: flex; gap: 10px; margin-top: 10px; }
+    .shortcuts button { flex: 1; min-width: 0; min-height: 44px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--accent); font-weight: 650; cursor: pointer; }
+    .shortcuts button[aria-pressed="true"] { border-color: var(--accent); background: var(--water); }
+    .controls .hint { margin-top: 12px; }
+    .base-reading { margin-top: 8px; font-size: 18px; }
+    #base-current { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .state-message { margin-top: 14px; font-size: 20px; font-weight: 650; line-height: 1.4; }
+    #comparison { margin-top: 8px; font-size: 16px; }
+    .voltage-reading { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+    #collector-voltage { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .voltage-reading span { display: block; color: var(--muted); font-size: 14px; }
+    .analogy svg { margin: 10px 0 14px; }
+    .analogy p + p { margin-top: 10px; }
+    .graph { margin: 0 0 24px; padding: 16px 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .graph h2, .graph .hint { margin-inline: 8px; }
+    .graph .axis { stroke: var(--muted); stroke-width: 1; fill: none; }
+    .graph .grid { stroke: var(--line); stroke-width: 1; }
+    .graph .curve { stroke: var(--current); stroke-width: 3; fill: none; stroke-linejoin: round; }
+    .graph .limit { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .graph text { font-size: 13px; }
+    .graph .zone-label { fill: var(--ink); font-size: 13px; font-weight: 650; }
+    .repair p + p { margin-top: 10px; }
+    .table-wrap { overflow-x: auto; margin: 14px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    thead th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+    tbody th { font-weight: 650; }
+    .trap { margin: 0 0 24px; padding: 18px; border-radius: var(--radius); background: var(--current-soft); }
+    .trap h2 { color: var(--current); }
+    .trap p + p { margin-top: 10px; }
+    .loop-line { fill: none; stroke: var(--current); stroke-width: 2.5; }
+    .graph .grid { stroke: var(--line); }
+    .age-control { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; font-size: 15px; }
+    .age-control input { width: 22px; height: 22px; accent-color: var(--accent); }
+    .voltage-reading output { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  </style>
+<style>.lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}.lab-link small{display:block;font-weight:400;opacity:.9}</style>
+<style>
+  .shortcuts { flex-wrap: wrap; }
+  .shortcuts button { flex: 1 1 28%; }
+  .cap-buttons button, .probe-buttons button { font-size: 14px; }
+  .primary { border: 1px solid var(--accent); border-radius: 10px; background: var(--accent); color: var(--surface); font-weight: 650; cursor: pointer; }
+  .scope-box { margin: 0 0 24px; padding: 16px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .scope-box h2, .scope-box .hint { margin-inline: 6px; }
+  .scope-screen { fill: #0f1a1d; }
+  .scope-grid { stroke: rgba(150, 205, 200, .13); stroke-width: 1; fill: none; }
+  .scope-box svg text { fill: #a9c4c6; font-size: 11px; }
+  #start-band { fill: rgba(255, 166, 95, .28); stroke: none; }
+  #start-edge { fill: none; stroke: #ffa65f; stroke-width: 2.2; stroke-linejoin: round; }
+  #start-pen { fill: #fff3e6; }
+  .graph .stop-zone { fill: var(--current-soft); }
+  .result output.small-out { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .facts { margin-top: 10px; font-size: 15px; }
+  .facts li + li { margin-top: 4px; }
+  .facts { padding-left: 20px; }
+  #xtal-glow { fill: var(--current); opacity: 0; }
+  #xtal-glow.on { animation: xtal-hum .6s ease-in-out infinite alternate; }
+  @keyframes xtal-hum { from { opacity: .08; } to { opacity: .45; } }
+  @media (prefers-reduced-motion: reduce) { #xtal-glow.on { animation: none; opacity: .3; } }
+</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Quarzo</h1>
+        <span class="subtitle">il diapason del circuito digitale</span>
+        <p>Una lamina di cristallo di quarzo che vibra, come un diapason. Il quarzo ha una proprietà: se lo pieghi dà una tensione, se gli dai una tensione si piega. Così una porta logica lo spinge e lui risponde sempre alla stessa nota, milioni di volte al secondo. È il clock di microcontrollori, orologi e radio, preciso a qualche decina di parti per milione.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo e il pezzo vero</figcaption>
+        <svg viewBox="0 0 400 170" role="img" aria-labelledby="symbol-title symbol-description">
+          <title id="symbol-title">Quarzo: un rettangolo fra due piastre</title>
+          <desc id="symbol-description">Il simbolo è un rettangolo, la lamina, stretto fra due piastre, gli elettrodi. Il pezzo vero più comune è una scatoletta di metallo ovale con due piedini e la frequenza stampata sopra; quello da montare in superficie è un rettangolino con quattro piazzole.</desc>
+          <path class="wire" d="M20 80 H58 M102 80 H140 M62 56 V104 M98 56 V104"/>
+          <rect class="wire primary-symbol" x="70" y="58" width="20" height="44" rx="2"/>
+          <text x="80" y="134" text-anchor="middle">il simbolo</text>
+          <rect x="182" y="40" width="96" height="44" rx="22" fill="none" stroke="var(--wire)" stroke-width="2.5"/>
+          <text x="230" y="68" text-anchor="middle" style="font-size:13px;fill:var(--ink);font-weight:650">16.000</text>
+          <path class="wire" d="M212 84 V128 M248 84 V128"/>
+          <text x="230" y="152" text-anchor="middle" style="font-size:12px">HC-49, due piedini</text>
+          <rect x="326" y="54" width="50" height="34" rx="4" fill="var(--wire)"/>
+          <rect x="322" y="50" width="12" height="9" fill="var(--muted)"/><rect x="368" y="50" width="12" height="9" fill="var(--muted)"/>
+          <rect x="322" y="83" width="12" height="9" fill="var(--muted)"/><rect x="368" y="83" width="12" height="9" fill="var(--muted)"/>
+          <text x="351" y="120" text-anchor="middle" style="font-size:12px">da superficie</text>
+        </svg>
+        <p class="symbol-note">Sopra c’è la frequenza: <strong>16.000</strong> vuol dire 16,000 MHz. Il foglio tecnico aggiunge la tolleranza, per esempio ±30 ppm (parti per milione: 30 ppm di 16 MHz sono 480 Hz), e la <strong>capacità di carico</strong>, per esempio 16 pF: la capacità che il quarzo vuole vedere attorno a sé per dare la frequenza scritta.</p>
+      </figure>
+
+      <section class="experiment" aria-label="Prova l’oscillatore a quarzo">
+        <h2 class="section-label">Cambia i condensatori, tocca con la sonda</h2>
+        <svg class="circuit" viewBox="0 0 360 290" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Oscillatore Pierce: una porta invertente, un quarzo e due condensatori</title>
+          <desc id="circuit-description">Una porta invertente ha una resistenza da 1 megaohm fra ingresso e uscita, che la tiene a metà alimentazione. Il quarzo va dall’ingresso all’uscita; da ciascuno dei suoi piedini un condensatore va a massa. La sonda dell’oscilloscopio, quando c’è, tocca l’ingresso.</desc>
+          <path class="wire" d="M90 110 V60 H150 M210 60 H270 V110"/>
+          <rect class="wire component" x="150" y="50" width="60" height="20"/>
+          <text class="value" x="180" y="40" text-anchor="middle">1 MΩ</text>
+          <path class="wire" d="M90 110 H150 M214 110 H270 M270 110 H320"/>
+          <path class="wire component" d="M150 92 L150 128 L202 110 Z"/><circle class="wire" cx="207" cy="110" r="5" fill="var(--surface)"/>
+          <text x="152" y="148" style="font-size:12px">74HCU04</text>
+          <text x="324" y="104" style="font-size:12px">clock</text>
+          <path class="wire" d="M90 110 V200 H162 M198 200 H270 V110"/>
+          <path class="wire" d="M164 184 V216 M196 184 V216"/>
+          <rect id="xtal-glow" x="166" y="182" width="28" height="36" rx="3"/>
+          <rect class="wire component" x="171" y="186" width="18" height="28" rx="2"/>
+          <text class="value" x="180" y="244" text-anchor="middle">16 MHz</text>
+          <path class="wire" d="M90 200 V230 M90 240 V272 M270 200 V230 M270 240 V272 M60 272 H300"/>
+          <path class="wire" d="M76 230 H104 M76 240 H104 M256 230 H284 M256 240 H284"/>
+          <text id="c1-label" class="value" x="70" y="240" text-anchor="end">22 pF</text>
+          <text id="c2-label" class="value" x="290" y="240">22 pF</text>
+          <path class="wire" d="M180 272 V280 M168 280 H192 M172 285 H188 M176 290 H184"/>
+          <g id="probe-mark">
+            <path class="wire" d="M90 150 H30" style="stroke:var(--accent)"/>
+            <circle cx="90" cy="150" r="4" fill="var(--accent)"/>
+            <text id="probe-label" x="6" y="168" style="font-size:12px;fill:var(--accent)">sonda</text>
+          </g>
+        </svg>
+        <div class="controls">
+          <p class="hint" style="margin-top:0">I due condensatori, uguali</p>
+          <div class="shortcuts cap-buttons" role="group" aria-label="I condensatori di carico">
+            <button type="button" data-cap="0" aria-pressed="false">niente</button>
+            <button type="button" data-cap="10" aria-pressed="false">10 pF</button>
+            <button type="button" data-cap="22" aria-pressed="true">22 pF</button>
+            <button type="button" data-cap="33" aria-pressed="false">33 pF</button>
+            <button type="button" data-cap="68" aria-pressed="false">68 pF</button>
+            <button type="button" data-cap="220" aria-pressed="false">220 pF</button>
+          </div>
+          <p class="hint" style="margin-top:14px">La sonda dell’oscilloscopio sull’ingresso</p>
+          <div class="shortcuts probe-buttons" role="group" aria-label="La sonda sull’ingresso">
+            <button type="button" data-probe="none" aria-pressed="true">nessuna</button>
+            <button type="button" data-probe="x10" aria-pressed="false">×10 · 12 pF</button>
+            <button type="button" data-probe="x1" aria-pressed="false">×1 · 100 pF</button>
+          </div>
+          <p class="hint">Il quarzo di questa scheda è tarato per 16 pF di carico: con 22 pF per lato, più i picofarad dei piedini e delle piste, li vede giusti.</p>
+        </div>
+      </section>
+
+      <section class="result" aria-label="L’oscillatore" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">Il clock</h2>
+        <output id="big" data-hz="0" data-ppm="0" data-margin="0" data-running="true">16,0000 MHz</output>
+        <p class="base-reading">Dai 16 MHz scritti sopra: <output id="ppm" class="small-out">0 ppm</output></p>
+        <p id="state-message" class="state-message"></p>
+        <ul class="facts">
+          <li>La porta spinge <output id="margin" class="small-out">27</output> volte quello che il quarzo perde.</li>
+          <li>Dall’accensione: <output id="start" class="small-out">0,15 ms</output> per partire.</li>
+          <li>Sull’ingresso: <output id="amplitude" class="small-out">4,08 V</output> picco-picco.</li>
+        </ul>
+      </section>
+
+      <section class="scope-box" aria-labelledby="start-title">
+        <h2 id="start-title">L’accensione, al rallentatore</h2>
+        <svg viewBox="0 0 320 180" role="img" aria-labelledby="start-svg-title start-description">
+          <title id="start-svg-title">L’ampiezza sull’ingresso dall’accensione</title>
+          <desc id="start-description"></desc>
+          <rect class="scope-screen" x="2" y="2" width="316" height="176" rx="12"/>
+          <path class="scope-grid" d="M40 20 V150 M108 20 V150 M175 20 V150 M243 20 V150 M310 20 V150 M40 20 H310 M40 52 H310 M40 85 H310 M40 118 H310 M40 150 H310"/>
+          <text x="35" y="89" text-anchor="end">2,5 V</text>
+          <path id="start-band"/>
+          <path id="start-edge"/>
+          <circle id="start-pen" r="3.2" cx="40" cy="85"/>
+          <text x="40" y="168">0</text><text id="start-end" x="310" y="168" text-anchor="end">0,3 ms</text>
+        </svg>
+        <button type="button" id="power" class="primary" style="width:100%;margin-top:10px;min-height:44px">Accendi</button>
+        <p class="hint" style="margin-top:8px">La fascia è l’altezza delle onde, non le onde: a 16 MHz ce ne sono troppe per disegnarle. Si parte dal rumore, pochi microvolt, e ogni giro il quarzo prende una spinta: l’onda cresce finché la porta non ce la fa più a spingere di più.</p>
+      </section>
+
+      <section class="graph" aria-labelledby="graph-title">
+        <h2 id="graph-title">I condensatori stonano il quarzo, di poco</h2>
+        <svg viewBox="0 0 360 250" role="img" aria-labelledby="plot-title plot-description">
+          <title id="plot-title">Scarto di frequenza al variare dei condensatori</title>
+          <desc id="plot-description">Con pochi picofarad la frequenza è più alta di qualche centinaio di parti per milione, con 22 picofarad è quella scritta, con di più scende. Oltre una certa capacità l’oscillatore non parte: la zona colorata.</desc>
+          <rect id="stop-zone" class="stop-zone" x="344" y="18" width="0" height="182"/>
+          <path class="grid" d="M42 20 H344 M42 110 H344 M42 200 H344"/>
+          <path class="axis" d="M42 18 V200 H344"/>
+          <text x="34" y="24" text-anchor="end">+400</text><text x="34" y="114" text-anchor="end">0</text><text x="34" y="204" text-anchor="end">−400</text>
+          <text x="42" y="218" text-anchor="middle">0</text><text x="193" y="218" text-anchor="middle">60</text><text x="344" y="218" text-anchor="end">120 pF</text>
+          <text x="193" y="242" text-anchor="middle">I due condensatori · pF</text><text x="46" y="12" style="font-size:12px">Scarto · ppm</text>
+          <path id="curve-ppm" class="curve" d=""/>
+          <text id="stop-label" x="338" y="40" text-anchor="end" style="font-size:12px">non parte</text>
+          <circle id="graph-point" cx="97" cy="110" r="6" fill="var(--current)" stroke="var(--surface)" stroke-width="2"/>
+        </svg>
+        <p class="hint">Ogni condensatore in più carica il quarzo e lo rallenta, ma di pochissimo: tutta la curva sta dentro ±400 parti per milione. In compenso la porta fa più fatica: oltre i 90 pF circa non parte più, e con la sonda ×1 sull’ingresso già sopra i 55 pF.</p>
+      </section>
+
+      <section class="analogy" aria-labelledby="water-title">
+        <h2 id="water-title">Come un’altalena</h2>
+        <p>Il quarzo è un’altalena: ha il suo ritmo, e lo tiene. La porta è chi spinge, un colpetto a ogni giro, sempre al momento giusto, perché è l’altalena stessa a dirle quando. L’attrito è la perdita del quarzo.</p>
+        <p>Se chi spinge dà più dell’attrito, l’altalena parte e cresce finché la spinta non basta più: lì si ferma l’ampiezza. Se dà meno, l’altalena non parte. I condensatori sono un po’ di peso in più sul seggiolino: cambiano il ritmo di pochissimo, ma rendono la spinta più faticosa.</p>
+      </section>
+
+      <section class="trap" aria-labelledby="trap-title">
+        <h2 id="trap-title">Il tester non lo vede, la sonda lo tocca</h2>
+        <p>Su ingresso e uscita della porta il tester legge circa metà alimentazione, sia che il quarzo oscilli sia che no: la porta è polarizzata lì dalla sua resistenza, e sedici milioni di giri al secondo il tester li media. <strong>Per sapere se c’è il clock serve l’oscilloscopio.</strong></p>
+        <p>Ma la sonda pesa: sulla posizione ×1 sono un centinaio di picofarad, quanto un condensatore in più. Sul circuito sano sposta la frequenza di un centinaio di ppm; su uno già debole lo ferma. Sonda su ×10, e la frequenza esatta si legge sull’uscita squadrata, dopo il buffer.</p>
+        <p class="hint">Per gli oscillatori si usa il 74HC<strong>U</strong>04: la U sta per «unbuffered», una porta sola senza stadi in più, che con la resistenza lavora come un amplificatore. Il 74HC04 normale a volte funziona, a volte fa i capricci.</p>
+      </section>
+
+      <a class="lab-link" href="crystal-faults.html"><span>Guasti col quarzo<small>Il quarzo morto, i condensatori sbagliati o mancanti, la resistenza da 1 MΩ aperta.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Il quarzo è fragile: una caduta lo incrina, una saldatura troppo lunga lo stacca dentro. Col tester non si prova: fra i due piedini legge OL anche quando è sano, perché per la continua è un condensatore. Si guarda il clock con l’oscilloscopio, sonda ×10; se manca, e alimentazione, resistenza e condensatori sono giusti, si cambia il quarzo con uno uguale: stessa frequenza e stessa capacità di carico.</p>
+        <p>Se il circuito funziona ma l’orologio va avanti o indietro, i condensatori non sono quelli che il quarzo vuole. La regola: ciascuno vale circa due volte la capacità di carico, meno qualche picofarad di piste.</p>
+      </aside>
+    </main>
+
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="op-amp.html" rel="prev"><span>Scheda precedente</span>← Amplificatore operazionale</a>
+      <a href="buzzer-speaker.html" rel="next"><span>Scheda successiva</span>Buzzer e altoparlante →</a>
+    </nav>
+  </div>
+  <script>
+    (() => {
+      'use strict';
+      // Lo stesso modello del laboratorio: porta del 74HCU04 con 8 mA/V, quarzo da 16 MHz (15 fF, 5 pF, 40 Ω),
+      // tarato per 16 pF; 5 pF di piedini per lato e 2,5 pF fra i lati. Parte se la resistenza negativa
+      // gm/(ω²·C1·C2) è almeno il doppio della perdita.
+      const F0 = 16e6, CM = 15e-15, C0 = 5e-12, ESR = 40, GM = 8e-3, CPIN = 5e-12, CSTRAY = 2.5e-12, CL_RATED = 16e-12;
+      const MARGIN = 2, AMP_MAX = 4.4, W = 2 * Math.PI * F0, L1 = 1 / (W * W * CM);
+      const PROBE_F = { none: 0, x10: 12e-12, x1: 100e-12 };
+      window.model = (capPF, probe = 'none') => {
+        if (!(capPF >= 0) || !(probe in PROBE_F)) throw new RangeError('Valori fuori scala.');
+        const c = capPF * 1e-12, cin = c + CPIN + PROBE_F[probe], cout = c + CPIN;
+        const rneg = GM / (W * W * cin * cout), margin = rneg / ESR, running = margin >= MARGIN;
+        const cl = cin * cout / (cin + cout) + CSTRAY;
+        const ppm = CM / 2 * (1 / (C0 + cl) - 1 / (C0 + CL_RATED)) * 1e6;
+        const tau = running ? 2 * L1 / (rneg - ESR) : Infinity;
+        return { running, margin, ppm, freq: F0 * (1 + ppm * 1e-6), vppIn: running ? AMP_MAX * (1 - MARGIN / margin) : 0, tau, tStart: tau * Math.log(1e5) };
+      };
+      const $ = id => document.getElementById(id);
+      const mhz = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+      const two = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const one = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+      const whole = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 0 });
+      const ppmText = p => `${p >= .5 ? '+' : p <= -.5 ? '−' : ''}${whole.format(Math.abs(p))} ppm`;
+      const timeText = t => !isFinite(t) ? '—' : t < 1e-3 ? `${whole.format(t * 1e6)} µs` : `${one.format(t * 1e3)} ms`;
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let cap = 22, probe = 'none', frame = null;
+
+      // Il grafico: scarto da −400 a +400 ppm, condensatori da 0 a 120 pF.
+      const gx = c => 42 + c / 120 * 302, gy = p => 110 - Math.max(-400, Math.min(400, p)) / 400 * 90;
+      function drawGraph(r) {
+        $('curve-ppm').setAttribute('d', Array.from({ length: 121 }, (_, c) => `${c ? 'L' : 'M'}${gx(c).toFixed(1)} ${gy(window.model(c, probe).ppm).toFixed(1)}`).join(' '));
+        // Il primo valore (a passi di 0,5 pF) dove non parte più.
+        let stop = null;
+        for (let c = 0; c <= 120; c += .5) if (!window.model(c, probe).running) { stop = c; break; }
+        $('stop-zone').setAttribute('x', String(stop === null ? 344 : gx(stop)));
+        $('stop-zone').setAttribute('width', String(stop === null ? 0 : 344 - gx(stop)));
+        $('stop-zone').dataset.pf = String(stop ?? '');
+        $('stop-label').toggleAttribute('hidden', stop === null);
+        const shown = Math.min(cap, 120);
+        $('graph-point').setAttribute('cx', gx(shown).toFixed(1));
+        $('graph-point').setAttribute('cy', gy(r.ppm).toFixed(1));
+        $('graph-point').style.opacity = cap > 120 ? '.35' : '1';
+      }
+      // L'accensione: l'ampiezza cresce come e^(t/τ) dal rumore (10 µV) e si ferma al suo valore: curva logistica.
+      const envelope = (r, t) => r.vppIn / (1 + (r.vppIn / 1e-5 - 1) * Math.exp(-t / r.tau));
+      const startSpan = r => r.running ? r.tStart * 1.6 : 3e-4;
+      function startPaths(r, upto = 1) {
+        const span = startSpan(r), n = Math.max(2, Math.round(200 * upto));
+        const pts = Array.from({ length: n }, (_, k) => { const t = k / 199 * span; return [40 + k / 199 * 270, r.running ? envelope(r, t) : 0]; });
+        const y = v => 85 - v / 2 / 2.5 * 65;
+        const top = pts.map(([x, v], k) => `${k ? 'L' : 'M'}${x.toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+        const bottom = pts.slice().reverse().map(([x, v]) => `L${x.toFixed(1)} ${(170 - y(v)).toFixed(1)}`).join(' ');
+        const [lx, lv] = pts[pts.length - 1];
+        return { band: `${top} ${bottom} Z`, edge: top + ' M' + pts.map(([x, v], k) => `${k ? 'L' : ''}${x.toFixed(1)} ${(170 - y(v)).toFixed(1)}`).join(' '), pen: [lx, y(lv)] };
+      }
+      function drawStart(r, upto = 1) {
+        const p = startPaths(r, upto);
+        $('start-band').setAttribute('d', p.band); $('start-edge').setAttribute('d', p.edge);
+        $('start-pen').setAttribute('cx', p.pen[0].toFixed(1)); $('start-pen').setAttribute('cy', p.pen[1].toFixed(1));
+        $('start-end').textContent = timeText(startSpan(r));
+        $('start-description').textContent = r.running
+          ? `Dall’accensione l’onda cresce dal rumore e in ${timeText(r.tStart)} arriva a ${two.format(r.vppIn)} volt picco-picco.`
+          : 'La porta non spinge abbastanza: l’onda non cresce, resta il rumore.';
+      }
+      function power() {
+        if (frame !== null) cancelAnimationFrame(frame);
+        frame = null;
+        const r = window.model(cap, probe);
+        if (motion.matches) { drawStart(r); return; }
+        const t0 = performance.now();
+        const step = now => {
+          const u = Math.min(1, (now - t0) / 2000);
+          drawStart(r, u);
+          frame = u < 1 ? requestAnimationFrame(step) : null;
+        };
+        frame = requestAnimationFrame(step);
+      }
+      function update() {
+        const r = window.model(cap, probe);
+        const big = $('big');
+        big.dataset.hz = String(r.running ? r.freq : 0); big.dataset.ppm = String(r.ppm);
+        big.dataset.margin = String(r.margin); big.dataset.running = String(r.running);
+        big.textContent = r.running ? `${mhz.format(r.freq / 1e6)} MHz` : 'fermo';
+        $('ppm').textContent = r.running ? ppmText(r.ppm) : '—';
+        $('margin').textContent = r.margin >= 10 ? whole.format(r.margin) : one.format(r.margin);
+        $('start').textContent = r.running ? timeText(r.tStart) : 'non parte';
+        $('amplitude').textContent = `${two.format(r.vppIn)} V`;
+        const msg = !r.running
+          ? `Con ${cap} pF${probe !== 'none' ? ' e la sonda' : ''} la porta spinge meno del doppio di quello che il quarzo perde: qui lo diamo fermo. Niente clock.`
+          : r.margin < 5
+            ? 'Parte, ma a fatica: è un oscillatore debole, e un disturbo o una sonda in più lo possono fermare.'
+            : Math.abs(r.ppm) < 10
+              ? 'La frequenza è quella scritta: i condensatori sono quelli che il quarzo vuole.'
+              : r.ppm > 0
+                ? 'Va un po’ veloce: il quarzo vede meno capacità di quella per cui è tarato.'
+                : 'Va un po’ piano: il quarzo vede più capacità di quella per cui è tarato.';
+        $('state-message').textContent = msg;
+        const label = cap ? `${cap} pF` : 'niente';
+        $('c1-label').textContent = label; $('c2-label').textContent = label;
+        $('probe-mark').style.opacity = probe === 'none' ? '0' : '1';
+        $('probe-label').textContent = probe === 'x1' ? 'sonda ×1' : 'sonda ×10';
+        $('xtal-glow').classList.toggle('on', r.running);
+        document.querySelectorAll('[data-cap]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.cap) === cap)));
+        document.querySelectorAll('[data-probe]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.probe === probe)));
+        drawGraph(r); drawStart(r);
+      }
+      document.querySelectorAll('[data-cap]').forEach(b => b.addEventListener('click', () => { cap = Number(b.dataset.cap); update(); }));
+      document.querySelectorAll('[data-probe]').forEach(b => b.addEventListener('click', () => { probe = b.dataset.probe; update(); }));
+      $('power').addEventListener('click', power);
+      window.setCap = c => { cap = c; update(); };
+      window.setProbe = p => { probe = p; update(); };
+      update();
+    })();
+  </script>
+</body>
+</html>
