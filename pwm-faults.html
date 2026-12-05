@@ -251,6 +251,10 @@
     .scope-real li + li { margin-top: 4px; }
     #observed { margin: 0 0 6px; font-size: 16px; color: var(--ink); font-weight: 600; }
     td { font-size: 13px; }
+    .bench-test { margin: 20px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .bench-test h2 { margin-bottom: 4px; }
+    .bench-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    #bench-result { margin-top: 8px; font-size: 15px; }
 </style>
 </head>
 <body>
@@ -336,6 +340,7 @@
                 <option value="c-big">Condensatore da 100 nF invece di 10 nF</option>
                 <option value="rg-open">Resistenza di gate interrotta</option>
                 <option value="mosfet-short">MOSFET in corto fra drain e source</option>
+                <option value="diode-dead">A catena: diodo mancante, e il MOSFET è andato in corto</option>
               </select>
             </div>
             <p class="help" style="margin-top:16px">Tocca un punto per il puntale rosso, poi uno per il nero.</p>
@@ -425,6 +430,13 @@
             <li>Sui picchi, prima la portata grande: una traccia che esce dallo schermo non dice quanto è alta.</li>
           </ul>
         </aside>
+      </section>
+
+      <section class="bench-test" aria-labelledby="bench-test-title">
+        <h2 id="bench-test-title">Le prove a circuito spento</h2>
+        <p class="small">Alimentazione staccata, il pezzo tolto da una parte. Col tester in prova diodi.</p>
+        <div class="bench-buttons"><button type="button" id="test-diode">Prova il diodo del motore</button><button type="button" id="test-mosfet">Prova il MOSFET</button></div>
+        <p id="bench-result" aria-live="polite" hidden></p>
       </section>
 
       <section class="quiz-section" aria-labelledby="quiz-title">
@@ -539,7 +551,9 @@
         return { E, speed: E / EFULL, ...motorCycle(E, ton, toff, mode) };
       }
 
-      const faultNames = ['ok', 'wiper-open', 'diode-missing', 'c-big', 'rg-open', 'mosfet-short'];
+      const faultNames = ['ok', 'wiper-open', 'diode-missing', 'c-big', 'rg-open', 'mosfet-short', 'diode-dead'];
+      // Guasto a catena: senza diodo il MOSFET va in valanga a ogni giro; prima o poi cede, e un MOSFET che cede di solito va in corto.
+      const MOSFET_SHORT = f => f === 'mosfet-short' || f === 'diode-dead';
       const nodeLabels = ['+ 12 V', 'piedino 7', 'condensatore', 'uscita', 'gate', 'drain', 'massa'];
       const checkFault = f => { if (!faultNames.includes(f)) throw new RangeError('Guasto sconosciuto.'); };
       const checkProbe = n => { if (!Number.isInteger(n) || n < 1 || n > 7) throw new RangeError('Il punto deve essere fra 1 e 7.'); };
@@ -556,7 +570,7 @@
         const st = { fault, p, run: fault !== 'wiper-open' };
         if (st.run) Object.assign(st, pwmTiming(p, c), { c });
         if (fault === 'wiper-open') st.motor = { mode: 'on', E: VCC - I0 * (RM + RDS), avg: I0, ion: I0 };
-        else if (fault === 'mosfet-short') st.motor = { mode: 'on', E: VCC - I0 * (RM + RDS_SHORT), avg: I0, ion: I0 };
+        else if (MOSFET_SHORT(fault)) st.motor = { mode: 'on', E: VCC - I0 * (RM + RDS_SHORT), avg: I0, ion: I0 };
         else if (fault === 'rg-open') st.motor = { mode: 'off', E: 0, avg: 0 };
         else {
           const mode = fault === 'diode-missing' ? 'nodiode' : 'pwm';
@@ -584,7 +598,7 @@
         }
         const gate = fault === 'rg-open' ? 0 : out * GATE;
         let drain;
-        if (m.mode === 'on') drain = I0 * (fault === 'mosfet-short' ? RDS_SHORT : RDS);
+        if (m.mode === 'on') drain = I0 * (MOSFET_SHORT(fault) ? RDS_SHORT : RDS);
         else if (m.mode === 'off') drain = VCC;
         else {
           const x = ((t % st.period) + st.period) % st.period;
@@ -665,6 +679,7 @@
           case 'c-big': return `Con 100 nF il giro è dieci volte più lungo: ${sig3(st.hz)} Hz invece di 1240. Il motore fischia basso, e nel giro lungo la corrente fa in tempo a fermarsi: il motore va più svelto di quanto dice il potenziometro, al ${pct(st.motor.speed)} invece del ${pct(state('ok', p).motor.speed)}. A 2 ms/div si vede un giro solo dove ce ne dovrebbero essere dieci.`;
           case 'rg-open': return 'Il 555 lavora: l’uscita, punto 4, fa la sua onda. Ma la resistenza di gate è interrotta, e i 100 kΩ tengono il gate a massa: il MOSFET è sempre spento, il motore fermo e muto, il drain fermo a 12 V.';
           case 'mosfet-short': return 'Il 555 e il gate lavorano come da sano, ma il MOSFET in corto conduce sempre: drain quasi a zero, motore al massimo in continua, senza fischio. Si distingue dal cursore staccato perché l’uscita e il gate fanno l’onda quadra.';
+          case 'diode-dead': return 'Un guasto a catena. Il diodo del motore mancava: a ogni spegnimento il MOSFET andava in valanga, migliaia di volte al secondo, e scaldava. Alla fine ha ceduto, in corto, come fanno quasi sempre. Ora le misure sono quelle del MOSFET in corto: motore al massimo, muto, drain quasi a zero, uscita e gate sani. Se cambi solo il MOSFET, il nuovo fa la stessa fine: la prova del diodo, a circuito spento, dice che manca. Si cambiano tutti e due.';
         }
         return '';
       }
@@ -785,7 +800,7 @@
       window.setTimebase = s => { tb = s; update(); recordScope(); };
       window.setRange = v => { vr = v; update(); recordScope(); };
       function leaveQuiz() { quizActive = false; quizRevealed = false; window.quizFault = null; $('quiz-panel').hidden = true; $('quiz').hidden = false; }
-      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; update(); };
+      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; $('bench-result').hidden = true; update(); };
       function selectProbe(color, point) {
         if (color === 'red') { red = point; nextProbe = 'black'; update(); }
         else { black = point; nextProbe = 'red'; update(); recordMeasurement(); }
@@ -812,12 +827,32 @@
         p = 0.7; red = 6; black = 7; nextProbe = 'red'; tb = 0.0002; vr = 20;
         $('quiz').hidden = true; $('quiz-panel').hidden = false; $('quiz-result').hidden = true;
         $('again').hidden = true; $('verify').hidden = false; $('guess-control').hidden = false; $('guess').value = 'ok';
-        $('quiz-evidence').hidden = true;
+        $('quiz-evidence').hidden = true; $('bench-result').hidden = true;
         update(); recordMeasurement();
         $('big').scrollIntoView({ block: 'center', behavior: 'instant' });
       }
       $('quiz').addEventListener('click', startQuiz); $('again').addEventListener('click', startQuiz);
-      window.quizVerdict = (guess, truth) => guess === truth ? 'Giusto!' : 'Non è questo.';
+      // Le prove al banco, a circuito spento: quello che legge il tester in prova diodi.
+      window.benchTest = (part, f = 'ok') => {
+        checkFault(f);
+        if (part === 'diode') return f === 'diode-missing' || f === 'diode-dead' ? 'missing' : 'ok';
+        if (part === 'mosfet') return MOSFET_SHORT(f) ? 'short' : 'ok';
+        throw new RangeError('Pezzo sconosciuto.');
+      };
+      const benchText = {
+        'diode:ok': 'Il diodo del motore: 0,45 V in un verso, OL nell’altro. Sano.',
+        'diode:missing': 'Il diodo del motore non c’è: al suo posto, due piazzole vuote.',
+        'mosfet:ok': 'Il MOSFET, gate e source collegati: fra source e drain 0,5 V (il suo diodo interno), fra drain e source OL. Sano.',
+        'mosfet:short': 'Il MOSFET, gate e source collegati: fra drain e source 0,00 V nei due versi. In corto.'
+      };
+      function showBench(part) {
+        const t = benchText[`${part}:${window.benchTest(part, fault)}`];
+        $('bench-result').textContent = t; $('bench-result').hidden = false;
+        if (quizActive && !quizRevealed) { records.push({ scope: true, text: `A circuito spento: ${t}` }); renderLog(); }
+      }
+      $('test-diode').addEventListener('click', () => showBench('diode'));
+      $('test-mosfet').addEventListener('click', () => showBench('mosfet'));
+      window.quizVerdict = (guess, truth) => guess === truth ? 'Giusto!' : MOSFET_SHORT(guess) && MOSFET_SHORT(truth) ? 'Quasi: il MOSFET è in corto, ma guarda anche il diodo.' : 'Non è questo.';
       $('verify').addEventListener('click', () => {
         quizRevealed = true;
         const hints = {
@@ -826,7 +861,8 @@
           'diode-missing': ' La prova: sul drain, a 20 V/div, il picco a 65 V a ogni spegnimento.',
           'c-big': ' La prova: il fischio basso, e all’oscilloscopio un giro dieci volte più lungo.',
           'rg-open': ' La prova: onda sull’uscita, gate fermo a zero.',
-          'mosfet-short': ' La prova: motore al massimo senza fischio, ma uscita e gate fanno l’onda; drain quasi a zero.'
+          'mosfet-short': ' La prova: motore al massimo senza fischio, ma uscita e gate fanno l’onda; drain quasi a zero. E il diodo, provato a circuito spento, è sano.',
+          'diode-dead': ' La prova: misure da MOSFET in corto, ma a circuito spento il diodo del motore non c’è. È lui la causa: il MOSFET è la vittima.'
         };
         $('quiz-result').textContent = `${window.quizVerdict($('guess').value, fault)} ${faultLabels[fault]}. Le barre arancioni segnalano le letture che si scostano da sano di almeno 0,30 V.${hints[fault] || ''}`;
         $('quiz-result').hidden = false; $('again').hidden = false; $('verify').hidden = true; $('guess-control').hidden = true;

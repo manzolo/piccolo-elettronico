@@ -244,6 +244,8 @@
     .diode-name { fill: var(--muted); font-size: 12.5px; font-weight: 700; }
     .cap-plate { stroke: var(--wire); stroke-width: 3; stroke-linecap: round; }
     .fuse-body { fill: var(--surface); stroke: var(--wire); stroke-width: 2.2; }
+    .fuse-body.blown { fill: #6b3418; stroke: #b5562a; }
+    #fuse-tag { font-weight: 700; }
     .mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
     .mode-row button[aria-pressed="true"] { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 700; }
     .scope-screen { fill: var(--screen); }
@@ -353,8 +355,8 @@
               <rect class="socket" x="7" y="94" width="27" height="38" rx="7"/>
               <circle cx="15" cy="113" r="2.6" fill="var(--wire)"/><circle cx="26" cy="113" r="2.6" fill="var(--wire)"/>
               <path class="wire" d="M20 94 V70 H28 M56 70 H64 V74 M20 132 V154 H64"/>
-              <rect class="fuse-body" x="28" y="63" width="28" height="14" rx="7"/><path class="wire" d="M31 70 H53" style="stroke-width:1.3"/>
-              <text class="tag" x="40" y="56" text-anchor="middle">fusibile</text>
+              <rect id="fuse-body" class="fuse-body" x="28" y="63" width="28" height="14" rx="7"/><path class="wire" d="M31 70 H53" style="stroke-width:1.3"/>
+              <text id="fuse-tag" class="tag" x="40" y="56" text-anchor="middle">fusibile</text>
               <path class="wire" d="M64 74 a8 10 0 0 1 0 20 a8 10 0 0 1 0 20 a8 10 0 0 1 0 20 a8 10 0 0 1 0 20"/>
             </g>
             <path class="wire" d="M74 68 V160 M78 68 V160" style="stroke-width:2"/>
@@ -453,6 +455,7 @@
                 <option value="d-open">Un diodo del ponte aperto (D1)</option>
                 <option value="heavy">Il 7805 scalda: carico troppo pesante</option>
                 <option value="short">Carico in corto</option>
+                <option value="c-short">A catena: elettrolitico in corto, fusibile saltato</option>
               </select>
             </div>
             <p class="help" style="margin-top:16px">Tocca un punto per il puntale rosso, poi uno per il nero.</p>
@@ -595,7 +598,7 @@
             <tr data-key="temp" data-volts="0"><th scope="row">Temperatura del 7805<span>stimata, a regime</span></th><td></td><td></td></tr>
           </tbody>
         </table>
-        <p class="legend">Fondo arancio: cambia di almeno 0,05 V. Barra sul bordo: scarto di almeno 0,30 V (o 0,30 V/ms sulla rampa), frequenza diversa o 7805 oltre i 150 °C: un indizio forte. Vpp è il picco-picco dell’oscilloscopio; V~ efficaci è quello che legge il multimetro true-RMS: non sono lo stesso numero. Due numeri con i puntini: la lettura salta fra i due.</p>
+        <p class="legend">Fondo arancio: cambia di almeno 0,05 V. Barra sul bordo: scarto di almeno 0,30 V (o 0,30 V/ms sulla rampa), frequenza diversa o 7805 in protezione termica (↯: va su e giù fra 130 e 150 °C, perché a 150 si spegne): un indizio forte. Vpp è il picco-picco dell’oscilloscopio; V~ efficaci è quello che legge il multimetro true-RMS: non sono lo stesso numero. Due numeri con i puntini: la lettura salta fra i due.</p>
         <p id="fault-explanation"></p>
       </section>
 
@@ -630,7 +633,7 @@
         <h2 id="repair-title">Per ripararlo</h2>
         <p>Si va dal secondario in giù, sempre sotto carico:</p>
         <ol style="margin-top:8px">
-          <li><b>Secondario</b>, 1 → 2 in V~: circa 12 V. Se manca, il guasto è a monte: fusibile e trasformatore, a spina staccata.</li>
+          <li><b>Secondario</b>, 1 → 2 in V~: circa 12 V. Se manca, il guasto è a monte: fusibile e trasformatore, a spina staccata. Un fusibile annerito vuol dire un corto vero, quasi sempre a valle: prima di cambiarlo, a spina staccata, misura in ohm fra il punto 3 e la massa.</li>
           <li><b>Ponte ed elettrolitico</b>, 3 → 5: in V⎓ circa 14 V, in V~ mezzo volt efficace. Ripple grande a 50 Hz: un diodo del ponte. A 100 Hz: l’elettrolitico.</li>
           <li><b>La valle</b>, con l’oscilloscopio su 3 → 5: mai sotto i 7 V.</li>
           <li><b>La forma</b>, sempre su 3 → 5. Rampa di scarica ripida (2 V/ms invece di 0,2): manca capacità, e la valle crolla. Rampa giusta ma picco-picco grande, con una gobba a ogni ricarica: la ESR è alta, la valle resta sopra i 7 V. Rampa ripida: se c’è anche la ESR alta, acceso non si vede; lo dice la prova fuori dal circuito.</li>
@@ -647,6 +650,7 @@
         <p style="margin-top:8px">Protezione termica: a 150 °C il 7805 si spegne, a 130 °C riparte (le stesse soglie in tutte le pagine). Il termometro segue una costante di tempo di 2 s, accelerata; commuta nell’istante in cui tocca la soglia, anche a passi lunghi, così il ciclo resta fra 130 e 150 °C; il tempo acceso e quello spento vengono dalla stessa legge, e le misure medie li pesano così. Quando il 7805 va a singhiozzo il multimetro mostra la lettura del momento, e la tabella le due letture fra cui salta. Con «Riduci movimento» si fermano solo le frecce, le onde della diga e il pennello dell’oscilloscopio: il termometro e la protezione termica continuano a evolvere, e le letture cambiano con la fase.</p>
         <p style="margin-top:8px">Strumenti: il multimetro è true-RMS (V~ è il valore efficace della sola parte che varia); l’oscilloscopio ha una sonda differenziale ideale; massa è il punto 5. La prova fuori dal circuito legge capacità ed ESR del solo elettrolitico.</p>
         <p style="margin-top:8px">Ganci: solve(fault) restituisce i campioni acceso (on) e, se scatta la protezione, spento (off); measure(red, black, fault, mode, phase) legge in 'dc' o 'ac', con phase 'avg' (la media nel tempo, predefinita), 'on' o 'off'; scopeStats(fault, red, black, phase) dà picco-picco, minimo, frequenza e rampa (V/ms); capTest(fault) dà capacità ed ESR dell’elettrolitico; regDrop(fault, phase) dà caduta, corrente e potenza del 7805; thermalState() dà fase e temperatura del momento.</p>
+        <p style="margin-top:8px">Il guasto a catena dell’elettrolitico in corto si vede già finito: il fusibile del primario è saltato (qui la rete toglie la tensione al secondario), e al posto dell’elettrolitico c’è un corto da 0,01 Ω. Il fusibile annerito è una cosa che si vede guardandolo, quindi resta visibile anche nel quiz.</p>
         <p style="margin-top:8px"><strong>Un guasto alla volta.</strong> Qui si rompe un solo pezzo per volta. Al banco se ne possono rompere più d’uno insieme, e allora le misure si mescolano: si trova il primo, si ripara, si rimisura e si cerca il successivo.</p>
       </details>
       <noscript><p>Attiva JavaScript per risolvere il circuito e usare gli strumenti. La pagina funziona anche senza connessione.</p></noscript>
@@ -668,12 +672,14 @@
       const THETA_JS = 6;   // °C/W dal chip al dissipatore: 5 dentro il contenitore, 1 nella pasta (il resto, 19, è dal dissipatore all'aria)
       window.sinkTemp = f => { const s = solve(f); return s.thermal ? null : s.tempOn - THETA_JS * s.pOn; };
       const COUT = 100e-6;
-      const LOADS = { ok: 25, 'c-low': 25, esr: 25, 'c-worn': 25, 'd-open': 25, heavy: 6.8, short: .05 };
+      const LOADS = { ok: 25, 'c-low': 25, esr: 25, 'c-worn': 25, 'd-open': 25, heavy: 6.8, short: .05, 'c-short': 25 };
       // L'elettrolitico: [capacità, ESR]. Tre guasti distinti: solo capacità, solo ESR, tutte e due.
       const CAP_OK = [1000e-6, .1];
       const CAPS = { 'c-low': [100e-6, .1], esr: [1000e-6, 5], 'c-worn': [100e-6, 5] };
       const capOf = f => CAPS[f] || CAP_OK;
-      const faultNames = ['ok', 'c-low', 'esr', 'c-worn', 'd-open', 'heavy', 'short'];
+      const faultNames = ['ok', 'c-low', 'esr', 'c-worn', 'd-open', 'heavy', 'short', 'c-short'];
+      // Guasto a catena: l’elettrolitico in corto ha fatto passare una corrente enorme, e il fusibile del primario è saltato.
+      const FUSE_BLOWN = f => f === 'c-short';
       const nodeLabels = ['un capo del secondario', 'l’altro capo del secondario', 'più del ponte, ingresso del 7805', 'uscita del 7805', 'massa'];
       const shortLabels = ['secondario', 'secondario', 'ingresso 7805', 'uscita 7805', 'massa'];
       const GROUND = 5;                                            // la massa: il negativo della continua
@@ -720,7 +726,7 @@
       // Il circuito come elenco di pezzi. 'g' è la massa (punto 5); 's' è il capo interno del secondario; 'm' è dentro l'elettrolitico, dopo la ESR.
       function parts(fault) {
         const [c, esr] = capOf(fault);
-        return [
+        const list = [
           { t: 'V', a: 's', b: 'n3', name: 'src' },
           { t: 'R', a: 's', b: 'n1', r: RW, name: 'wind' },
           fault === 'd-open' ? null : { t: 'D', a: 'n1', b: 'n4', name: 'd1' },
@@ -728,13 +734,15 @@
           { t: 'D', a: 'g', b: 'n3', name: 'd3' },
           { t: 'D', a: 'g', b: 'n1', name: 'd4' },
           { t: 'R', a: 'n4', b: 'm', r: esr, name: 'esr' },
-          { t: 'C', a: 'm', b: 'g', c, name: 'cap' },
+          fault === 'c-short' ? { t: 'R', a: 'm', b: 'g', r: .01, name: 'capshort' } : { t: 'C', a: 'm', b: 'g', c, name: 'cap' },
           { t: 'U', a: 'n4', b: 'n5', name: 'reg' },
           { t: 'C', a: 'n5', b: 'g', c: COUT, name: 'cout' },
           { t: 'R', a: 'n5', b: 'g', r: LOADS[fault], name: 'load' },
           { t: 'R', a: 'n5', b: 'n6', r: RLED, name: 'rled' },
           { t: 'D', a: 'n6', b: 'g', is: LED_IS, n: LED_N, name: 'led' },
         ].filter(Boolean);
+        list.blown = FUSE_BLOWN(fault);
+        return list;
       }
       const UNK = ['s', 'n1', 'n3', 'n4', 'm', 'n5', 'n6', 'isrc'], NV = 7;
       const IDX = Object.fromEntries(UNK.map((n, i) => [n, i]));
@@ -742,7 +750,7 @@
       // Un passo di Eulero all'indietro risolto con Newton–Raphson.
       function step(list, t, x0, prev, on) {
         let x = x0.slice();
-        const e = VEFF * Math.SQRT2 * Math.sin(2 * Math.PI * F * t);
+        const e = list.blown ? 0 : VEFF * Math.SQRT2 * Math.sin(2 * Math.PI * F * t);
         const system = (x, withJ) => {
           const v = n => n === 'g' ? 0 : x[IDX[n]];
           const f = x.map((val, i) => i < NV ? GMIN * val : 0);
@@ -885,7 +893,7 @@
         return { vin, vout, drop: vin - vout, amps, watts: power(s) };
       }
       // La prova dell'elettrolitico staccato: capacità ed ESR, come le leggono capacimetro ed ESR-metro.
-      const capTest = (fault = 'ok') => { checkFault(fault); const [c, esr] = capOf(fault); return { c, esr }; };
+      const capTest = (fault = 'ok') => { checkFault(fault); const [c, esr] = capOf(fault); return fault === 'c-short' ? { c: NaN, esr: NaN, ohms: .01, short: true } : { c, esr, short: false }; };
       window.regDrop = regDrop; window.capTest = capTest;
       window.solve = solve; window.model = solve; window.measure = measure; window.scopeStats = scopeStats;
       window.rippleFreq = (fault = 'ok', red = 3, black = 5) => scopeStats(fault, red, black).freq;
@@ -898,7 +906,7 @@
       const whole = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 0 });
       const volts = x => `${(Math.abs(x) < 10 ? two : one).format(Math.abs(x) < .005 ? 0 : x).replace('-', '−')} V`;
       const amps = a => { a = Math.abs(a); return a < 1e-4 ? '0 mA' : a < 1 ? `${whole.format(a * 1000)} mA` : `${compact.format(a)} A`; };
-      const watts = w => `${compact.format(w)} W`;
+      const watts = w => `${compact.format(Math.abs(w) < .005 ? 0 : w)} W`;
       const deg = t => `${whole.format(t)} °C`;
       const hz = f => f ? `${f} Hz` : '—';
       const vpp = x => volts(x).replace(' V', ' Vpp');
@@ -915,6 +923,7 @@
         'd-open': () => { const sc = scopeStats('d-open'); return `D1 non conduce: l’elettrolitico si ricarica cinquanta volte al secondo invece di cento. Il ripple all’ingresso raddoppia (${vac(measure(3, 5, 'd-open', 'ac'))} invece di ${vac(measure(3, 5, 'ok', 'ac'))}) e scende a 50 Hz. La rampa di scarica è giusta, ${vms(sc.ramp)}, ma dura il doppio. La valle resta a ${volts(sc.min)}, sopra i 7 V: l’uscita tiene. Con un carico più pesante farebbe i buchi anche lui.`; },
         heavy: () => { const s = solve('heavy'); return `A valle qualcosa assorbe troppo: ${amps(loadAmps('heavy'))} invece di 200 mA. Il 7805 tiene i 5 V ma deve buttare via ${watts(s.pOn)}: arriverebbe a ${deg(s.tempOn)}. A 150 °C la protezione termica lo spegne; si raffredda, riparte, si rispegne. L’uscita va a singhiozzo: il multimetro salta fra ${volts(measure(4, 5, 'heavy', 'dc', 'on'))} e ${volts(measure(4, 5, 'heavy', 'dc', 'off'))}. Il 7805 non è guasto: si difende.`; },
         short: () => { const s = solve('short'); return `Il carico è in corto: il 7805 limita la corrente a ${compact.format(loadAmps('short'))} A e l’uscita resta a ${volts(measure(4, 5, 'short', 'dc', 'on'))}. L’ingresso cala a ${volts(measure(3, 5, 'short', 'dc', 'on'))}, con un ripple enorme. Dissiperebbe ${watts(s.pOn)}: in un attimo arriva a 150 °C, si spegne e riparte. Il guasto non è il 7805: stacca il carico e misura di nuovo.`; },
+        'c-short': () => 'Un guasto a catena. L’elettrolitico è andato in corto: all’accensione il ponte ha messo il secondario direttamente su un corto, la corrente è schizzata, e il fusibile del primario ha fatto il suo mestiere ed è saltato, annerito. Ora non arriva più niente: secondario, ingresso e uscita a zero, LED spento. Il fusibile è la vittima, non il colpevole: se lo cambi e riaccendi, salta di nuovo. Si cerca il corto a spina staccata: fra il punto 3 e la massa l’ohmmetro legge quasi zero, e l’elettrolitico tolto dal circuito misura 0 Ω.',
       };
       // chiave, rosso, nero, tipo
       const keys = [['vsec', 1, 2, 'ac'], ['vin', 3, 5, 'dc'], ['rin', 3, 5, 'ac'], ['vmin', 3, 5, 'min'], ['ramp', 3, 5, 'ramp'], ['fin', 3, 5, 'hz'], ['vout', 4, 5, 'dc'], ['ppout', 4, 5, 'pp'], ['temp', 0, 0, 'temp']];
@@ -1173,7 +1182,7 @@
           if (rangeShown) {
             const a = keyValue(key, fault, 'off'), b = keyValue(key, fault, 'on');
             row.cells[1].textContent = `${keyFormat(key, Math.min(a, b)).split(' ')[0]}…${keyFormat(key, Math.max(a, b))}`;
-          } else row.cells[1].textContent = key === 'temp' && sol.thermal ? `${deg(value)} ↯` : keyFormat(key, value);
+          } else row.cells[1].textContent = key === 'temp' && sol.thermal ? `${whole.format(TRS)}…${deg(TSD)} ↯` : keyFormat(key, value);
           row.cells[2].textContent = keyFormat(key, healthy);
         }
         $('fault-explanation').textContent = explanations[fault]();
@@ -1206,6 +1215,8 @@
         $('load-label').textContent = !show ? '?' : fault === 'short' ? 'corto' : `${compact.format(LOADS[fault])} Ω`;
       }
       function update() {
+        $('fuse-body').classList.toggle('blown', FUSE_BLOWN(fault));
+        $('fuse-tag').textContent = FUSE_BLOWN(fault) ? 'annerito' : 'fusibile';
         $('mode-symbol').textContent = mode === 'dc' ? 'V⎓' : 'V~';
         $('mode-dc').setAttribute('aria-pressed', String(mode === 'dc')); $('mode-ac').setAttribute('aria-pressed', String(mode === 'ac'));
         $('probe-reading').textContent = `Rosso ${red} − nero ${black} · ${mode === 'dc' ? 'continua (media)' : 'alternata (efficace)'}`;
@@ -1250,10 +1261,10 @@
       function leaveQuiz() { quizActive = false; quizRevealed = false; window.quizFault = null; $('quiz-panel').hidden = true; $('quiz').hidden = false; }
       window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; $('cap-test-result').hidden = true; update(); };
       function showCapTest() {
-        const { c, esr } = capTest(fault), cOk = c >= 800e-6, eOk = esr <= .3;
-        $('cap-test-result').textContent = `Capacimetro: ${whole.format(c * 1e6)} µF, ${cOk ? 'giusto' : 'troppo poco'} (è un 1000 µF, tolleranza −20 %). ESR-metro: ${compact.format(esr)} Ω, ${eOk ? 'buona' : 'troppo alta'} (per questo condensatore, sotto 0,3 Ω).`;
+        const { c, esr, short } = capTest(fault), cOk = c >= 800e-6, eOk = esr <= .3;
+        $('cap-test-result').textContent = short ? 'Capacimetro: non misura niente. Ohmmetro fra i suoi piedini: 0,0 Ω, nei due versi. L’elettrolitico è in corto: è lui che ha fatto saltare il fusibile.' : `Capacimetro: ${whole.format(c * 1e6)} µF, ${cOk ? 'giusto' : 'troppo poco'} (è un 1000 µF, tolleranza −20 %). ESR-metro: ${compact.format(esr)} Ω, ${eOk ? 'buona' : 'troppo alta'} (per questo condensatore, sotto 0,3 Ω).`;
         $('cap-test-result').hidden = false;
-        if (quizActive && !quizRevealed) { records.push({ kind: 'cap', text: `Elettrolitico fuori dal circuito: ${whole.format(c * 1e6)} µF, ESR ${compact.format(esr)} Ω`, evidence: !cOk || !eOk }); renderLog(); }
+        if (quizActive && !quizRevealed) { records.push({ kind: 'cap', text: short ? 'Elettrolitico fuori dal circuito: 0,0 Ω fra i piedini, in corto' : `Elettrolitico fuori dal circuito: ${whole.format(c * 1e6)} µF, ESR ${compact.format(esr)} Ω`, evidence: short || !cOk || !eOk }); renderLog(); }
       }
       $('cap-test').addEventListener('click', showCapTest);
       function selectProbe(color, point) {
@@ -1317,6 +1328,11 @@
           const pTemp = document.createElement('p'); pTemp.className = 'small';
           pTemp.textContent = `Il termometro del chip: acceso, il 7805 arriverebbe a ${deg(sol.tempOn)}; da sano ${deg(solve('ok').tempOn)}.`;
           $('quiz-evidence').appendChild(pTemp);
+        }
+        if (fault === 'c-short') {
+          const pCap = document.createElement('p'); pCap.className = 'small';
+          pCap.textContent = 'L’elettrolitico fuori dal circuito: 0,0 Ω fra i piedini, in corto; da sano 1000 µF e 0,1 Ω.';
+          $('quiz-evidence').appendChild(pCap);
         }
         if (CAPS[fault]) {
           const { c, esr } = capTest(fault), pCap = document.createElement('p'); pCap.className = 'small';

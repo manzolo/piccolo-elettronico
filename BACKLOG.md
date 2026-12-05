@@ -38,6 +38,18 @@ Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si a
   scelte prese da sole sono nel piano, sotto, e vanno riviste da lui. Rivista da Codex (29 punti, sotto). PDF e file
   unico della sezione 3 inviati il 2026-12-04.
 
+## Guasti a catena (2026-12-05)
+
+Chiesti da Andrea: un pezzo rotto che ne fa saltare un altro. Si scrivono come tali («A catena: …»), con la causa e il
+danno, e restano un guasto solo per l'esercizio: la seconda rottura è la conseguenza della prima.
+
+- ✅ Alimentatore completo: elettrolitico in corto → fusibile del primario saltato, annerito (si vede guardandolo, anche
+  nel quiz). Tutto a zero; la prova dell'elettrolitico fuori dal circuito dice 0 Ω. Cambiare solo il fusibile non serve.
+- ✅ PWM: diodo del motore mancante → MOSFET in corto dopo le valanghe. Misure identiche al MOSFET in corto: le
+  distingue la nuova «prova a circuito spento» del diodo e del MOSFET. Nel quiz, scambiarli vale «quasi».
+- ⬜ Altri candidati: resistenza del LED in corto → LED bruciato e aperto; uscita del 7805 in corto prolungata; nel relè,
+  il transistor ucciso dal colpo della bobina come guasto a sé (oggi è un evento).
+
 ## Revisione della sezione 4 (2026-12-05)
 
 Fatta da Codex in sola lettura su tutta la sezione, verificata punto per punto da Claude; tutti e 29 i punti presi.
