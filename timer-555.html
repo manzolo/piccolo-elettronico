@@ -395,7 +395,7 @@
       };
       // Il tester: media sugli ultimi 100 ms, un numero nuovo ogni 330 ms.
       window.meterAt = (r2, c, phase) => {
-        let sum = 0; const n = 60;
+        let sum = 0; const n = Math.min(20000, Math.max(1000, Math.ceil(0.1 / window.timing(r2, c).period * 1000)));
         for (let k = 0; k < n; k++) sum += window.waveAt(r2, c, phase - 0.1 * (k + 0.5) / n).cap;
         return sum / n;
       };
@@ -434,10 +434,17 @@
         if (t.hz < 50) return 'A occhio: il LED sfarfalla, troppo in fretta per contare.';
         return 'A occhio: il LED sembra acceso fisso, un po’ meno luminoso. Lampeggia lo stesso: lo dice l’oscilloscopio.';
       }
+      // Fra cosa salta il tester in un giro: decide la frase, non la frequenza.
+      window.meterSwing = (r2, c) => {
+        const t = window.timing(r2, c); let lo = Infinity, hi = -Infinity;
+        for (let k = 0; k < 120; k++) { const v = window.meterAt(r2, c, t.period * k / 120); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+        return { lo, hi };
+      };
       function meterNote(t) {
-        return t.hz < 3
-          ? 'Il numero cambia tre volte al secondo e insegue il condensatore: sale e scende fra 3 e 6 V. Si vede che lavora, non la forma.'
-          : `Troppo veloce per il tester: fa la media e sembra fermo, intorno a ${volts(window.capAverage(r2, c))}. Il condensatore intanto va su e giù fra 3 e 6 V.`;
+        const m = window.meterSwing(r2, c);
+        if (m.hi - m.lo > 1) return `Il numero cambia tre volte al secondo e insegue il condensatore: salta fra ${volts(m.lo)} e ${volts(m.hi)}. Si vede che lavora, non la forma.`;
+        if (m.hi - m.lo > 0.1) return `Il tester insegue a fatica: il numero balla fra ${volts(m.lo)} e ${volts(m.hi)}, mentre il condensatore va su e giù fra 3 e 6 V.`;
+        return `Troppo veloce per il tester: fa la media e sembra fermo, intorno a ${volts(window.capAverage(r2, c))}. Il condensatore intanto va su e giù fra 3 e 6 V.`;
       }
       function render(now) {
         const t = window.timing(r2, c), s = window.waveAt(r2, c, now - t0);

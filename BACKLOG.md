@@ -2,7 +2,7 @@
 
 Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si aggiorna a ogni sezione chiusa.
 
-## Stato (2026-12-04)
+## Stato (2026-12-05)
 
 - **Sezione 1, I pezzi di base: fatta e pubblicata.** Sei schede e sei laboratori dei guasti.
 - **Sezione 2, L'alimentazione: fatta e pubblicata.** Sei schede, sei laboratori dei guasti e il laboratorio di
@@ -34,8 +34,34 @@ Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si a
   rami e D3 in corto disegnato (fusibile); watt e temperatura del chip, termometro, diga, causa del salto (alimentatore);
   colore dell'aletta, onde di calore, gradi, causa del salto (7805); temperatura stimata e nucleo arrossato (trasformatore);
   pannello «potenza rispetto al limite» e onde (zener). Un caso noto per pagina.
-- **Sezione 4, Il tempo e i segnali: in corso** (dalla notte del 2026-12-05, in background; il piano è sotto, nella sezione 4).
-  PDF e file unico della sezione 3 inviati il 2026-12-04.
+- **Sezione 4, Il tempo e i segnali: chiusa** il 2026-12-05, fatta di notte in background senza conferme di Andrea: le
+  scelte prese da sole sono nel piano, sotto, e vanno riviste da lui. Rivista da Codex (29 punti, sotto). PDF e file
+  unico della sezione 3 inviati il 2026-12-04.
+
+## Revisione della sezione 4 (2026-12-05)
+
+Fatta da Codex in sola lettura su tutta la sezione, verificata punto per punto da Claude; tutti e 29 i punti presi.
+Dove la correzione si può controllare con un caso noto, il caso fallisce sulla versione di prima.
+
+- ✅ Fisica e conti. Laboratorio del PWM: il 100 kΩ non toccava il gate nel disegno; la spiegazione del diodo mancante
+  diceva «il drain sale appena» (sale da 3,88 a 10,97 V, perché il motore si ferma) e «la corrente si ferma a ogni
+  giro» anche al 99 %, dove non si ferma (0,247 A, conto Python); i due puntali sullo stesso punto davano 51 mV invece
+  di zero; la parte sotto lo zero (il motore senza diodo scende a −53 V) non era segnalata. Scheda del 555: il tester
+  campionava 60 punti e sbagliava fino a 0,26 V; la frase «sembra fermo» scelta dalla frequenza, ora dall'escursione
+  vera. Quarzo: il «tempo di partenza» era quello di un'onda a 0,8 V su 4,08; ora è il 90 % dell'ampiezza, 191 µs.
+  Buzzer: la traccia dell'oscilloscopio tornava indietro nel tempo dopo il colpo.
+- ✅ Sicurezza e diagnosi. LED girato: 7,4 V in inverso, molti LED ne reggono 5 (555 e lampeggiatore). Scheda del buzzer:
+  il diodo sul pezzo mancava. Quarzo: LED senza resistenza e microcontrollore senza massa nel disegno. Frequenza strana
+  ≠ condensatore per forza (anche resistenze, tolleranza, temperatura); frequenza esatta solo con un frequenzimetro
+  preciso; cono bloccato «invisibile a ogni strumento» → al tester; passivo piezo dà OL; op-amp: «più e meno
+  diversi = retroazione rotta» solo se il segnale non satura già; piedini e punti di misura non più mescolati.
+- ✅ PWM: «metà duty = metà velocità e metà luce» corretto (41 % di velocità; la lampadina è una resistenza fissa).
+- ✅ Interfaccia: aggancio dell'oscilloscopio del 555 che falliva a 101 ms; registro del quiz che rivelava il periodo
+  o una «striscia» anche con la sonda su una tensione ferma; «Riduci movimento» cambiato a pagina aperta; animazione
+  del quarzo che continuava col modello vecchio; gruppi SVG nascosti con la sola `hidden`.
+- ✅ Casi noti: 99 % senza diodo con corrente, durata della valanga e velocità di riferimento; tester della scheda del
+  555 controllato a una fase precisa. Testi qualificati dove il modello semplifica (tester sul 680 kΩ, margine del
+  quarzo, media del tester col PWM a 124 Hz, LED fermo col clock fermo, reset senza punto di misura).
 
 ## Seconda revisione della sezione 3 (2026-12-04)
 
@@ -234,7 +260,7 @@ Come un segnale piccolo accende una cosa grossa. È il seguito del transistor.
 oscilloscopio; nove guasti (resistenza di base, transistor in corto, bobina, diodo mancante o girato, alimentatore della
 lampada, contatti bruciati o incollati, lampada).
 
-### 4. Il tempo e i segnali ⬜
+### 4. Il tempo e i segnali ✅
 
 Quello che si vede solo con l'oscilloscopio.
 

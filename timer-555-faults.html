@@ -450,14 +450,14 @@
         <ol>
           <li>Alimentazione: 1 → 7, 9 V. Poi il reset, 6 → 7: deve stare alto anche lui.</li>
           <li>Il condensatore, 3 → 7: se il giro è lento il tester lo vede andare fra 3 e 6 V. Fermo a zero: o è in corto, o non arriva carica (R1). Il piedino 7 fa la differenza.</li>
-          <li>Se il tester sul condensatore sembra fermo a metà, oscilloscopio: un giro troppo veloce vuol dire un condensatore staccato o secco.</li>
-          <li>Uscita che lampeggia ma LED spento: guarda il verso del LED. La gamba lunga va verso la resistenza.</li>
+          <li>Se il tester sul condensatore sembra fermo a metà, oscilloscopio: in questo laboratorio un giro troppo veloce vuol dire un condensatore staccato o secco. Al banco può essere anche una resistenza sbagliata: si conferma col capacimetro e con l’ohmmetro.</li>
+          <li>Uscita che lampeggia ma LED spento: guarda il verso del LED. La gamba lunga va verso la resistenza. Al contrario prende 7,4 V in inverso, e molti LED ne reggono solo 5: spegni, giralo e provalo prima di dargli la colpa di tutto.</li>
           <li>A circuito spento: il condensatore si prova fuori, col capacimetro; le resistenze con l’ohmmetro, con un piedino staccato.</li>
         </ol>
       </aside>
       <details>
         <summary>Cosa c’è dentro questo laboratorio</summary>
-        <p>Un modello semplice del NE555: soglie a 3 e 6 V; uscita alta 7,4 V, bassa 0,1 V; piedino 7 a 0,1 V quando scarica. Il condensatore si carica da R1 + R2 verso 9 V e si scarica da R2 verso zero, con le formule della scheda. Il LED fa 2,0 V quando conduce. Il condensatore staccato lascia circa 50 pF di piedini e fili: il giro dura qualche microsecondo. Il tester da 10 MΩ qui pesa meno dell’uno per cento e non è contato.</p>
+        <p>Un modello semplice del NE555: soglie a 3 e 6 V; uscita alta 7,4 V, bassa 0,1 V; piedino 7 a 0,1 V quando scarica. Il condensatore si carica da R1 + R2 verso 9 V e si scarica da R2 verso zero, con le formule della scheda. Il LED fa 2,0 V quando conduce. Il condensatore staccato lascia circa 50 pF di piedini e fili: il giro dura qualche microsecondo. Il tester da 10 MΩ non è contato: pesa meno dell’uno per cento, tranne con R2 da 680 kΩ, dove sul condensatore allunga di quasi un decimo la parte accesa.</p>
         <p style="margin-top:8px">Il tester mostra tre letture al secondo, ognuna la media degli ultimi 100 ms; «salta fra» riporta la più bassa e la più alta su un giro intero. L’oscilloscopio è differenziale: rosso meno nero.</p>
       </details>
       <noscript><p>Attiva JavaScript per usare il multimetro e l’oscilloscopio. La pagina funziona anche senza connessione.</p></noscript>
@@ -592,7 +592,7 @@
           case 'r1-open': return 'Senza R1 al condensatore non arriva carica: resta a zero, e l’uscita resta alta, LED acceso fisso, proprio come col condensatore in corto. La differenza è il piedino 7: qui è a zero, perché non lo alimenta più niente; col corto sta a 7,85 V.';
           case 'r2-wrong': return 'Con 680 kΩ invece di 68 kΩ il giro dura quasi 10 s: il LED resta acceso circa 4,8 s e spento 4,7. Il tester lo vede salire e scendere piano. Sulla resistenza: blu, grigio, giallo è 680 kΩ; blu, grigio, arancio è 68 kΩ.';
           case 'reset-low': return 'Il piedino 4, reset, è a massa: il 555 è fermo apposta, con l’uscita bassa e la scarica chiusa. Il condensatore resta scarico, il LED spento. Il punto 6 lo dice subito: 0 V invece di 9.';
-          case 'led-reversed': return 'Il 555 lavora come da sano: condensatore, piedino 7 e uscita sono giusti. Ma il LED al contrario non conduce: quando l’uscita è alta, sul punto 5 arrivano tutti i 7,4 V invece dei 2 V di un LED acceso.';
+          case 'led-reversed': return 'Il 555 lavora come da sano: condensatore, piedino 7 e uscita sono giusti. Ma il LED al contrario non conduce: quando l’uscita è alta, sul punto 5 arrivano tutti i 7,4 V invece dei 2 V di un LED acceso. Sono 7,4 V in inverso, e molti LED ne reggono solo 5: qui il modello lo lascia sano, al banco va provato.';
         }
         return '';
       }
@@ -630,15 +630,15 @@
         if (p.state === 'run' && p.period < w / 150) {
           let lo = Infinity, hi = -Infinity;
           for (let k = 0; k < 200; k++) { const v = diff(f, red, black, p.period * k / 200); lo = Math.min(lo, v); hi = Math.max(hi, v); }
-          return { band: [lo, hi], trace: '', kind: 'band' };
+          if (hi - lo >= .05) return { band: [lo, hi], trace: '', kind: 'band', low: lo };
         }
         let start, kind;
-        if (p.state === 'run' && p.period <= 0.1 && !roll) { start = 0; kind = 'trigger'; }
+        if (p.state === 'run' && !roll) { start = 0; kind = 'trigger'; }
         else if (roll) { start = reduce.matches ? 0 : now - w; kind = 'roll'; }
         else { start = reduce.matches ? 0 : now - w; kind = 'free'; }
-        let d = '';
-        for (let i = 0; i <= n; i++) d += `${i ? 'L' : 'M'}${SX(i / n).toFixed(1)} ${SY(diff(f, red, black, start + w * i / n)).toFixed(1)}`;
-        return { trace: d, kind };
+        let d = '', low = Infinity, lo = Infinity, hi = -Infinity;
+        for (let i = 0; i <= n; i++) { const v = diff(f, red, black, start + w * i / n); lo = Math.min(lo, v); hi = Math.max(hi, v); d += `${i ? 'L' : 'M'}${SX(i / n).toFixed(1)} ${SY(v).toFixed(1)}`; }
+        return { trace: d, kind, low: lo, flat: hi - lo < .05, level: (hi + lo) / 2 };
       }
       function drawScope(now) {
         const fr = scopeFrame(fault, now);
@@ -656,9 +656,9 @@
           band: 'Una striscia piena: il segnale va su e giù molto più in fretta di questa base dei tempi. Accelera.',
           trigger: 'Immagine ferma: lo schermo riparte a ogni salita.',
           roll: reduce.matches ? 'Gli ultimi 4 s, fermi come una foto.' : 'Scorre come un nastro: si vede quello che è successo negli ultimi 4 s.',
-          free: 'Nessuna salita da agganciare in questo tempo: lo schermo mostra un pezzetto di segnale, quasi una riga.'
+          free: 'Nessuna salita da agganciare: una riga ferma.'
         }[fr.kind];
-        $('scope-note').textContent = note + (showGhost && gh && gh.trace ? ' La traccia chiara è il circuito sano.' : '');
+        $('scope-note').textContent = note + (fr.low < -1.5 ? ` La traccia scende fino a ${volts(fr.low)}, sotto lo schermo: inverti i puntali per vederla.` : '') + (showGhost && gh && gh.trace ? ' La traccia chiara è il circuito sano.' : '');
         $('scope-description').textContent = fr.kind === 'band' ? `Striscia piena fra ${volts(fr.band[0])} e ${volts(fr.band[1])}.` : `Traccia di rosso ${red} meno nero ${black}, ${secs(w)} di schermo.`;
       }
       function drawLed(now) {
@@ -728,7 +728,7 @@
         if (!quizActive || quizRevealed) return;
         const fr = scopeFrame(fault, 0), p = parts(fault);
         const what = fr.kind === 'band' ? `una striscia piena fra ${volts(fr.band[0])} e ${volts(fr.band[1])}`
-          : p.state !== 'run' ? 'una riga ferma'
+          : p.state !== 'run' || fr.flat ? `una riga ferma a ${volts(fr.level)}`
           : fr.kind === 'trigger' ? `un’onda ferma sullo schermo, un giro ogni ${secs(p.period)}`
           : `il segnale che si muove piano`;
         records.push({ scope: true, text: `Oscilloscopio ${red}–${black} a ${secs(tb)}/div: ${what}.` });
@@ -807,6 +807,7 @@
       window.addEventListener('resize', drawLeads);
       document.addEventListener('visibilitychange', schedule);
       if (typeof ResizeObserver !== 'undefined') new ResizeObserver(drawLeads).observe($('bench'));
+      reduce.addEventListener('change', update);
       update();
     })();
   </script>

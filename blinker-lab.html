@@ -477,8 +477,8 @@
         <h2 id="repair-title">Per ripararlo</h2>
         <ol>
           <li>Guarda e ascolta: LED e buzzer insieme dicono quale ramo indagare.</li>
-          <li>Alimentazione, 1 → 8. Poi CH1 sul condensatore e CH2 sull’uscita: il 555 lavora? Un’onda troppo fitta vuol dire un condensatore secco; uscita ferma in alto con il condensatore a zero, il ramo di carica (R2); ferma in basso, il reset, piedino 4.</li>
-          <li>Ramo del LED: col LED acceso il punto 5 sta a 2 V. Se segue l’uscita fino a 7,4 V, il LED non conduce: guarda il verso.</li>
+          <li>Alimentazione, 1 → 8. Poi CH1 sul condensatore e CH2 sull’uscita: il 555 lavora? Un’onda troppo fitta, qui, vuol dire un condensatore secco (al banco anche una resistenza sbagliata: capacimetro e ohmmetro lo dicono); uscita ferma in alto con il condensatore a zero, il ramo di carica (R2); ferma in basso, il reset, piedino 4 del chip (qui non ha un punto: al banco ci si appoggia il puntale).</li>
+          <li>Ramo del LED: col LED acceso il punto 5 sta a 2 V. Se segue l’uscita fino a 7,4 V, il LED non conduce: guarda il verso. Al contrario prende 7,4 V in inverso e molti LED ne reggono solo 5: giralo e provalo.</li>
           <li>Ramo del buzzer: CH2 sulla base, punto 6. Senza onda, la resistenza di base. Con l’onda, CH2 sul collettore, punto 7: deve scendere a zero quando la base sale. Se resta a 9 V, il transistor.</li>
           <li>A circuito spento: le resistenze con l’ohmmetro, il transistor con la prova diodi (base–emettitore e base–collettore conducono, collettore–emettitore no nei due versi), il condensatore fuori col capacimetro.</li>
         </ol>
@@ -613,8 +613,8 @@
           case 'ok': return 'Il condensatore va fra 3 e 6 V in circa un secondo; l’uscita salta fra 0,1 e 7,4 V. Quando è alta, il LED sta a 2 V, la base a 0,7 V e il collettore scende a 0,1 V: il buzzer suona. Quando è bassa, il collettore torna a 9 V e il buzzer tace.';
           case 'c-dry': return 'Il condensatore secco è sceso da 10 a 1 µF: il giro è dieci volte più veloce, quasi 10 al secondo. Il LED sfarfalla, il buzzer fa brrr. Il tester insegue a fatica e salta poco; a 50 ms/div l’oscilloscopio mostra due giri.';
           case 'r2-open': return `Con R2 interrotta al condensatore non arriva carica: resta a zero, sotto un terzo, e l’uscita resta alta per sempre. LED acceso e buzzer fisso. Il piedino 7 sta a ${m('vdis')}: R1 non porta corrente e non fa cadere niente.`;
-          case 'reset-low': return 'Il reset, piedino 4, è a massa: il 555 è fermo apposta, con l’uscita bassa e la scarica chiusa. LED spento, buzzer muto, condensatore scarico, collettore a 9 V. Si conferma misurando il piedino 4 del chip: 0 V invece di 9.';
-          case 'led-reversed': return 'Il 555 e il transistor lavorano: il buzzer fa bip. Ma il LED al contrario non conduce: quando l’uscita è alta, sul punto 5 arrivano tutti i 7,4 V invece dei 2 V di un LED acceso.';
+          case 'reset-low': return 'Il reset, piedino 4, è a massa: il 555 è fermo apposta, con l’uscita bassa e la scarica chiusa. LED spento, buzzer muto, condensatore scarico, collettore a 9 V. Si conferma al banco col puntale sul piedino 4 del chip, che qui non ha un punto di misura: 0 V invece di 9.';
+          case 'led-reversed': return 'Il 555 e il transistor lavorano: il buzzer fa bip. Ma il LED al contrario non conduce: quando l’uscita è alta, sul punto 5 arrivano tutti i 7,4 V invece dei 2 V di un LED acceso. Sono 7,4 V in inverso, e molti LED ne reggono solo 5: qui il modello lo lascia sano, al banco va provato.';
           case 'rb-open': return 'Il 555 lavora e il LED lampeggia, ma la resistenza di base è interrotta: alla base non arriva niente. Il tester la porta a zero, il collettore resta a 9 V, il buzzer tace. Con due canali: onda sull’uscita, riga piatta sulla base.';
           case 'q-open': return 'Il 555 lavora, il LED lampeggia e la base fa la sua onda fra 0,1 e 0,7 V: la giunzione base–emettitore è sana. Ma fra collettore ed emettitore il transistor è interrotto: il collettore resta a 9 V e il buzzer tace.';
         }
@@ -841,6 +841,7 @@
       window.addEventListener('resize', drawLeads);
       document.addEventListener('visibilitychange', schedule);
       if (typeof ResizeObserver !== 'undefined') new ResizeObserver(drawLeads).observe($('bench'));
+      reduce.addEventListener('change', update);
       update();
     })();
   </script>

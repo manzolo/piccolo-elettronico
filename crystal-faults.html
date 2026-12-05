@@ -275,7 +275,7 @@
           <h2 class="section-label">Segui il circuito · dal quarzo al microcontrollore</h2>
           <svg id="circuit" class="circuit" viewBox="0 0 340 462" role="group" aria-labelledby="circuit-title circuit-description">
             <title id="circuit-title">Oscillatore a quarzo da 16 megahertz con un 74HCU04, e un microcontrollore col suo LED</title>
-            <desc id="circuit-description">Una porta invertente del 74HCU04 ha una resistenza da 1 megaohm fra ingresso e uscita. Il quarzo da 16 megahertz va dall’ingresso all’uscita della porta; da ciascuno dei suoi due piedini un condensatore da 22 picofarad va a massa. Una seconda porta, il buffer, squadra il segnale e lo porta al microcontrollore, che fa lampeggiare un LED. I cerchi sono i punti di misura: 1 il più 5 volt, 2 l’ingresso della porta, 3 la sua uscita, 4 il clock squadrato, 5 la massa.</desc>
+            <desc id="circuit-description">Una porta invertente del 74HCU04 ha una resistenza da 1 megaohm fra ingresso e uscita. Il quarzo da 16 megahertz va dall’ingresso all’uscita della porta; da ciascuno dei suoi due piedini un condensatore da 22 picofarad va a massa. Una seconda porta, il buffer, squadra il segnale e lo porta al microcontrollore, che fa lampeggiare un LED attraverso 330 ohm; il microcontrollore ha il più e la massa. I cerchi sono i punti di misura: 1 il più 5 volt, 2 l’ingresso della porta, 3 la sua uscita, 4 il clock squadrato, 5 la massa.</desc>
             <path class="wire" d="M40 282 V40 H322 V222 M40 318 V410 H300 V376"/>
             <circle class="wire" cx="40" cy="300" r="18" fill="var(--surface)"/>
             <text class="polarity" x="34" y="296" style="font-size:14px">+</text><text class="polarity" x="35" y="313" style="font-size:14px">−</text>
@@ -306,10 +306,12 @@
             <text x="232" y="148" style="font-size:12px">U1b</text>
             <rect class="wire" x="262" y="222" width="72" height="58" rx="6" fill="var(--surface)"/>
             <text x="298" y="246" text-anchor="middle" style="font-size:12px">micro-</text><text x="298" y="262" text-anchor="middle" style="font-size:12px">controllore</text>
-            <path class="wire" d="M300 280 V318 M300 340 V376"/>
+            <path class="wire" d="M300 280 V284 M300 308 V318 M300 340 V376 M326 280 V410 H300"/>
+            <rect class="wire component" x="294" y="284" width="12" height="24"/>
+            <text x="290" y="300" text-anchor="end" style="font-size:10px">330 Ω</text>
             <circle id="led-glow" cx="300" cy="330" r="18" fill="var(--current)" opacity="0"/>
             <path id="led-body" class="wire" d="M288 318 H312 L300 338 Z" fill="var(--surface)"/><path class="wire" d="M288 340 H312"/>
-            <text x="316" y="362" style="font-size:12px">LED</text>
+            <text x="286" y="334" text-anchor="end" style="font-size:12px">LED</text>
             <text x="170" y="456" text-anchor="middle" style="font-size:12px">74HCU04: + al piedino 14, massa al 7</text>
             <!-- punti di misura -->
             <g class="node" data-node="1" role="button" tabindex="0" aria-label="Punto 1: più 5 volt"><circle cx="200" cy="40" r="20"/><text x="200" y="40">1</text></g>
@@ -425,7 +427,7 @@
           <h3 id="scope-real-title">Con un oscilloscopio vero</h3>
           <ul>
             <li>Sonda su ×10, e lo stesso ×10 impostato sul canale: così pesa 10 MΩ e circa 12 pF. Su ×1 pesa dieci volte di più, e un oscillatore debole si ferma.</li>
-            <li>Per la frequenza esatta si misura sull’uscita del buffer, il 4: lì la sonda non tocca il quarzo. Sul 2 e sul 3 la sonda aggiunge i suoi picofarad e la sposta un poco.</li>
+            <li>Per la frequenza si misura sull’uscita del buffer, il 4: lì la sonda non tocca il quarzo. Qui lo strumento è perfetto; per pochi ppm, al banco, serve un frequenzimetro con un riferimento preciso: la base dei tempi di molti oscilloscopi sbaglia di 50 ppm o più. Sul 2 e sul 3 la sonda aggiunge i suoi picofarad e la sposta un poco.</li>
             <li>A 16 MHz serve un oscilloscopio da almeno 100 MHz per vedere un’onda quadra; uno da 20 MHz la fa sembrare una sinusoide. E la massa corta, la mollina al posto del coccodrillo lungo.</li>
             <li>Il coccodrillo è collegato alla terra della presa, attraverso lo strumento: va solo su un punto di massa.</li>
           </ul>
@@ -485,7 +487,7 @@
       <details>
         <summary>Cosa c’è dentro questo laboratorio</summary>
         <p>Il modello è semplice, e lo dice. La porta del 74HCU04 è un invertente con guadagno 20 attorno alla soglia di 2,5 V e 200 Ω d’uscita; il buffer è uguale. Il quarzo ha 15 fF e 6,6 mH di ramo mobile, 5 pF fra i piedini e 40 Ω di perdita; è tarato per un carico di 16 pF. Ogni condensatore porta altri 5 pF di piedini e piste, e fra i due lati ci sono 2,5 pF.</p>
-        <p style="margin-top:8px">L’oscillatore parte se la porta, con i suoi 8 mA/V, dà una resistenza negativa almeno doppia della perdita del quarzo: sotto il doppio, qui, lo diamo fermo, perché nella realtà partirebbe a fatica o si fermerebbe col primo disturbo. L’ampiezza la decide una regola: più margine, più volt, fino a 4,4 V picco-picco sull’ingresso. La frequenza si sposta con il carico come per un quarzo vero. Il quarzo morto ha una perdita enorme. Senza la resistenza da 1 MΩ l’ingresso resta basso, l’uscita alta, e niente oscilla.</p>
+        <p style="margin-top:8px">Il margine è una regola semplice (la spinta della porta sui due condensatori, senza la capacità propria del quarzo e quelle fra i piedini): dice quanto si è lontani dal limite, non il numero esatto di un circuito vero. L’oscillatore parte se la porta, con i suoi 8 mA/V, dà una resistenza negativa almeno doppia della perdita del quarzo: sotto il doppio, qui, lo diamo fermo, perché nella realtà partirebbe a fatica o si fermerebbe col primo disturbo. L’ampiezza la decide una regola: più margine, più volt, fino a 4,4 V picco-picco sull’ingresso. La frequenza si sposta con il carico come per un quarzo vero. Il quarzo morto ha una perdita enorme. Senza la resistenza da 1 MΩ l’ingresso resta basso, l’uscita alta, e niente oscilla.</p>
         <p style="margin-top:8px">Il tester pesa 10 MΩ fra i puntali e misura senza la sonda dell’oscilloscopio attaccata; i picofarad dei suoi cavi non li contiamo. Con il quarzo fermo, il buffer resta a metà perché nel modello le due porte hanno la stessa soglia: in un chip vero le soglie differiscono un poco, e il buffer può stare a metà o incollato a un livello. Senza condensatori un oscillatore vero a volte parte su un’armonica o non è stabile: qui oscilla, più alto di qualche centinaio di ppm.</p>
       </details>
       <noscript><p>Attiva JavaScript per risolvere il circuito e usare gli strumenti. La pagina funziona anche senza connessione.</p></noscript>
@@ -528,7 +530,8 @@
         const ppm = CM / 2 * (1 / (C0 + cl) - 1 / (C0 + CL_RATED)) * 1e6;
         const vppIn = running ? AMP_MAX * (1 - MARGIN / margin) : 0;
         const vppOut = running ? Math.min(VDD, vppIn * cin / cout) : 0;
-        const tStart = running ? 2 * L1 / (rneg - esr) * Math.log(1e5) : Infinity;
+        // Partito: l’onda è arrivata al 90 % della sua ampiezza, partendo dal rumore (10 µV).
+        const tStart = running ? 2 * L1 / (rneg - esr) * Math.log(9 * (vppIn / 1e-5 - 1)) : Infinity;
         return { running, margin, rneg, ppm, freq: F0 * (1 + ppm * 1e-6), vppIn, vppOut, tStart, cin, cout };
       }
       window.oscillator = oscillator;
@@ -703,7 +706,7 @@
         $('led-body').classList.toggle('blink-body', on);
         $('observed').textContent = on
           ? 'Il LED del microcontrollore lampeggia: il clock arriva.'
-          : 'Il LED del microcontrollore è spento: senza clock il programma è fermo.';
+          : 'Il LED del microcontrollore non lampeggia più: senza clock il programma è fermo. Qui resta spento; un micro vero può fermarsi anche col LED acceso.';
         $('observed').dataset.running = String(on);
       }
       function update() {

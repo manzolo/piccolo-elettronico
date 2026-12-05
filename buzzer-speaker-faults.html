@@ -491,7 +491,7 @@
         <h2 id="ear-title">Prima l’orecchio, poi il tester</h2>
         <p>Qui il primo strumento è l’orecchio. Un pezzo muto con la tensione giusta ai capi è rotto, girato o del tipo sbagliato; un pezzo muto senza tensione ha il guasto altrove. Il tester, su un’onda quadra veloce, legge solo la media: metà dei 5 V vuol dire «va su e giù», ma potrebbe anche essere fermo a metà. Per sapere se va su e giù serve l’oscilloscopio.</p>
         <p class="golden-rule">«Muto con la tensione giusta: il pezzo. Muto senza tensione: chi gliela dà.»</p>
-        <p class="small" style="margin-top:10px">Il cono bloccato non lo vede nessuno strumento: la bobina è sana e le tensioni sono quelle di prima. Lo dicono l’orecchio e il dito.</p>
+        <p class="small" style="margin-top:10px">Il cono bloccato il tester non lo vede: la bobina è sana e, in questo laboratorio, le tensioni sono quelle di prima. Un cono fermo cambia un po’ l’impedenza della bobina mentre suona, ma per vederlo serve uno strumento apposta; al banco lo dicono l’orecchio e il dito.</p>
       </section>
       <aside class="repair" aria-labelledby="repair-title">
         <h2 id="repair-title">Per ripararlo</h2>
@@ -499,7 +499,7 @@
           <li>Ascolta: chi è muto, chi gracchia, chi fa solo clic quando dai il comando.</li>
           <li>Guarda il buzzer: il segno + deve stare verso il +5 V. Sotto, un attivo di solito è chiuso con la resina nera; un passivo mostra la schedina verde.</li>
           <li>Comando acceso: c’è l’onda sul punto 5? Il tester ci legge circa metà dei 5 V; l’oscilloscopio la fa vedere.</li>
-          <li>A circuito spento e col pezzo tolto: l’altoparlante da 8 Ω misura circa 7 Ω; <strong>OL</strong> è la bobina interrotta. Un buzzer passivo misura la sua bobina, per esempio 16 Ω; un attivo non dà un valore pulito, perché dentro c’è un circuito.</li>
+          <li>A circuito spento e col pezzo tolto: l’altoparlante da 8 Ω misura circa 7 Ω; <strong>OL</strong> è la bobina interrotta. Un buzzer passivo magnetico misura la sua bobina, per esempio 16 Ω (un passivo piezo, sano, dà OL); un attivo non dà un valore pulito, perché dentro c’è un circuito.</li>
           <li>Il cono si spinge piano, con un dito pulito, a circuito spento: deve muoversi morbido e tornare. Se è fermo o gratta, l’altoparlante va cambiato.</li>
         </ol>
       </aside>
@@ -586,7 +586,8 @@
         const kick = point === 4 && fault !== 'speaker-open' && fault !== 'generator-stuck';
         for (let k = 0; k < 6; k++) {
           const t0 = k * .5, t1 = t0 + .5, v = k % 2 ? low : high;
-          pts.push([t0, v]);
+          // Dopo il colpo il tratto spento riparte dalla fine del plateau, non torna indietro nel tempo.
+          pts.push([k % 2 && kick ? t0 + KICK_US / 1000 : t0, v]);
           if (k % 2 === 0 && kick) { pts.push([t1, v], [t1, low + VD], [t1 + KICK_US / 1000, low + VD]); }
           else pts.push([t1, v]);
         }

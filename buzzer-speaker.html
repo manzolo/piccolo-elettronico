@@ -242,7 +242,7 @@
         <h2 class="section-label">Scegli il pezzo, scegli cosa gli dai</h2>
         <svg class="circuit" viewBox="0 0 360 330" role="img" aria-labelledby="circuit-title circuit-description">
           <title id="circuit-title">Il pezzo fra 5 volt e un transistor, con 47 ohm in serie</title>
-          <desc id="circuit-description">Il più dei 5 volt passa da una resistenza da 47 ohm e arriva al pezzo scelto; sotto il pezzo c’è il collettore di un transistor NPN, che il comando accende in continua oppure a onda quadra. L’emettitore va a massa.</desc>
+          <desc id="circuit-description">Il più dei 5 volt passa da una resistenza da 47 ohm e arriva al pezzo scelto, che ha un diodo in parallelo per il colpo della bobina; sotto il pezzo c’è il collettore di un transistor NPN, che il comando accende in continua oppure a onda quadra. L’emettitore va a massa.</desc>
           <path class="wire" d="M40 168 V30 H200 V50 M200 110 V128 M200 202 V230 M200 274 V300 H40 V204"/>
           <circle class="wire" cx="40" cy="186" r="18" fill="var(--surface)"/>
           <text class="polarity" x="34" y="182" style="font-size:14px">+</text><text class="polarity" x="35" y="199" style="font-size:14px">−</text>
@@ -262,6 +262,9 @@
           <text id="part-value" x="238" y="177" style="font-size:12px">nota sua, 2,3 kHz</text>
           <g id="waves" aria-hidden="true"><path class="sound-wave" d="M244 192 q10 12 0 24"/><path class="sound-wave" d="M256 186 q16 18 0 36"/><path class="sound-wave" d="M268 180 q22 24 0 48"/></g>
           <circle class="q-body" cx="200" cy="252" r="22"/>
+          <path class="wire" d="M200 124 H140 V152 M140 178 V206 H200"/>
+          <path class="wire" d="M132 178 H148 L140 164 Z M132 164 H148" fill="none"/>
+          <text x="126" y="175" text-anchor="end" style="font-size:11px">diodo</text>
           <path class="wire" d="M150 252 H190 M190 240 V264 M190 247 L200 235 V230 M190 257 L200 269 V274"/>
           <path class="q-arrow" d="M200 269 L191 266 L196 260 Z"/>
           <text x="228" y="257" style="font-size:13px">NPN</text>
@@ -336,14 +339,14 @@
       <section class="trap" aria-labelledby="trap-title">
         <h2 id="trap-title">Attivo o passivo? Si somigliano</h2>
         <p>Stessa forma, stesso cilindretto nero. Un passivo montato al posto di un attivo, in continua, fa un clic e poi niente; e intanto la sua bobina, di pochi ohm, si prende tutta la corrente che trova. Un attivo pilotato con un’onda suona male, perché il suo oscillatore riparte a ogni impulso.</p>
-        <p>Per riconoscerli: a circuito spento, col tester in Ω. Il passivo misura la sua bobina, per esempio 16 Ω, uguale nei due versi. L’attivo non dà un valore pulito, perché dentro c’è un circuito. O guardali sotto: resina nera di solito vuol dire attivo, schedina verde passivo.</p>
-        <p class="hint">E l’altoparlante non si attacca mai direttamente a un piedino di un microcontrollore: 8 Ω a 5 V vorrebbero più di mezzo ampere. Ci vuole un transistor, e una resistenza o un amplificatore.</p>
+        <p>Per riconoscerli: a circuito spento, col tester in Ω. Il passivo magnetico misura la sua bobina, per esempio 16 Ω, uguale nei due versi (un passivo piezo, sano, dà OL: è un condensatore). L’attivo non dà un valore pulito, perché dentro c’è un circuito. O guardali sotto: resina nera di solito vuol dire attivo, schedina verde passivo.</p>
+        <p class="hint">E l’altoparlante non si attacca mai direttamente a un piedino di un microcontrollore: 8 Ω a 5 V vorrebbero più di mezzo ampere. Ci vuole un transistor, e una resistenza o un amplificatore. Il comando arriva alla base attraverso la sua resistenza, qui dentro la scatola «comando». E il diodo accanto al pezzo raccoglie il colpo della bobina quando il transistor si spegne, come per il relè.</p>
       </section>
 
       <a class="lab-link" href="buzzer-speaker-faults.html"><span>Guasti con buzzer e altoparlante<small>La bobina interrotta, il cono bloccato, il buzzer girato o del tipo sbagliato, il generatore fermo.</small></span><span aria-hidden="true">→</span></a>
       <aside class="repair" aria-labelledby="repair-title">
         <h2 id="repair-title">Per ripararlo</h2>
-        <p>Prima ascolta: muto, gracchia, o fa solo clic? Poi, a circuito spento e col pezzo tolto, il tester in Ω: un altoparlante da 8 Ω misura circa 7 Ω, perché il numero scritto vale per l’onda, non per la continua. <strong>OL</strong>: la bobina è interrotta. Un cono che non si muove, o che gratta quando lo spingi piano col dito, non lo vede nessuno strumento: la bobina è sana, il pezzo no.</p>
+        <p>Prima ascolta: muto, gracchia, o fa solo clic? Poi, a circuito spento e col pezzo tolto, il tester in Ω: un altoparlante da 8 Ω misura circa 7 Ω, perché il numero scritto vale per l’onda, non per la continua. <strong>OL</strong>: la bobina è interrotta. Un cono che non si muove, o che gratta quando lo spingi piano col dito, il tester non lo vede: la bobina è sana, il pezzo no.</p>
         <p>Un buzzer attivo muto con la tensione giusta ai capi: guarda il segno +. Se è girato, rigiralo; se è nel verso giusto, è morto, o è un passivo.</p>
       </aside>
     </main>

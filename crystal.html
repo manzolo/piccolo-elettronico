@@ -296,7 +296,7 @@
         <p id="state-message" class="state-message"></p>
         <ul class="facts">
           <li>La porta spinge <output id="margin" class="small-out">27</output> volte quello che il quarzo perde.</li>
-          <li>Dall’accensione: <output id="start" class="small-out">0,15 ms</output> per partire.</li>
+          <li>Dall’accensione: <output id="start" class="small-out">0,15 ms</output> per partire (al 90 % dell’ampiezza).</li>
           <li>Sull’ingresso: <output id="amplitude" class="small-out">4,08 V</output> picco-picco.</li>
         </ul>
       </section>
@@ -315,7 +315,7 @@
           <text x="40" y="168">0</text><text id="start-end" x="310" y="168" text-anchor="end">0,3 ms</text>
         </svg>
         <button type="button" id="power" class="primary" style="width:100%;margin-top:10px;min-height:44px">Accendi</button>
-        <p class="hint" style="margin-top:8px">La fascia è l’altezza delle onde, non le onde: a 16 MHz ce ne sono troppe per disegnarle. Si parte dal rumore, pochi microvolt, e ogni giro il quarzo prende una spinta: l’onda cresce finché la porta non ce la fa più a spingere di più.</p>
+        <p class="hint" style="margin-top:8px">La fascia è l’altezza delle onde, non le onde: a 16 MHz ce ne sono troppe per disegnarle. Si parte dal rumore, pochi microvolt, e ogni giro il quarzo prende una spinta: l’onda cresce finché la porta non ce la fa più a spingere di più. Margine e tempo vengono da una regola semplice, senza la capacità propria del quarzo e quelle fra i piedini: dicono la tendenza, non il valore esatto di un circuito vero.</p>
       </section>
 
       <section class="graph" aria-labelledby="graph-title">
@@ -353,7 +353,7 @@
       <aside class="repair" aria-labelledby="repair-title">
         <h2 id="repair-title">Per ripararlo</h2>
         <p>Il quarzo è fragile: una caduta lo incrina, una saldatura troppo lunga lo stacca dentro. Col tester non si prova: fra i due piedini legge OL anche quando è sano, perché per la continua è un condensatore. Si guarda il clock con l’oscilloscopio, sonda ×10; se manca, e alimentazione, resistenza e condensatori sono giusti, si cambia il quarzo con uno uguale: stessa frequenza e stessa capacità di carico.</p>
-        <p>Se il circuito funziona ma l’orologio va avanti o indietro, i condensatori non sono quelli che il quarzo vuole. La regola: ciascuno vale circa due volte la capacità di carico, meno qualche picofarad di piste.</p>
+        <p>Se il circuito funziona ma l’orologio va avanti o indietro, il primo sospetto sono i condensatori, che non sono quelli che il quarzo vuole; poi la tolleranza del quarzo stesso (±30 ppm), la temperatura e l’età. La regola: ciascuno vale circa due volte la capacità di carico, meno qualche picofarad di piste.</p>
       </aside>
     </main>
 
@@ -378,7 +378,7 @@
         const cl = cin * cout / (cin + cout) + CSTRAY;
         const ppm = CM / 2 * (1 / (C0 + cl) - 1 / (C0 + CL_RATED)) * 1e6;
         const tau = running ? 2 * L1 / (rneg - ESR) : Infinity;
-        return { running, margin, ppm, freq: F0 * (1 + ppm * 1e-6), vppIn: running ? AMP_MAX * (1 - MARGIN / margin) : 0, tau, tStart: tau * Math.log(1e5) };
+        return { running, margin, ppm, freq: F0 * (1 + ppm * 1e-6), vppIn: running ? AMP_MAX * (1 - MARGIN / margin) : 0, tau, tStart: running ? tau * Math.log(9 * (AMP_MAX * (1 - MARGIN / margin) / 1e-5 - 1)) : Infinity };
       };
       const $ = id => document.getElementById(id);
       const mhz = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
@@ -424,7 +424,7 @@
         $('start-pen').setAttribute('cx', p.pen[0].toFixed(1)); $('start-pen').setAttribute('cy', p.pen[1].toFixed(1));
         $('start-end').textContent = timeText(startSpan(r));
         $('start-description').textContent = r.running
-          ? `Dall’accensione l’onda cresce dal rumore e in ${timeText(r.tStart)} arriva a ${two.format(r.vppIn)} volt picco-picco.`
+          ? `Dall’accensione l’onda cresce dal rumore e in ${timeText(r.tStart)} arriva al 90 % della sua ampiezza, ${two.format(r.vppIn)} volt picco-picco.`
           : 'La porta non spinge abbastanza: l’onda non cresce, resta il rumore.';
       }
       function power() {
@@ -441,6 +441,7 @@
         frame = requestAnimationFrame(step);
       }
       function update() {
+        if (frame !== null) { cancelAnimationFrame(frame); frame = null; }
         const r = window.model(cap, probe);
         const big = $('big');
         big.dataset.hz = String(r.running ? r.freq : 0); big.dataset.ppm = String(r.ppm);

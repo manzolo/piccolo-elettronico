@@ -210,7 +210,8 @@
     #big { font-size: 48px; }
     .diode-sym { fill: none; stroke: var(--wire); stroke-width: 2; stroke-linejoin: round; }
     .fan-blade { fill: var(--accent); }
-  </style>
+      svg [hidden] { display: none; }
+</style>
 <style>.lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}.lab-link small{display:block;font-weight:400;opacity:.9}.load-buttons button{white-space:nowrap;font-size:14px;padding:6px 2px}</style>
 </head>
 <body>
@@ -223,7 +224,7 @@
       <div class="intro">
         <h1>PWM</h1>
         <span class="subtitle">acceso e spento, tante volte al secondo</span>
-        <p>Per far andare un motore a metà velocità non si dà metà tensione: si dà tutta, ma solo per metà del tempo, mille volte al secondo. Il motore non fa in tempo a fermarsi né a partire del tutto, e va a metà. Una lampadina, a metà luce. Quanto resta acceso si chiama <strong>duty</strong>.</p>
+        <p>Per far andare un motore a metà velocità non si dà metà tensione: si dà tutta, ma solo per metà del tempo, mille volte al secondo. Il motore non fa in tempo a fermarsi né a partire del tutto, e va più piano: non proprio a metà, perché una parte della spinta se ne va nell’attrito. Una lampadina riceve metà della potenza; di luce ne fa anche meno, perché il filamento più freddo rende peggio. Quanto resta acceso si chiama <strong>duty</strong>.</p>
       </div>
 
       <figure class="symbol">
@@ -460,7 +461,7 @@
         big.dataset.speed = String(s.speed); big.dataset.power = String(s.power);
         byId('freq-line').textContent = `${sig3(t.hz)} volte al secondo · acceso ${sig3(t.high * 1e3)} ms, spento ${sig3(t.low * 1e3)} ms`;
         byId('load-line').textContent = load === 'lamp'
-          ? `La lampadina riceve in media ${one.format(s.power)} W su 6: ${pct(s.power / 6)} della luce piena. Il tester sui suoi capi legge ${volts(s.vavg)}.`
+          ? `La lampadina riceve in media ${one.format(s.power)} W su 6: ${pct(s.power / 6)} della potenza piena (qui la lampadina è una resistenza fissa da 24 Ω; quella vera, più fredda, fa ancora meno luce). Il tester sui suoi capi legge ${volts(s.vavg)}.`
           : s.m.stalled ? `Il motorino resta fermo e ronza: la corrente media, ${two.format(s.m.avg)} A, non vince l’attrito. Il tester sui suoi capi legge ${volts(s.vavg)}.`
           : `Il motorino gira al ${pct(s.speed)} della velocità piena. Il tester sui suoi capi legge ${volts(s.vavg)}: quasi il duty per 12 V.`;
         byId('calculation').textContent = load === 'lamp'
@@ -491,6 +492,7 @@
       knob.addEventListener('input', update);
       loads.forEach(b => b.addEventListener('click', () => { load = b.dataset.load; update(); }));
       document.addEventListener('visibilitychange', () => { last = null; schedule(); });
+      reduce.addEventListener('change', () => { last = null; update(); });
       window.setKnob = v => { knob.value = String(v); update(); };
       window.setLoad = l => { load = l; update(); };
       update();

@@ -298,7 +298,8 @@
             <path class="wire" d="M234 160 H246 M262 160 H270 V210 M262 210 H270"/>
             <rect class="wire component" x="246" y="155" width="16" height="10"/>
             <text x="254" y="150" text-anchor="middle" style="font-size:10px">100 Ω</text>
-            <path class="wire" d="M270 210 H280 M284 196 V224 M284 200 H300 V170 M284 220 H300 V390 M250 210 V250 M250 270 V390"/>
+            <circle cx="270" cy="210" r="3" fill="var(--wire)"/>
+            <path class="wire" d="M250 210 H280 M284 196 V224 M284 200 H300 V170 M284 220 H300 V390 M250 210 V250 M250 270 V390"/>
             <rect class="wire component" x="244" y="250" width="12" height="20"/>
             <text x="260" y="292" style="font-size:10px">100 kΩ</text>
             <text x="318" y="236" text-anchor="middle" transform="rotate(90 318 236)" style="font-size:10px">MOSFET</text>
@@ -480,7 +481,7 @@
       <details>
         <summary>Cosa c’è dentro questo laboratorio</summary>
         <p>Il 555: soglie a 4 e 8 V, uscita alta 10,4 V e bassa 0,1 V, piedino 7 a 0,1 V quando scarica; i diodi del potenziometro tolgono 0,6 V. Il MOSFET acceso vale 0,03 Ω. Il motorino: 4 Ω, 10 mH, una forza controelettromotrice che si assesta dove la corrente media fa 0,3 A, quanto chiede il carico; costante dentro un giro, perché il motore cambia velocità molto più piano del PWM. Il diodo del motore fa 0,7 V.</p>
-        <p style="margin-top:8px">Senza diodo, quando il MOSFET si spegne la corrente della bobina lo porta in valanga: il drain sale a 65 V finché la corrente non si esaurisce. Con la corrente tagliata a ogni giro il motore non ce la fa a partire fino a duty alti. Il tester legge la media su 100 ms; l’oscilloscopio è differenziale.</p>
+        <p style="margin-top:8px">Senza diodo, quando il MOSFET si spegne la corrente della bobina lo porta in valanga: il drain sale a 65 V finché la corrente non si esaurisce. Con la corrente tagliata a ogni giro il motore non ce la fa a partire fino a duty alti. Il tester legge la media su molti giri: uno vero filtra e media per qualche decimo di secondo, e col condensatore grosso, a 124 Hz, l’ultima cifra può ballare. L’oscilloscopio è differenziale.</p>
       </details>
       <noscript><p>Attiva JavaScript per usare il multimetro e l’oscilloscopio. La pagina funziona anche senza connessione.</p></noscript>
     </main>
@@ -596,6 +597,7 @@
       // Media su un giro: parte alta e parte bassa ciascuna col suo peso; il picco del drain senza diodo ha il suo pezzo.
       function periodMean(f, p, r, b) {
         const st = state(f, p);
+        if (r === b) return 0;
         if (!st.run) return diff(f, p, r, b, 0);
         const n = 400; let hi = 0, lo = 0;
         for (let k = 0; k < n; k++) {
@@ -606,13 +608,21 @@
         // Il tratto in cui la corrente gira nel diodo (o in valanga) finisce dentro la parte bassa: correggi il bordo.
         const m = st.motor;
         if ((m.mode === 'pwm' || m.mode === 'nodiode') && m.td > 0 && m.td < st.low && (r === 6 || b === 6)) {
-          const sign = r === 6 ? 1 : -1, vtd = m.mode === 'nodiode' ? VAV : VCC + VFLY, vafter = VCC - m.E;
+          const sign = (r === 6) - (b === 6), vtd = m.mode === 'nodiode' ? VAV : VCC + VFLY, vafter = VCC - m.E;
           const sampled = Math.floor(m.td / st.low * n + 0.5) / n * st.low;
           mean += sign * (vtd - vafter) * (m.td - sampled) / st.period;
         }
         return mean;
       }
       window.periodMean = periodMean;
+      // Quanto va su e giù una misura in un giro: se è zero, l’oscilloscopio non ha niente da agganciare.
+      function periodSwing(f, r, b) {
+        const st = state(f, p);
+        if (!st.run) return 0;
+        let lo = Infinity, hi = -Infinity;
+        for (let k = 0; k < 400; k++) { const v = diff(f, p, r, b, st.period * (k + 0.5) / 400); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+        return hi - lo;
+      }
       // Il tester: media degli ultimi 100 ms. Qui i giri sono tutti molto più corti: legge la media vera.
       window.measure = (r, b, fault = 'ok', p = 0.7) => { checkProbe(r); checkProbe(b); const v = periodMean(fault, p, r, b); return { min: v, max: v, avg: v }; };
       // Quello che si vede e si sente del motore, senza strumenti.
@@ -646,7 +656,11 @@
         switch (fault) {
           case 'ok': return `Il 555 va a ${sig3(st.hz)} Hz, acceso il ${pct(st.duty)} del tempo; il motore riceve in media ${mot()} e gira al ${pct(st.motor.speed)}. Gira il potenziometro: tutto segue.`;
           case 'wiper-open': return `Col cursore staccato al condensatore non arriva carica: resta a zero, sotto un terzo, e il 555 tiene l’uscita alta per sempre. Il MOSFET è sempre acceso, il motore va al massimo in continua: niente fischio, e il potenziometro non fa niente. Il piedino 7 sta a 12 V: nessuno ci tira corrente.`;
-          case 'diode-missing': return `Senza diodo, a ogni spegnimento la corrente del motore non ha dove andare: il drain schizza a 65 V, il MOSFET va in valanga per ${secs(st.motor.td)} e intanto scalda. La corrente si ferma a ogni giro e il motore perde forza: ${st.motor.E > 0 ? `gira al ${pct(st.motor.speed)}` : 'qui non riesce neanche a partire, e ronza'}. Il tester sul drain legge appena di più del sano; il picco lo vede solo l’oscilloscopio, a 20 V/div.`;
+          case 'diode-missing': {
+            const d = m(6, 7, fault, p).avg, d0 = m(6, 7, 'ok', p).avg;
+            const flow = st.motor.i0 > 1e-6 ? `la corrente non fa in tempo a fermarsi, ma a ogni giro la valanga ne mangia una parte: al ${pct(p)} il motore gira al ${pct(st.motor.speed)} invece del ${pct(state('ok', p).motor.speed)}` : st.motor.E > 0 ? `la corrente si ferma a ogni giro e il motore perde forza: gira al ${pct(st.motor.speed)} invece del ${pct(state('ok', p).motor.speed)}` : 'la corrente si ferma a ogni giro e il motore non riesce neanche a partire: ronza';
+            return `Senza diodo, a ogni spegnimento la corrente del motore non ha dove andare: il drain schizza a 65 V e il MOSFET va in valanga per ${secs(st.motor.td)}, scaldando. Qui ${flow}. Il tester sul drain legge ${volts(d)} invece di ${volts(d0)}; il picco lo vede solo l’oscilloscopio, a 20 V/div.`;
+          }
           case 'c-big': return `Con 100 nF il giro è dieci volte più lungo: ${sig3(st.hz)} Hz invece di 1240. Il motore fischia basso, e nel giro lungo la corrente fa in tempo a fermarsi: il motore va più svelto di quanto dice il potenziometro, al ${pct(st.motor.speed)} invece del ${pct(state('ok', p).motor.speed)}. A 2 ms/div si vede un giro solo dove ce ne dovrebbero essere dieci.`;
           case 'rg-open': return 'Il 555 lavora: l’uscita, punto 4, fa la sua onda. Ma la resistenza di gate è interrotta, e i 100 kΩ tengono il gate a massa: il MOSFET è sempre spento, il motore fermo e muto, il drain fermo a 12 V.';
           case 'mosfet-short': return 'Il 555 e il gate lavorano come da sano, ma il MOSFET in corto conduce sempre: drain quasi a zero, motore al massimo in continua, senza fischio. Si distingue dal cursore staccato perché l’uscita e il gate fanno l’onda quadra.';
@@ -683,12 +697,12 @@
         const st = state(f, p), w = 4 * tb, n = 520, SY = v => 172 - Math.max(-0.05 * vr, Math.min(vr * 1.04, v)) / vr * 152;
         let start = 0;
         if (st.run && tb < 1e-4) start = st.high - w / 4;
-        let d = '', top = -Infinity;
+        let d = '', top = -Infinity, bottom = Infinity;
         for (let i = 0; i <= n; i++) {
-          const v = diff(f, p, red, black, start + w * i / n); top = Math.max(top, v);
+          const v = diff(f, p, red, black, start + w * i / n); top = Math.max(top, v); bottom = Math.min(bottom, v);
           d += `${i ? 'L' : 'M'}${SX(i / n).toFixed(1)} ${SY(v).toFixed(1)}`;
         }
-        return { trace: d, top, clipped: top > vr * 1.02 };
+        return { trace: d, top, bottom, clipped: top > vr * 1.02, clippedLow: bottom < -vr * 0.06 };
       }
       window.scopeFrame = f => scopeFrame(f);
       function drawScope() {
@@ -698,8 +712,8 @@
         $('scope-ghost').setAttribute('d', showGhost ? scopeFrame('ok').trace : '');
         $('scope-top').textContent = `${vr} V`; $('scope-mid').textContent = String(vr / 2);
         $('scope-right').textContent = secs(4 * tb);
-        $('scope-clip').textContent = fr.clipped ? '↑ la traccia esce dallo schermo' : '';
-        $('scope-note').textContent = (fr.clipped ? 'Qualcosa supera la portata: passa a 20 V/div. ' : '') + (tb < 1e-4 ? 'Lo schermo riparte quando il gate scende.' : 'Lo schermo riparte quando l’uscita sale.') + (showGhost ? ' La traccia chiara è il circuito sano.' : '');
+        $('scope-clip').textContent = fr.clipped ? '↑ la traccia esce dallo schermo' : fr.clippedLow ? '↓ la traccia esce dallo schermo in basso' : '';
+        $('scope-note').textContent = (fr.clipped ? 'Qualcosa supera la portata: passa a 20 V/div. ' : '') + (fr.clippedLow ? `Il segnale scende sotto lo zero fino a ${volts(fr.bottom)}: questo schermo mostra poco sotto lo zero, inverti i puntali per vederlo. ` : '') + (tb < 1e-4 ? 'Lo schermo riparte quando il gate scende.' : 'Lo schermo riparte quando l’uscita sale.') + (showGhost ? ' La traccia chiara è il circuito sano.' : '');
         $('scope-description').textContent = `Rosso ${red} meno nero ${black}: ${secs(4 * tb)} di schermo, ${vr} V a pieno schermo; massimo ${volts(fr.top)}${fr.clipped ? ', fuori schermo' : ''}.`;
       }
       function spin(ms) {
@@ -760,9 +774,9 @@
       function recordScope() {
         if (!quizActive || quizRevealed) return;
         const st = state(fault, p), fr = scopeFrame(fault);
-        const flat = !st.run || fault === 'rg-open' && red === 5 || st.motor.mode === 'on' && red === 6;
-        const what = fr.clipped ? `una traccia che esce dallo schermo, oltre ${vr} V` : `massimo ${volts(fr.top)}`;
-        records.push({ scope: true, text: `Oscilloscopio ${red}–${black} a ${secs(tb)}/div, ${vr / 4} V/div: ${what}${st.run ? `; l’uscita fa un giro ogni ${secs(st.period)}` : ''}.` });
+        const what = (fr.clipped ? `una traccia che esce dallo schermo, oltre ${vr} V` : `massimo ${volts(fr.top)}`) + (fr.clippedLow ? `, e sotto lo zero fino a ${volts(fr.bottom)}` : fr.top - fr.bottom < .05 ? ', una riga ferma' : `, minimo ${volts(fr.bottom)}`);
+        const moves = st.run && periodSwing(fault, red, black) >= .05;
+        records.push({ scope: true, text: `Oscilloscopio ${red}–${black} a ${secs(tb)}/div, ${vr / 4} V/div: ${what}${moves ? `; si ripete ogni ${secs(st.period)}` : ''}.` });
         renderLog();
       }
       window.setProbes = (r, b) => { checkProbe(r); checkProbe(b); red = r; black = b; nextProbe = 'red'; update(); recordMeasurement(); };
@@ -839,6 +853,7 @@
       window.addEventListener('resize', drawLeads);
       document.addEventListener('visibilitychange', () => { last = null; schedule(); });
       if (typeof ResizeObserver !== 'undefined') new ResizeObserver(drawLeads).observe($('bench'));
+      reduce.addEventListener('change', () => { last = null; update(); });
       update();
     })();
   </script>
