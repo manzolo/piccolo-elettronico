@@ -648,7 +648,7 @@
         <p style="margin-top:8px">Secondario: 12 V efficaci a 50 Hz con 0,5 Ω di avvolgimento. La rete e il primario sono solo disegnati. Diodi di Shockley: IS = 10⁻⁸ A, N = 1,8. Elettrolitico 1000 µF con ESR 0,1 Ω. Tre guasti, calcolati tutti dallo stesso risolutore: capacità scesa a 100 µF con la ESR giusta; ESR salita a 5 Ω con la capacità giusta; tutte e due, 100 µF e 5 Ω. Con la sola ESR il ripple cresce ma la valle resta sopra i 7 V; con la sola capacità la rampa di scarica è dieci volte più ripida e la valle crolla. La rampa è la pendenza della traccia fra 0,5 e 2,5 ms dopo la fine di ogni ricarica. Condensatore d’uscita 100 µF. LED rosso con 1 kΩ. Carico 25 Ω (200 mA); pesante 6,8 Ω; in corto 0,05 Ω.</p>
         <p style="margin-top:8px">Il 7805 di queste pagine è un modello di comportamento, con un piccolo dissipatore da 25 °C/W; i valori veri cambiano fra marche e modelli, guarda il foglio tecnico del tuo: l’uscita segue la più piccola fra 5 V e Vin − 2 V, con 0,01 Ω di resistenza d’uscita; limita la corrente a 1,5 A; non assorbe corrente dall’uscita; ne prende 5 mA per sé. La potenza è (Vin − Vout) · I più Vin · 5 mA; la temperatura del chip (la giunzione) è 25 °C più 25 °C per watt: 6 dal chip al dissipatore (5 dentro il contenitore, 1 nella pasta), 19 dal dissipatore all’aria. Il termometro della pagina segna il chip, una stima: al banco si misura il dissipatore, che è più freddo di 6 °C per watt.</p>
         <p style="margin-top:8px">Protezione termica: a 150 °C il 7805 si spegne, a 130 °C riparte (le stesse soglie in tutte le pagine). Il termometro segue una costante di tempo di 2 s, accelerata; commuta nell’istante in cui tocca la soglia, anche a passi lunghi, così il ciclo resta fra 130 e 150 °C; il tempo acceso e quello spento vengono dalla stessa legge, e le misure medie li pesano così. Quando il 7805 va a singhiozzo il multimetro mostra la lettura del momento, e la tabella le due letture fra cui salta. Con «Riduci movimento» si fermano solo le frecce, le onde della diga e il pennello dell’oscilloscopio: il termometro e la protezione termica continuano a evolvere, e le letture cambiano con la fase.</p>
-        <p style="margin-top:8px">Strumenti: il multimetro è true-RMS (V~ è il valore efficace della sola parte che varia); l’oscilloscopio ha una sonda differenziale ideale; massa è il punto 5. La prova fuori dal circuito legge capacità ed ESR del solo elettrolitico.</p>
+        <p style="margin-top:8px">Strumenti: il multimetro è true-RMS (V~ è il valore efficace della sola parte che varia); il multimetro è nel circuito, 10 MΩ fra il rosso e il nero: conta fra un capo del secondario (1 o 2) e il lato in continua (3, 4, 5), perché fra una ricarica e l’altra i capi del secondario restano appesi ai diodi e i 10 MΩ li tirano verso l’altro puntale; per quelle coppie il circuito si risolve di nuovo con lo strumento dentro. L’oscilloscopio guarda la stessa soluzione: la sua sonda differenziale ideale non carica altro; massa è il punto 5. La prova fuori dal circuito legge capacità ed ESR del solo elettrolitico.</p>
         <p style="margin-top:8px">Ganci: solve(fault) restituisce i campioni acceso (on) e, se scatta la protezione, spento (off); measure(red, black, fault, mode, phase) legge in 'dc' o 'ac', con phase 'avg' (la media nel tempo, predefinita), 'on' o 'off'; scopeStats(fault, red, black, phase) dà picco-picco, minimo, frequenza e rampa (V/ms); capTest(fault) dà capacità ed ESR dell’elettrolitico; regDrop(fault, phase) dà caduta, corrente e potenza del 7805; thermalState() dà fase e temperatura del momento.</p>
         <p style="margin-top:8px">Il guasto a catena dell’elettrolitico in corto si vede già finito: il fusibile del primario è saltato (qui la rete toglie la tensione al secondario), e al posto dell’elettrolitico c’è un corto da 0,01 Ω. Il fusibile annerito è una cosa che si vede guardandolo, quindi resta visibile anche nel quiz.</p>
         <p style="margin-top:8px"><strong>Un guasto alla volta.</strong> Qui si rompe un solo pezzo per volta. Al banco se ne possono rompere più d’uno insieme, e allora le misure si mescolano: si trova il primo, si ripara, si rimisura e si cerca il successivo.</p>
@@ -664,7 +664,8 @@
     (() => {
       'use strict';
       // ---------------- il circuito ----------------
-      const GMIN = 1e-12, VT = .025852, IS = 1e-8, NF = 1.8, F = 50, VEFF = 12, RW = .5;
+      const GMIN = 1e-12, VT = .025852, IS = 1e-8, NF = 1.8, F = 50, VEFF = 12, RW = .5, RMETER = 1e7;
+      const PROBE_NODE = ['n1', 'n3', 'n4', 'n5', 'g'];
       const DT = 2e-5, STEPS = Math.round(1 / F / DT), WARM = 8, KEEP = 2;
       const RO = .01, ILIM = 1.5, IQ = .005, KS = .08;            // 7805: resistenza d'uscita, limite, riposo, raccordo
       const LED_IS = 3.3e-19, LED_N = 2, RLED = 1000;             // LED rosso: 1,9 V a 3 mA
@@ -724,7 +725,7 @@
       const diodeI = (vd, is = IS, n = NF) => { const z = vd / (n * VT), e = Math.exp(Math.min(40, z)); return [is * (e * (z > 40 ? 1 + z - 40 : 1) - 1), is * e / (n * VT)]; };
 
       // Il circuito come elenco di pezzi. 'g' è la massa (punto 5); 's' è il capo interno del secondario; 'm' è dentro l'elettrolitico, dopo la ESR.
-      function parts(fault) {
+      function parts(fault, meter) {
         const [c, esr] = capOf(fault);
         const list = [
           { t: 'V', a: 's', b: 'n3', name: 'src' },
@@ -740,6 +741,8 @@
           { t: 'R', a: 'n5', b: 'g', r: LOADS[fault], name: 'load' },
           { t: 'R', a: 'n5', b: 'n6', r: RLED, name: 'rled' },
           { t: 'D', a: 'n6', b: 'g', is: LED_IS, n: LED_N, name: 'led' },
+          // il multimetro acceso: 10 MΩ fra i puntali, un pezzo del circuito (conta sui capi del secondario, appesi ai diodi fra una ricarica e l'altra)
+          meter ? { t: 'R', a: PROBE_NODE[meter[0] - 1], b: PROBE_NODE[meter[1] - 1], r: RMETER, name: 'meter' } : null,
         ].filter(Boolean);
         list.blown = FUSE_BLOWN(fault);
         return list;
@@ -801,8 +804,8 @@
         throw new Error('Il risolutore non converge.');
       }
 
-      function run(fault, on) {
-        const list = parts(fault), rload = LOADS[fault], esr = list.find(p => p.name === 'esr').r;
+      function run(fault, on, meter) {
+        const list = parts(fault, meter), rload = LOADS[fault], esr = list.find(p => p.name === 'esr').r;
         let x = [0, 0, 0, 14, 14, on ? 5 : 0, on ? 1.9 : 0, 0];
         const prev = { cap: 14, cout: on ? 5 : 0 };
         const out = [];
@@ -846,6 +849,20 @@
         cache.set(fault, result);
         return result;
       }
+      // Il multimetro nel circuito. I capi del secondario (1 e 2) conducono solo durante la ricarica: per il resto del periodo
+      // sono appesi ai diodi, e i 10 MΩ fra i puntali li tirano verso il punto dove sta l'altro puntale. Per le coppie fra il
+      // secondario e il lato in continua (3, 4, 5) il circuito si risolve di nuovo con lo strumento dentro; per le altre
+      // (1–2, e fra 3, 4, 5) 10 MΩ non spostano niente e vale la soluzione senza strumento.
+      const needsMeter = (red, black) => (red <= 2) !== (black <= 2);
+      const probeCache = new Map();
+      function probed(fault, red, black) {
+        const sol = solve(fault);
+        // col fusibile saltato non c'è nessuna tensione da nessuna parte: lo strumento non ha niente da spostare
+        if (!needsMeter(red, black) || FUSE_BLOWN(fault)) return sol;
+        const meter = [Math.min(red, black), Math.max(red, black)], key = `${fault}|${meter.join('')}`;
+        if (!probeCache.has(key)) probeCache.set(key, { ...sol, on: run(fault, true, meter), off: sol.off ? run(fault, false, meter) : null });
+        return probeCache.get(key);
+      }
       const diff = (s, red, black) => s.v[red - 1] - s.v[black - 1];
       const phaseSamples = (sol, phase) => phase === 'off' && sol.off ? sol.off : sol.on;
       const stats = (samples, red, black) => {
@@ -855,7 +872,7 @@
       function measure(red, black, fault = 'ok', mode = 'dc', phase = 'avg') {
         checkProbe(red); checkProbe(black); checkFault(fault);
         if (mode !== 'dc' && mode !== 'ac') throw new RangeError('Modo: dc o ac.');
-        const sol = solve(fault);
+        const sol = probed(fault, red, black);
         if (phase !== 'avg' || !sol.thermal) {
           const s = stats(phaseSamples(sol, phase), red, black);
           return mode === 'dc' ? s.mean : s.rms;
@@ -869,7 +886,7 @@
       // Quello che legge l'oscilloscopio in due periodi: picco-picco, minimo, frequenza (50 o 100 Hz, la componente più forte).
       function scopeStats(fault = 'ok', red = 3, black = 5, phase = 'on') {
         checkProbe(red); checkProbe(black); checkFault(fault);
-        const s = phaseSamples(solve(fault), phase), xs = s.map(x => diff(x, red, black));
+        const s = phaseSamples(probed(fault, red, black), phase), xs = s.map(x => diff(x, red, black));
         const lo = Math.min(...xs), hi = Math.max(...xs), pp = hi - lo;
         const mag = hz => {
           let re = 0, im = 0;
@@ -986,12 +1003,12 @@
       }
       const curPhase = () => solve(fault).thermal ? phase : 'on';
       function drawScopeStatic() {
-        const ph = curPhase(), s = phaseSamples(solve(fault), ph), xs = s.map(x => diff(x, red, black));
+        const ph = curPhase(), s = phaseSamples(probed(fault, red, black), ph), xs = s.map(x => diff(x, red, black));
         const showRef = red === 3 && black === 5;
         let lo = Math.min(...xs), hi = Math.max(...xs);
         if (showRef) { lo = Math.min(lo, 6); hi = Math.max(hi, 8); }
         // la traccia del circuito sano, tratteggiata, per confrontare le forme (non durante il quiz)
-        const healthy = fault !== 'ok' && !(quizActive && !quizRevealed) ? solve('ok').on : null;
+        const healthy = fault !== 'ok' && !(quizActive && !quizRevealed) ? probed('ok', red, black).on : null;
         const hs = healthy ? healthy.map(x => diff(x, red, black)) : null;
         if (hs) { lo = Math.min(lo, ...hs); hi = Math.max(hi, ...hs); }
         const { bottom, top } = niceRange(lo, hi);

@@ -560,6 +560,8 @@ const cards = {
     { name: 'OL fra gli avvolgimenti: primo controllo, serve la prova d’isolamento', fn: "(t => /primo controllo/.test(t) && /Non dimostra che l.isolamento sia sicuro/.test(t) && /megaohmmetro/.test(t))(document.getElementById('insulation-note').textContent) && !/OL: è l.isolamento/.test(document.body.textContent) && !/il trasformatore è sano, cerca dopo/.test(document.body.textContent)", value: true },
     { name: 'primario aperto: secondario 0 V, primario OL', fn: "measure(3, 4, 'p-open') < 0.01 && ohms(1, 2, 'p-open') === Infinity && Math.abs(ohms(3, 4, 'p-open') - 0.9) < 0.001", value: true },
     { name: 'secondario aperto: 0 V ai piedini, Ω OL', fn: "measure(3, 4, 's-open') < 0.01 && ohms(3, 4, 's-open') === Infinity", value: true },
+    // Revisione dei guasti (2026-12-05): col carico acceso l'ohmmetro fra 3 e 4 vede il carico (24 + 0,02 + 0,01 Ω), non OL; la spiegazione lo dice.
+    { name: 'secondario aperto: Ω col carico acceso = 24,03 Ω, e la spiegazione lo dice', fn: "(setFault('s-open'), Math.abs(ohms(3, 4, 's-open', true) - 24.03) < 0.001 && /a carico spento/.test(document.getElementById('fault-explanation').textContent) && /24 Ω del carico/.test(document.getElementById('fault-explanation').textContent))", value: true },
     { name: 'saldatura rotta: piedini a vuoto, carico 0, diga 4→6', fn: "Math.abs(measure(3, 4, 'joint-open') - measure(3, 4, 'ok', 'ac', false)) < 0.01 && measure(5, 6, 'joint-open') < 0.01 && Math.abs(measure(4, 6, 'joint-open') - measure(3, 4, 'joint-open')) < 0.01", value: true },
     { name: 'spire in corto: almeno 0,8 V in meno, oltre 100 °C', fn: "measure(3, 4, 'ok') - measure(3, 4, 'turns-short') > 0.8 && heat('turns-short').celsius > 100 && heat('ok').celsius < 50", value: true },
     { name: 'spire in corto: l’ohmmetro quasi non le vede (< 10 %)', fn: "(r => r > 0.9 * 0.9 && r < 0.9)(ohms(3, 4, 'turns-short'))", value: true },
@@ -685,6 +687,12 @@ const cards = {
     // SOSTITUISCE «riparare: carico sospetto, ingresso sotto carico, carico noto 50 Ω» (accettava «il colpevole è il carico»):
     // punto 29. Il carico noto deve chiedere la corrente dell'apparecchio: 5 V / 50 Ω = 100 mA, 5 V / 10 Ω = 500 mA (2,5 W).
     { name: 'riparare: carico noto alla stessa corrente, ingresso sotto carico, niente «il colpevole è il carico»', fn: "(t => /primo sospetto/.test(t) && /col carico attaccato/.test(t) && /stessa corrente/.test(t) && /100 mA: 50 Ω/.test(t) && /500 mA, 10 Ω/.test(t) && !/il colpevole è il carico/.test(t))(document.querySelector('.repair').textContent.replace(/\\s+/g, ' '))", value: true },
+    // Revisione dei guasti (2026-12-05): nel corto l'uscita fa 1,6 A × 0,05 Ω = 0,08 V a chip acceso e 0 a chip spento:
+    // l'oscilloscopio lento mostra 0,08 Vpp e la tabella deve dirlo. Un multimetro vero non mostra mai la media (11,6 V):
+    // salta fra 12 − 2 × 0,005 = 11,99 V e 12 − 2 × 1,605 = 8,79 V, e la spiegazione lo dice.
+    { name: 'corto: tabella, picco-picco d’uscita 0,08 V come l’oscilloscopio lento', fn: "(setFault('out-short'), +document.querySelector('[data-key=vpp]').children[1].textContent.replace(',', '.').replace(/[^0-9.]/g, ''))", value: SHORT.v3on, tol: 0.006 },
+    { name: 'oscillazione e sano: tabella, picco-picco invariato (0,76 V e 0)', fn: "(setFault('caps-missing'), /0,76/.test(document.querySelector('[data-key=vpp]').children[1].textContent) && (setFault('ok'), /^0,00/.test(document.querySelector('[data-key=vpp]').children[1].textContent)))", value: true },
+    { name: 'corto: la spiegazione dice che il multimetro vero salta fra 12,0 e 8,79 V', fn: "(setFault('out-short'), (t => /mostra la media del giro, 11,6 V/.test(t) && /salta fra 12,0 V a chip spento e 8,79 V a chip acceso/.test(t) && !/legge la media e i numeri saltano/.test(t))(document.getElementById('fault-explanation').textContent))", value: true },
   ],
   'fuse.html': [
     // filo = serbatoio di calore: va verso (I / 1,6 In)² con τ = 0,2 s (F) o 2,3 s (T), fonde a 1
@@ -732,6 +740,11 @@ const cards = {
     { name: 'ricambio: prescritto, potere d’interruzione, AC/DC, dimensioni, serie', fn: "(t => /prescritto/.test(t) && /potere d.interruzione/.test(t) && /continua/.test(t) && /dimensioni/.test(t) && /serie/.test(t))(document.getElementById('fuse-spare').textContent)", value: true },
     // Punto 24 (seconda revisione): L e H sono classi del potere d'interruzione, non vetro e ceramica.
     { name: 'potere d’interruzione: L basso, H alto, dalla sigla; mai «L vetro, H ceramica»', fn: "(t => /L[^.;]{0,20}bass/.test(t) && /H[^.;]{0,20}alt/.test(t) && !/L (è il |= )?vetro/.test(t) && !/H (la |è la )?ceramica/.test(t) && !/vetro, poco potere/.test(t))(document.body.textContent.replace(/\\s+/g, ' '))", value: true },
+    // Revisione dei guasti (2026-12-05): fusibile aperto misurato in ohm nel circuito. L'ohmmetro (3 V dietro 1 kΩ) gira per
+    // l'avvolgimento (0,5 Ω), due diodi in serie e i tre rami (42,55 Ω): I = (3 − 2 × 0,563) ÷ 1043 = 1,797 mA,
+    // fra i puntali 3 − 1,797 = 1,203 V → 669,5 Ω, non OL. La pagina lo dice sotto la tabella.
+    { name: 'fusibile vecchio: in ohm nel circuito ≈ 670 Ω (due diodi e i rami), non OL', fn: "measure(1, 2, 'old', 'ohm')", value: 669.5, tol: 3 },
+    { name: 'pagina: sotto la tabella, il fusibile aperto montato non legge OL', fn: "(t => /fusibile montato/.test(t) && /non leggi OL/.test(t) && /diodi del ponte/.test(t) && /sfilalo/.test(t))(document.querySelector('main').textContent)", value: true },
   ],
   'ntc-varistor.html': [
     // modello della scheda: 230 V chiusi sul picco, 2,5 Ω di linea, 1 V per diodo; NTC 10 Ω a 25 °C, B 3000 K, 0,5 J/K, 12 mW/K
@@ -781,6 +794,11 @@ const cards = {
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
     // NUOVO (punto 5, rimando)
     { name: 'ricambio: rimanda alla scheda per il varistore', fn: "!!document.querySelector('.repair a[href^=\"ntc-varistor.html\"]')", value: true },
+    // Revisione dei guasti (2026-12-05): col varistore in corto (2,5 Ω) anche NTC e primario, misurati nel circuito, leggono
+    // meno: 10 ∥ (2,5 + 5) = 4,29 Ω e 5 ∥ (10 + 2,5) = 3,57 Ω. Sono sani, e la spiegazione lo dice.
+    { name: 'varistore in corto: NTC 10 ∥ 7,5 = 4,29 Ω', fn: "ohms(3, 4, 'mov-short')", value: 75 / 17.5, tol: 0.005 },
+    { name: 'varistore in corto: primario 5 ∥ 12,5 = 3,57 Ω', fn: "ohms(4, 2, 'mov-short')", value: 62.5 / 17.5, tol: 0.005 },
+    { name: 'varistore in corto: la spiegazione dice che NTC e primario sono sani', fn: "(setFault('mov-short'), (t => /4,29 Ω e 3,57 Ω/.test(t) && /sono sani/.test(t))(document.getElementById('fault-explanation').textContent))", value: true },
   ],
   'power-supply-lab.html': [
     { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (a => a.style.visibility === 'hidden' && (document.getElementById('verify').click(), a.style.visibility === ''))(document.getElementById('arrows')))", value: true },
@@ -865,6 +883,21 @@ const cards = {
     { name: 'a catena: elettrolitico in corto, fusibile saltato: tutto a zero, fusibile annerito, l’elettrolitico misura 0 Ω', fn: "(setFault('c-short'), Math.abs(measure(1,2,'c-short','ac')) < 0.01 && Math.abs(measure(3,5,'c-short')) < 0.01 && Math.abs(measure(4,5,'c-short')) < 0.01 && document.getElementById('fuse-body').classList.contains('blown') && capTest('c-short').short && /vittima, non il colpevole/.test(document.getElementById('fault-explanation').textContent))", value: true },
     { name: 'gli altri guasti lasciano il fusibile sano', fn: "(setFault('short'), !document.getElementById('fuse-body').classList.contains('blown') && !capTest('short').short)", value: true },
     { name: 'prova dell’elettrolitico col guasto a catena: 0,0 Ω, in corto', fn: "(setFault('c-short'), document.getElementById('cap-test').click(), /0,0 Ω/.test(document.getElementById('cap-test-result').textContent))", value: true },
+    // Revisione dei guasti (2026-12-05): il tester da 10 MΩ è nel circuito. Fra una ricarica e l'altra i capi del secondario
+    // sono appesi ai diodi e i 10 MΩ li tirano verso l'altro puntale. Conti a mano, con e = 16,97 V · sen:
+    // 1 → 3 (positivo): il capo 1 sta sul positivo per mezza onda, nell'altra scende di |e| meno un diodo a 1 µA (0,2 V):
+    //   media ≈ −16,97 ÷ π + 0,1 + 0,15 (le due ricariche) ≈ −5,15 V. Senza lo strumento la pagina dava −8,89 V.
+    // 1 → 4 (uscita, 5 V fermi): fermo a 0 finché l'altro capo non tocca massa (e > 5,2) o il positivo (|e| > 9,4):
+    //   [16,97 · 2cos(0,311) − 5,2 · (π − 0,623) + 9,4 · (π − 1,174) − 16,97 · 2cos(0,587)] ÷ 2π ≈ 1,50 V. Prima: 0,29 V.
+    // 1 → 5 (massa): mezza onda meno un diodo, ≈ 16,97 ÷ π − 0,1 − 0,15 ≈ 5,15 V (come nel laboratorio del ponte: 5,10 V).
+    { name: 'tester nel circuito: secondario → positivo ≈ −5,15 V⎓ (non −8,89)', fn: "measure(1, 3, 'ok')", value: -5.15, tol: 0.25 },
+    { name: 'tester nel circuito: secondario → uscita ≈ 1,50 V⎓ (non 0,29)', fn: "measure(1, 4, 'ok')", value: 1.50, tol: 0.2 },
+    { name: 'tester nel circuito: secondario → massa ≈ 5,15 V⎓', fn: "measure(2, 5, 'ok')", value: 5.15, tol: 0.25 },
+    { name: 'tester nel circuito: scambiando i puntali cambia solo il segno', fn: "Math.abs(measure(3, 1, 'ok') + measure(1, 3, 'ok')) < 1e-9 && Math.abs(measure(4, 2, 'd-open') + measure(2, 4, 'd-open')) < 1e-9", value: true },
+    { name: 'tester nel circuito: dove non conta non sposta niente (3 → 5, 4 → 5, 1 → 2)', fn: "Math.abs(measure(3, 5, 'ok') - (s => s.reduce((a, x) => a + x.v[2], 0) / s.length)(solve('ok').on)) < 1e-12 && Math.abs(measure(1, 2, 'ok', 'ac') - 11.9) < 0.1", value: true },
+    { name: 'tester nel circuito: D1 aperto, il capo 2 resta sul positivo (0,07 V⎓, 0,36 V~)', fn: "Math.abs(measure(2, 3, 'd-open')) < 0.15 && measure(2, 3, 'd-open', 'ac') < 0.6", value: true },
+    { name: 'tester nel circuito: fusibile saltato, tutto a zero e nessun errore', fn: "[1, 2].every(r => [3, 4, 5].every(b => Math.abs(measure(r, b, 'c-short')) < 0.005 && measure(r, b, 'c-short', 'ac') < 0.005))", value: true },
+    { name: 'pagina: 1 → 3 mostra la lettura col tester dentro, e la nota lo dice', fn: "(setFault('ok'), setMode('dc'), setProbes(1, 3), /−5,0\\d V/.test(document.getElementById('big').textContent) && /10 MΩ fra il rosso e il nero/.test(document.querySelector('details').textContent))", value: true },
   ],
   // ---- Sezione 4, Il tempo e i segnali ----
   // Timer 555 a 9 V, R1 10 kΩ: acceso 0,693·(R1+R2)·C, spento 0,693·R2·C (conti a parte in Python).
