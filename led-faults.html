@@ -708,7 +708,12 @@
       // tour:start · Giro guidato. Il motore è uguale in ogni laboratorio; la pagina fornisce tourSteps() e tourApply(step).
       const tour = (() => {
         const RING = 2 * Math.PI * 16;
-        let steps = [], index = 0, active = false, playing = false, elapsed = 0, last = null, frame = null;
+        let steps = [], index = 0, active = false, playing = false, elapsed = 0, last = null, frame = null, liveTimer = null;
+        // Le tre caselle: di norma volt, ampere e ohm; un passo può cambiare le etichette (labels) e tenerle vive (live).
+        function paint(step) {
+          const labels = step.labels || ['Volt', 'Ampere', 'Ohm'];
+          ['volts', 'amps', 'ohms'].forEach((key, i) => { $(`tour-${key}`).previousElementSibling.textContent = labels[i]; $(`tour-${key}`).textContent = step[key]; });
+        }
         $('tour-hand').style.strokeDasharray = String(RING);
         const duration = () => 3000 + 50 * steps[index].text.length;
         const drawClock = () => { $('tour-hand').style.strokeDashoffset = String(RING * (1 - Math.min(1, elapsed / duration()))); };
@@ -747,7 +752,9 @@
           $('tour-number').textContent = String(index + 1);
           $('tour-count').textContent = `Passo ${index + 1} di ${steps.length}`;
           $('tour-name').textContent = step.title;
-          $('tour-volts').textContent = step.volts; $('tour-amps').textContent = step.amps; $('tour-ohms').textContent = step.ohms;
+          paint(step);
+          clearInterval(liveTimer);
+          liveTimer = step.live ? setInterval(() => { if (active) paint({...step, ...step.live()}); }, 200) : null;
           $('tour-text').textContent = step.text;
           const glow = $('tour-glow');
           const [x1, y1] = centre(step.red), [x2, y2] = centre(step.black);
@@ -774,7 +781,7 @@
         }
         function close() {
           if (!active) return;
-          active = false; playing = false; run();
+          active = false; playing = false; run(); clearInterval(liveTimer); liveTimer = null;
           $('tour').hidden = true; document.body.classList.remove('tour-on'); $('tour-glow').setAttribute('hidden', '');
         }
         // Dopo un cambio di guasto o di comando: stessi passi, numeri nuovi.
@@ -789,6 +796,19 @@
         return {open, close, refresh, show, state: () => ({active, playing, index, steps})};
       })();
       window.tour = tour;
+      // Scritture comuni ai passi di ogni laboratorio.
+      const tourNumber = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 1}), tourFine = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 2});
+      const tourOhm = x => !Number.isFinite(x) ? '∞' : x >= 1e6 ? `${tourNumber.format(x / 1e6)} MΩ` : x >= 1e3 ? `${tourNumber.format(x / 1e3)} kΩ` : `${tourNumber.format(x >= 100 ? Math.round(x) : x)} Ω`;
+      const tourAmp = a => { a = Math.abs(a); return a < 1e-7 ? '0 A' : a < 1e-4 ? `${tourNumber.format(a * 1e6)} µA` : a < 1e-2 ? `${tourFine.format(a * 1e3)} mA` : a < 1 ? `${tourNumber.format(a * 1e3)} mA` : `${tourFine.format(a)} A`; };
+      const tourMilli = v => `${tourFine.format(Math.abs(v) * 1e3)} mV`;
+      const tourTiny = v => Math.abs(v) < .05;
+      let helpUsed = false;
+      // Di norma un passo sposta solo i puntali; nel quiz ogni passo è una misura in più.
+      function tourApply(step) {
+        if (quizActive && !quizRevealed) helpUsed = true;
+        if (step.apply) step.apply();
+        else if (red !== step.red || black !== step.black) window.setProbes(step.red, step.black);
+      }
       // tour:end
 
       // I passi del giro: ogni testo nasce dai numeri del risolutore, col tester collegato fra quei due punti.
@@ -797,9 +817,7 @@
         const hidden = quizActive && !quizRevealed;
         const closed = switchOn && fault !== 'switch-dead';
         const R = fault === 'r-too-small' ? 47 : 470;
-        const ohm = x => x >= 1e6 ? `${number.format(x / 1e6)} MΩ` : x >= 1e3 ? `${number.format(x / 1e3)} kΩ` : `${number.format(x >= 100 ? Math.round(x) : x)} Ω`;
-        const amp = a => Math.abs(a) < 1e-7 ? '0 A' : current(a);
-        const tiny = v => Math.abs(v) < .05;
+        const ohm = tourOhm, amp = tourAmp, tiny = tourTiny;
         const at = (r, b) => { const s = solve(fault, switchOn, r, b); return {s, v: s.v[nodeNames[r - 1]] - s.v[nodeNames[b - 1]]}; };
         const meterAmps = v => current(Math.abs(v) / METER);
         const steps = [];
@@ -821,7 +839,7 @@
         else if (!closed) add(1, 2, 'L’interruttore · 1 → 2', sw.v, '0 A', 'aperto',
           'Il contatto è aperto, eppure leggi zero. Il tester legge solo se il resto del circuito lo collega alla massa: qui c’è una seconda interruzione più avanti, e il puntale nero resta appeso.');
         else if (Math.abs(sw.s.isw) > 1e-7) add(1, 2, 'L’interruttore · 1 → 2', sw.v, amp(sw.s.isw), '0,01 Ω',
-          `Il contatto chiuso è un filo da 0,01 Ω. Ci passano ${current(sw.s.isw)}, ma V = R × I = 0,01 Ω × ${current(sw.s.isw)} fa ${voltFormat.format(Math.abs(sw.s.isw) * 10)} mV: sul display è zero. Un filo porta corrente senza trattenere tensione.`);
+          `Il contatto chiuso è un filo da 0,01 Ω. Ci passano ${current(sw.s.isw)}, ma V = R × I = 0,01 Ω × ${current(sw.s.isw)} fa ${tourMilli(sw.s.isw * .01)}: sul display è zero. Un filo porta corrente senza trattenere tensione.`);
         else add(1, 2, 'L’interruttore · 1 → 2', sw.v, '0 A', '0,01 Ω',
           'Il contatto è chiuso, ma non passa corrente: senza corrente nemmeno un filo ha tensione. Zero qui non dice dov’è il guasto: l’interruzione è più avanti.');
 
@@ -856,11 +874,6 @@
         if (!hidden) add(3, 4, `In breve · ${faultLabels[fault]}`, led.v, amp(free.iled), '—', $('fault-explanation').textContent);
         return steps;
       }
-      function tourApply(step) {
-        if (quizActive && !quizRevealed) helpUsed = true;
-        if (red !== step.red || black !== step.black) window.setProbes(step.red, step.black);
-      }
-      let helpUsed = false;
       window.setProbes = (r, b) => {
         checkProbe(r); checkProbe(b); red = r; black = b; nextProbe = 'red'; update(); recordMeasurement();
       };

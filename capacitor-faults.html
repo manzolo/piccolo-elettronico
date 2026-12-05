@@ -233,6 +233,33 @@
     #quiz-evidence button { width: 100%; margin-top: 8px; text-align: left; background: var(--current-soft); }
     button, td, th, p { overflow-wrap: anywhere; }
     .switch-button { margin-bottom: 10px; }
+    /* tour:start · Giro guidato, uguale in ogni laboratorio. */
+    .tour-open { width: 100%; margin-bottom: 14px; font-weight: 650; }
+    #tour { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; padding: 0 8px calc(8px + env(safe-area-inset-bottom)); pointer-events: none; }
+    #tour[hidden] { display: none; }
+    body.tour-on { padding-bottom: 46vh; }
+    .tour-card { pointer-events: auto; width: 100%; max-width: 464px; max-height: 56vh; overflow: auto; background: var(--surface); border: 2px solid var(--accent); border-radius: var(--radius); padding: 12px 14px; box-shadow: 0 -6px 24px rgba(0, 0, 0, .22); }
+    .tour-head { display: flex; align-items: center; gap: 10px; }
+    .tour-head h2 { margin: 0; flex: 1; font-size: 16px; line-height: 1.25; }
+    .tour-head h2 span { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+    .tour-head button { min-width: 44px; }
+    .tour-clock { width: 44px; height: 44px; flex: none; padding: 0; border: 0; background: none; }
+    .tour-clock circle { fill: none; stroke-width: 4; }
+    .tour-clock .track { stroke: var(--track); }
+    .tour-clock .hand { stroke: var(--current); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+    .tour-clock text { font-size: 14px; font-weight: 750; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+    .tour-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 8px; }
+    .tour-tiles div { min-width: 0; padding: 5px 8px; border-radius: 9px; background: var(--current-soft); }
+    .tour-tiles b { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .tour-tiles span { font-size: 16px; font-weight: 750; white-space: nowrap; }
+    #tour-text { margin: 0; font-size: 15px; line-height: 1.45; }
+    .tour-actions { display: flex; gap: 6px; margin-top: 10px; }
+    .tour-actions button { flex: 1; padding-inline: 4px; white-space: nowrap; }
+    #tour-pause[aria-pressed="true"] { background: var(--current-soft); border-color: var(--current); font-weight: 650; }
+    #tour-glow { fill: none; stroke: var(--current); stroke-width: 16; stroke-linecap: round; opacity: .3; pointer-events: none; }
+    @media (prefers-reduced-motion: no-preference) { #tour-glow { animation: tour-pulse 1.4s ease-in-out infinite; } }
+    @keyframes tour-pulse { 50% { opacity: .12; } }
+    /* tour:end */
   </style>
 </head>
 <body>
@@ -280,6 +307,7 @@
             <path id="resistor-path" d="M166 152 V225" fill="none"/>
             <path id="return-path" d="M166 245 V310 H42 V190" fill="none"/>
             <g id="supply-arrows" aria-hidden="true"></g><g id="resistor-arrows" aria-hidden="true"></g><g id="return-arrows" aria-hidden="true"></g>
+            <path id="tour-glow" hidden/>
             <g class="node" data-node="1" role="button" tabindex="0" aria-label="Punto 1: positivo, 9 volt"><circle cx="42" cy="52" r="22"/><text x="42" y="52">1</text></g>
             <text x="42" y="17" text-anchor="middle">+ · 9 V</text>
             <g class="node" data-node="2" role="button" tabindex="0" aria-label="Punto 2: dopo l’interruttore"><circle cx="166" cy="52" r="22"/><text x="166" y="52">2</text></g>
@@ -292,6 +320,7 @@
           <p class="small timing">Tempo: <output id="elapsed-time">0,0 s</output> · 1 s reale = 1 s qui.<br><span id="time-context">Chiudi per iniziare da scarico.</span></p>
           <div class="controls">
             <button type="button" id="switch" class="switch-button" data-on="0" aria-pressed="false">Interruttore aperto · chiudi</button>
+            <button type="button" id="tour-open" class="tour-open">Giro guidato · perché questi numeri</button>
             <div class="control" id="fault-control">
               <label for="fault">Il pezzo da rompere</label>
               <select id="fault">
@@ -407,6 +436,7 @@
           <p class="small">La lettura iniziale conta. Una misura si aggiunge scegliendo il nero, cambiando l’interruttore o premendo «Registra la lettura». Il tempo fa parte della prova.</p>
           <button type="button" id="record">Registra la lettura</button>
           <ol id="measurement-log" aria-label="Le tue misure"></ol>
+          <button type="button" id="tour-help" style="width:100%;margin-bottom:12px">Aiuto da casa · il giro guidato delle misure</button>
           <div id="guess-control"><label for="guess">Il colpevole è…</label><select id="guess"></select></div>
           <button type="button" id="verify" class="primary">Verifica</button>
           <p id="quiz-result" role="status" hidden></p>
@@ -428,6 +458,26 @@
       <a href="index.html"><span>Tutte le schede</span>Indice →</a>
     </nav>
   </div>
+  <!-- tour:start -->
+  <div id="tour" hidden>
+    <section class="tour-card" aria-labelledby="tour-title">
+      <div class="tour-head">
+        <button type="button" class="tour-clock" id="tour-clock" aria-label="Pausa">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><circle class="track" cx="20" cy="20" r="16"/><circle class="hand" id="tour-hand" cx="20" cy="20" r="16"/><text id="tour-number" x="20" y="20">1</text></svg>
+        </button>
+        <h2 id="tour-title" aria-live="polite"><span id="tour-count"></span><em id="tour-name" style="font-style:normal"></em></h2>
+        <button type="button" id="tour-close" aria-label="Chiudi il giro guidato">✕</button>
+      </div>
+      <div class="tour-tiles">
+        <div><b>Volt</b><span id="tour-volts"></span></div>
+        <div><b>Ampere</b><span id="tour-amps"></span></div>
+        <div><b>Ohm</b><span id="tour-ohms"></span></div>
+      </div>
+      <p id="tour-text" aria-live="polite"></p>
+      <div class="tour-actions"><button type="button" id="tour-prev">◀ Indietro</button><button type="button" id="tour-pause" aria-pressed="false">⏸ Pausa</button><button type="button" id="tour-next" class="primary">Avanti ▶</button></div>
+    </section>
+  </div>
+  <!-- tour:end -->
   <script>
     (() => {
       'use strict';
@@ -744,6 +794,174 @@
         records.push({red, black, on: switchOn, time: elapsed, value: reading(activeSolution, red, black), healthy: reading(healthySolution, red, black)});
         renderLog();
       }
+      // tour:start · Giro guidato. Il motore è uguale in ogni laboratorio; la pagina fornisce tourSteps() e tourApply(step).
+      const tour = (() => {
+        const RING = 2 * Math.PI * 16;
+        let steps = [], index = 0, active = false, playing = false, elapsed = 0, last = null, frame = null, liveTimer = null;
+        // Le tre caselle: di norma volt, ampere e ohm; un passo può cambiare le etichette (labels) e tenerle vive (live).
+        function paint(step) {
+          const labels = step.labels || ['Volt', 'Ampere', 'Ohm'];
+          ['volts', 'amps', 'ohms'].forEach((key, i) => { $(`tour-${key}`).previousElementSibling.textContent = labels[i]; $(`tour-${key}`).textContent = step[key]; });
+        }
+        $('tour-hand').style.strokeDasharray = String(RING);
+        const duration = () => 3000 + 50 * steps[index].text.length;
+        const drawClock = () => { $('tour-hand').style.strokeDashoffset = String(RING * (1 - Math.min(1, elapsed / duration()))); };
+        function tick(time) {
+          frame = null;
+          if (!active || !playing) return;
+          if (last !== null) elapsed += Math.min(time - last, 100);
+          last = time; drawClock();
+          if (elapsed >= duration()) {
+            if (index < steps.length - 1) return show(index + 1);
+            playing = false; return renderControls();
+          }
+          frame = requestAnimationFrame(tick);
+        }
+        function run() {
+          if (frame !== null) cancelAnimationFrame(frame);
+          frame = null; last = null;
+          if (active && playing && !document.hidden) frame = requestAnimationFrame(tick);
+        }
+        function renderControls() {
+          $('tour-clock').setAttribute('aria-label', playing ? 'Pausa' : 'Riprendi');
+          $('tour-clock').style.opacity = playing ? '1' : '.55';
+          $('tour-pause').textContent = playing ? '⏸ Pausa' : '▶ Riprendi';
+          $('tour-pause').setAttribute('aria-pressed', String(!playing));
+          $('tour-prev').disabled = index === 0;
+          $('tour-next').textContent = index === steps.length - 1 ? 'Chiudi' : 'Avanti ▶';
+        }
+        function centre(a) {
+          const c = document.querySelector(`[data-node="${a}"] circle`);
+          return [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))];
+        }
+        function show(i) {
+          index = Math.max(0, Math.min(steps.length - 1, i));
+          const step = steps[index];
+          tourApply(step);
+          $('tour-number').textContent = String(index + 1);
+          $('tour-count').textContent = `Passo ${index + 1} di ${steps.length}`;
+          $('tour-name').textContent = step.title;
+          paint(step);
+          clearInterval(liveTimer);
+          liveTimer = step.live ? setInterval(() => { if (active) paint({...step, ...step.live()}); }, 200) : null;
+          $('tour-text').textContent = step.text;
+          const glow = $('tour-glow');
+          const [x1, y1] = centre(step.red), [x2, y2] = centre(step.black);
+          glow.setAttribute('d', step.glow || `M${x1} ${y1} L${x2} ${y2}`);
+          glow.toggleAttribute('hidden', step.red === step.black);
+          elapsed = 0; drawClock(); renderControls(); run();
+          // Il tratto misurato al centro dello spazio libero sopra il pannello.
+          const box = glow.getBoundingClientRect(), free = window.innerHeight - $('tour').firstElementChild.getBoundingClientRect().height;
+          const shift = box.top + box.height / 2 - free / 2;
+          if (Math.abs(shift) > 24) window.scrollBy({top: shift, behavior: motionPreference.matches ? 'instant' : 'smooth'});
+        }
+        // La pausa scelta resta anche al giro dopo: si legge con calma, senza rincorrere l'orologio.
+        const remembered = () => { try { return localStorage.getItem('tour-paused') === '1'; } catch (error) { return false; } };
+        function toggle() {
+          playing = !playing;
+          try { localStorage.setItem('tour-paused', playing ? '0' : '1'); } catch (error) { /* senza memoria: vale solo per questo giro */ }
+          if (playing && elapsed >= duration()) elapsed = 0;
+          renderControls(); run();
+        }
+        function open(autoplay = !motionPreference.matches && !remembered()) {
+          steps = tourSteps(); active = true; playing = Boolean(autoplay);
+          $('tour').hidden = false; document.body.classList.add('tour-on');
+          show(0);
+        }
+        function close() {
+          if (!active) return;
+          active = false; playing = false; run(); clearInterval(liveTimer); liveTimer = null;
+          $('tour').hidden = true; document.body.classList.remove('tour-on'); $('tour-glow').setAttribute('hidden', '');
+        }
+        // Dopo un cambio di guasto o di comando: stessi passi, numeri nuovi.
+        function refresh() { if (active) { steps = tourSteps(); show(index); } }
+        $('tour-clock').addEventListener('click', toggle);
+        $('tour-pause').addEventListener('click', toggle);
+        $('tour-close').addEventListener('click', close);
+        $('tour-prev').addEventListener('click', () => show(index - 1));
+        $('tour-next').addEventListener('click', () => { if (index === steps.length - 1) return close(); show(index + 1); });
+        document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+        document.addEventListener('visibilitychange', run);
+        return {open, close, refresh, show, state: () => ({active, playing, index, steps})};
+      })();
+      window.tour = tour;
+      // Scritture comuni ai passi di ogni laboratorio.
+      const tourNumber = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 1}), tourFine = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 2});
+      const tourOhm = x => !Number.isFinite(x) ? '∞' : x >= 1e6 ? `${tourNumber.format(x / 1e6)} MΩ` : x >= 1e3 ? `${tourNumber.format(x / 1e3)} kΩ` : `${tourNumber.format(x >= 100 ? Math.round(x) : x)} Ω`;
+      const tourAmp = a => { a = Math.abs(a); return a < 1e-7 ? '0 A' : a < 1e-4 ? `${tourNumber.format(a * 1e6)} µA` : a < 1e-2 ? `${tourFine.format(a * 1e3)} mA` : a < 1 ? `${tourNumber.format(a * 1e3)} mA` : `${tourFine.format(a)} A`; };
+      const tourMilli = v => `${tourFine.format(Math.abs(v) * 1e3)} mV`;
+      const tourTiny = v => Math.abs(v) < .05;
+      let helpUsed = false;
+      // Di norma un passo sposta solo i puntali; nel quiz ogni passo è una misura in più.
+      function tourApply(step) {
+        if (quizActive && !quizRevealed) helpUsed = true;
+        if (step.apply) step.apply();
+        else if (red !== step.red || black !== step.black) window.setProbes(step.red, step.black);
+      }
+      // tour:end
+
+      // I passi del giro: qui conta il tempo. I due passi «mentre si carica» ripartono da scarico e le caselle
+      // seguono il risolutore dal vivo; gli altri guardano il regime, a 10 s. Nel quiz («aiuto da casa») il testo
+      // ragiona solo su ciò che il tester legge, senza nominare il guasto.
+      function tourSteps() {
+        const hidden = quizActive && !quizRevealed;
+        const m = (r, b, t) => window.measure(r, b, fault, true, t);
+        const steps = [];
+        const go = (r, b, t) => () => {
+          if (!switchOn) window.setSwitch(true);
+          if (red !== r || black !== b) window.setProbes(r, b);
+          window.setTime(t);
+        };
+        const still = (r, b, title, v, amps, ohms, text, glow) => steps.push({red: r, black: b, title, glow, volts: volts(v), amps: hidden ? '?' : amps, ohms: hidden ? '?' : ohms, text, apply: go(r, b, 10)});
+        const moving = (r, b, title, text, amps) => steps.push({red: r, black: b, title, text, labels: ['Volt', 'Ampere', 'Tempo'], volts: volts(m(r, b, 0)), amps: '', ohms: '0,0 s', apply: go(r, b, 0),
+          live: () => ({volts: volts(reading(activeSolution, r, b)), amps: hidden ? '?' : tourAmp(amps()), ohms: `${largeVoltage.format(elapsed)} s`})});
+        const regime = solve(fault, true, null, null, 10);
+
+        still(1, 4, 'La pila · 1 → 4', m(1, 4, 10), tourAmp(regime.ir), '—', hidden
+          ? 'La pila tiene 9 V fra il + e la massa. Qui conta il tempo: nei prossimi due passi il circuito riparte da scarico e le caselle si muovono. Guarda da dove partono e dove si fermano.'
+          : 'La pila tiene 9 V fra il + e la massa. Qui conta il tempo: un condensatore è un serbatoio che si riempie attraverso la resistenza. Nei prossimi due passi il circuito riparte da scarico e le caselle si muovono.', 'M42 52 V310');
+
+        const r0 = m(2, 3, 0), r1 = m(2, 3, 1), r10 = m(2, 3, 10);
+        moving(2, 3, 'La resistenza, mentre si carica · 2 → 3', hidden
+          ? `Appena chiuso qui ci sono ${volts(r0)}; dopo 1 s ${volts(r1)}; dopo 10 s ${volts(r10)}. Su una resistenza i volt sono la corrente (I = V ÷ 10 kΩ). Con un condensatore sano la corrente parte a 0,9 mA e si spegne in qualche secondo. Qui parte? E si spegne?`
+          : fault === 'switch-dead' ? 'Zero volt, e resta zero: il contatto non chiude, la corrente non parte e il condensatore non si carica.'
+          : fault === 'c-open' ? 'Zero volt da subito: senza capacità non c’è niente da riempire, e la corrente di carica non parte nemmeno. Da sano qui vedresti 9 V che scendono in qualche secondo.'
+          : fault === 'c-short' ? `${volts(r0)} e non scendono: I = 9 V ÷ 10 kΩ = 0,9 mA, per sempre. Il condensatore in corto non si riempie mai: è un tubo, non un serbatoio. Da sano la corrente si spegnerebbe in qualche secondo.`
+          : fault === 'c-leak' ? `Parte da 9 V come da sano, ma si ferma a ${volts(r10)} invece di scendere a zero: ${tourAmp(r10 / 1e4)} continuano a passare per sempre, attraverso la perdita del condensatore.`
+          : `Appena chiuso il condensatore è vuoto, a 0 V: tutti i 9 V stanno sulla resistenza e I = 9 V ÷ 10 kΩ = 0,9 mA. Poi il serbatoio si riempie, alla resistenza restano sempre meno volt e la corrente cala: dopo 1 s ${tourAmp(r1 / 1e4)}, dopo 10 s niente.`,
+          () => activeSolution.ir);
+
+        const c0 = m(3, 4, 0), c1 = m(3, 4, 1), c10 = m(3, 4, 10);
+        moving(3, 4, 'Il condensatore, mentre si carica · 3 → 4', hidden
+          ? `Appena chiuso qui ci sono ${volts(c0)}; dopo 1 s ${volts(c1)}; dopo 10 s ${volts(c10)}. Un condensatore sano parte da zero, dopo R × C = 1 s è al 63 % (5,7 V) e arriva a 9 V. Guarda se parte da zero, quanto in fretta sale e dove si ferma.`
+          : fault === 'switch-dead' ? 'Resta a zero: dal contatto che non chiude non arriva corrente, e senza corrente il serbatoio non si riempie.'
+          : fault === 'c-open' ? `${volts(c0)} di colpo: senza capacità il punto 3 segue subito la pila, attraverso la resistenza. A regime è uguale a un sano: la differenza sta tutta nel tempo, ed è per questo che qui serve l’orologio.`
+          : fault === 'c-short' ? `Resta a ${volts(c10)}: il corto da 10 Ω si prende tutta la corrente e la carica non si accumula. 0,9 mA × 10 Ω = 9 mV.`
+          : fault === 'c-leak' ? `Sale, ma si ferma a ${volts(c10)}: la perdita da 10 kΩ fa partitore con la resistenza da 10 kΩ, metà per uno. E ci arriva più in fretta: è al 63 % del suo massimo in mezzo secondo.`
+          : `Parte da zero e sale: in fretta all’inizio, quando la corrente è tanta, poi sempre più piano. Dopo R × C = 10 kΩ × 100 µF = 1 s è al 63 %: ${volts(c1)}. Dopo cinque volte tanto è pieno.`,
+          () => activeSolution.ic);
+
+        still(2, 3, 'La resistenza, a regime · 2 → 3', r10, tourAmp(r10 / 1e4), '10 kΩ', hidden
+          ? tourTiny(r10) ? 'Dopo 10 s zero volt: nessuna corrente continua. È quello che fa un condensatore sano e carico; ma lo fa anche un ramo interrotto.' : `Dopo 10 s restano ${volts(r10)}: ${tourAmp(r10 / 1e4)} continuano a passare. Un condensatore sano la corrente continua non la lascia passare: da dove passa?`
+          : !tourTiny(r10) ? `A regime restano ${volts(r10)}: I = ${volts(r10)} ÷ 10 kΩ = ${tourAmp(r10 / 1e4)}, per sempre. Un condensatore sano non lascia passare la corrente continua: qui passa ${fault === 'c-short' ? 'nel corto' : 'nella perdita'}.`
+          : fault === 'switch-dead' ? 'Zero volt: la corrente non è mai partita.'
+          : fault === 'c-open' ? 'Zero volt, come da sano: senza condensatore il ramo è aperto e la corrente continua non passa. A regime non lo distingui.'
+          : 'A regime zero volt: I = V ÷ R = 0. Il condensatore pieno ha la stessa tensione della pila e non chiede più corrente: per la continua è un interruttore aperto.');
+
+        still(3, 4, 'Il condensatore, a regime · 3 → 4', c10, tourAmp(c10 / METER), '—', hidden
+          ? `Dopo 10 s qui ci sono ${volts(c10)}. Da sano 9 V (8,99 col tester collegato).${c10 < 8.9 ? ' Mancano dei volt: o qualcosa gli porta via la carica, o la carica non arriva.' : ''}`
+          : c10 > 8.9 ? `${volts(c10)}: tutta la pila. Non sono 9 V tondi, sono 8,99: il tester da 10 MΩ fa passare 0,9 µA, che nella resistenza da 10 kΩ lasciano 9 mV.`
+          : fault === 'switch-dead' ? 'Zero volt: non si è mai caricato. Il condensatore è sano; la diga è il contatto.'
+          : `Si ferma a ${volts(c10)}: quello che entra dalla resistenza esce subito ${fault === 'c-short' ? 'dal corto' : 'dalla perdita'}, e il livello non sale oltre.`);
+
+        const s10 = m(1, 2, 10);
+        still(1, 2, 'L’interruttore · 1 → 2', s10, tourTiny(s10) ? tourAmp(regime.ir) : tourAmp(s10 / METER), tourTiny(s10) ? '0,01 Ω' : 'aperto', hidden
+          ? tourTiny(s10) ? 'Zero volt: il contatto è chiuso, e un filo non trattiene tensione.' : `Quasi 9 V sul contatto che dovrebbe essere chiuso: la corrente non passa di qui. Il tester da 10 MΩ lo scavalca con ${tourAmp(s10 / METER)}.`
+          : tourTiny(s10) ? 'Il contatto chiuso è un filo: zero volt, qualunque corrente ci passi.'
+          : `Il contatto non chiude: è la diga, con quasi tutti i 9 V. Il tester lo scavalca e fa passare ${tourAmp(s10 / METER)}: così, piano piano, carica lui il condensatore. Ci vorrebbero più di mille secondi.`);
+        if (!hidden) still(3, 4, `In breve · ${faultLabels[fault]}`, c10, tourAmp(regime.ir), '—', explanations[fault]);
+        return steps;
+      }
       window.setProbes = (r, b) => {
         checkProbe(r); checkProbe(b); advance(performance.now());
         const changed = red !== r || black !== b;
@@ -761,8 +979,9 @@
         quizActive = false; quizRevealed = false; window.quizFault = null;
         $('quiz-panel').hidden = true; $('quiz').hidden = false;
       }
-      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; resetSimulation(); };
+      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; resetSimulation(); tour.refresh(); };
       function selectProbe(color, point) {
+        tour.close();
         advance(performance.now());
         const changed = (color === 'red' ? red : black) !== point;
         if (color === 'red') { red = point; nextProbe = 'black'; }
@@ -789,6 +1008,7 @@
       $('fault').addEventListener('input', () => window.setFault($('fault').value));
       $('guess').innerHTML = $('fault').innerHTML;
       function startQuiz() {
+        tour.close(); helpUsed = false;
         quizActive = true; quizRevealed = false; records = [];
         fault = faultNames[Math.floor(Math.random() * faultNames.length)]; window.quizFault = fault;
         switchOn = true; red = 3; black = 4; nextProbe = 'red';
@@ -799,10 +1019,14 @@
         $('big').scrollIntoView({block: 'center', behavior: 'instant'});
       }
       $('quiz').addEventListener('click', startQuiz); $('again').addEventListener('click', startQuiz);
+      $('tour-open').addEventListener('click', () => tour.open());
+      $('tour-help').addEventListener('click', () => tour.open());
       $('verify').addEventListener('click', () => {
+        tour.close();
         advance(performance.now()); recordMeasurement(); quizRevealed = true;
         const correct = $('guess').value === fault;
         $('quiz-result').textContent = `${correct ? 'Giusto!' : 'Non è questo.'} ${faultLabels[fault]}. ${fault === 'ok' ? 'Le misure concordano con il circuito sano. Per confermarlo controlla sia la salita sia il valore finale.' : 'Nel tuo elenco le barre arancioni evidenziano gli scarti da sano di almeno 0,30 V, allo stesso tempo e con gli stessi cambi di puntali e interruttore.'}`;
+        if (helpUsed) $('quiz-result').textContent += ' Hai usato l’aiuto da casa.';
         $('quiz-result').hidden = false; $('again').hidden = false; $('verify').hidden = true;
         $('guess-control').hidden = true; $('record').hidden = true;
         updateControls(); renderLog();
@@ -828,7 +1052,7 @@
         });
         $('quiz-evidence').hidden = false;
       });
-      $('exit-quiz').addEventListener('click', () => { leaveQuiz(); updateControls(); });
+      $('exit-quiz').addEventListener('click', () => { tour.close(); leaveQuiz(); updateControls(); });
       window.addEventListener('resize', drawLeads);
       if (typeof ResizeObserver !== 'undefined') new ResizeObserver(drawLeads).observe($('bench'));
       resetSimulation();

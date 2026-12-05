@@ -437,6 +437,9 @@ const cards = {
     { name: 'pagina: RB aperta, puntali 2→3 mostra 4,43 V', fn: "(setSwitch(true), setFault('rb-open'), setProbes(2, 3), /4,43\\s*V/.test(document.getElementById('big').textContent) && Math.abs(+document.getElementById('big').dataset.volts - 4.43) < 0.01)", value: true },
     { name: 'pagina: tabella misure chiave, LED aperto', fn: "(setFault('led-open'), Math.abs(+document.querySelector('[data-key=vled]').dataset.volts - 4.98) < 0.05)", value: true },
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
+    { name: 'giro guidato, sano: nove passi, il transistor in saturazione (45 volte la corrente di base)', fn: "(setFault('ok'), setSwitch(true), tour.open(false), tour.show(6), (r => (tour.close(), r))(tour.state().steps.length === 9 && /19,2 mA, 45 volte tanto/.test(document.getElementById('tour-text').textContent) && /0,12\\s*V/.test(document.getElementById('big').textContent)))", value: true },
+    { name: 'giro guidato, C–E interrotto: base a 0,65 V e collettore alto col tester', fn: "(setFault('ce-open'), setSwitch(true), tour.open(false), (r => (tour.close(), r))((s => s[3].volts === '0,65 V' && s[6].volts === '3,57 V' && s[6].ohms === 'aperto')(tour.state().steps)))", value: true },
+    { name: 'aiuto da casa nel quiz: non nomina il guasto', fn: "(document.getElementById('quiz').click(), document.getElementById('tour-help').click(), (r => (tour.close(), document.getElementById('exit-quiz').click(), r))(tour.state().steps.length === 8 && tour.state().steps.every(s => s.amps === '?' && !/è interrotta|LED è interrotto|è in corto|sono in corto|è rotto|è staccato/.test(s.text))))", value: true },
   ],
   'resistor-faults.html': [
     { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (gs => gs.length > 0 && gs.every(g => g.style.opacity === '0') && (document.getElementById('verify').click(), gs.some(g => g.style.opacity === '1')))([...document.querySelectorAll('#circuit [id$=\"-arrows\"]')]))", value: true },
@@ -449,6 +452,9 @@ const cards = {
     { name: 'R2 sbagliata 10 kΩ: mezzo 7,5 V', fn: "measure(2, 3, 'r2-wrong')", value: 7.5, tol: 0.01 },
     { name: 'R1 sbagliata 20 kΩ: mezzo 0,43 V', fn: "measure(2, 3, 'r1-wrong')", value: 9 / 21, tol: 0.01 },
     { name: 'pagina: tabella R2 sbagliata', fn: "(setFault('r2-wrong'), Math.abs(+document.querySelector('[data-key=vr2]').dataset.volts - 7.5) < 0.01)", value: true },
+    { name: 'giro guidato, sano: partitore spiegato con Ohm (2 kΩ × 3 mA = 6,0 V)', fn: "(setFault('ok'), tour.open(false), tour.show(1), (r => (tour.close(), r))(tour.state().steps.length === 5 && /2 kΩ × 3 mA = 6,0 V/.test(document.getElementById('tour-text').textContent) && /6,0\\s*V/.test(document.getElementById('big').textContent)))", value: true },
+    { name: 'giro guidato, R2 sbagliata: 0,75 mA nelle due, la somma fa 9 V', fn: "(setFault('r2-wrong'), tour.open(false), (r => (tour.close(), r))((s => s[1].amps === '0,75 mA' && s[2].ohms === '10 kΩ' && s[3].text.includes('1,5 V + 7,5 V = 9,0 V'))(tour.state().steps)))", value: true },
+    { name: 'aiuto da casa nel quiz: non nomina il guasto', fn: "(document.getElementById('quiz').click(), document.getElementById('tour-help').click(), (r => (tour.close(), document.getElementById('exit-quiz').click(), r))(tour.state().steps.length === 4 && tour.state().steps.every(s => s.amps === '?' && !/è interrotta|è in corto|dovrebbe valere|20 kΩ|10 kΩ/.test(s.text))))", value: true },
   ],
   'led-faults.html': [
     { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (gs => gs.length > 0 && gs.every(g => g.style.opacity === '0') && (document.getElementById('verify').click(), gs.some(g => g.style.opacity === '1')))([...document.querySelectorAll('#circuit [id$=\"-arrows\"]')]))", value: true },
@@ -478,6 +484,9 @@ const cards = {
     { name: 'prova diodi sano: 0,59 V diritto', fn: "diodeTest('ok', true)", value: 0.592, tol: 0.03 },
     { name: 'prova diodi sano: OL al contrario', fn: "diodeTest('ok', false) === Infinity", value: true },
     { name: 'prova diodi girato: 0,59 V al contrario', fn: "diodeTest('d-reversed', false)", value: 0.592, tol: 0.03 },
+    { name: 'giro guidato, sano: otto passi, 1 kΩ × 8,31 mA = 8,3 V', fn: "(setFault('ok'), setSwitch(true), tour.open(false), tour.show(2), (r => (tour.close(), r))(tour.state().steps.length === 8 && /1 kΩ × 8,31 mA = 8,3 V/.test(document.getElementById('tour-text').textContent)))", value: true },
+    { name: 'giro guidato, diodo girato: la prova diodi a puntali scambiati legge 0,59 V sul tester', fn: "(setFault('d-reversed'), tour.open(false), tour.show(6), (r => (tour.show(3), (b => (tour.close(), r && b))(/9\\s*V/.test(document.getElementById('big').textContent))))(tour.state().steps[6].volts === '0,59 V' && tour.state().steps[5].volts === 'OL' && /0,59\\s*V/.test(document.getElementById('big').textContent)))", value: true },
+    { name: 'aiuto da casa nel quiz: non nomina il guasto', fn: "(document.getElementById('quiz').click(), document.getElementById('tour-help').click(), (r => (tour.close(), document.getElementById('exit-quiz').click(), r))(tour.state().steps.length === 7 && tour.state().steps.every(s => !/interrotto dentro|montato al contrario|è in corto|non chiude/.test(s.text))))", value: true },
   ],
   'capacitor-faults.html': [
     { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (gs => gs.length > 0 && gs.every(g => g.style.opacity === '0') && (document.getElementById('verify').click(), gs.some(g => g.style.opacity === '1')))([...document.querySelectorAll('#circuit [id$=\"-arrows\"]')]))", value: true },
@@ -488,6 +497,9 @@ const cards = {
     { name: 'in corto (10 Ω): quasi zero', fn: "measure(3, 4, 'c-short', true, 10)", value: 0.009, tol: 0.005 },
     { name: 'perde (10 kΩ): si ferma a 4,5 V', fn: "measure(3, 4, 'c-leak', true, 10)", value: 4.5, tol: 0.02 },
     { name: 'perde: dopo 1 s 3,9 V', fn: "measure(3, 4, 'c-leak', true, 1)", value: 4.5 * (1 - Math.exp(-2)), tol: 0.05 },
+    { name: 'giro guidato, sano: sette passi; la carica riparte da scarico con le caselle vive (tempo)', fn: "(setFault('ok'), tour.open(false), tour.show(2), (r => (tour.close(), r))(tour.state().steps.length === 7 && document.getElementById('tour-ohms').previousElementSibling.textContent === 'Tempo' && /1 s è al 63 %: 5,7 V/.test(document.getElementById('tour-text').textContent) && typeof tour.state().steps[2].live === 'function' && /^0,\\d+ V$/.test(tour.state().steps[2].live().volts)))", value: true },
+    { name: 'giro guidato, condensatore che perde: a regime 4,5 V e 0,45 mA che passano per sempre', fn: "(setFault('c-leak'), tour.open(false), (r => (tour.close(), r))((s => s[3].volts === '4,5 V' && s[3].amps === '0,45 mA' && s[4].volts === '4,5 V')(tour.state().steps)))", value: true },
+    { name: 'aiuto da casa nel quiz: non nomina il guasto', fn: "(document.getElementById('quiz').click(), document.getElementById('tour-help').click(), (r => (tour.close(), document.getElementById('exit-quiz').click(), r))(tour.state().steps.length === 6 && tour.state().steps.every(s => !/nel corto|nella perdita|non chiude|senza capacità|in corto/.test(s.text))))", value: true },
   ],
   'inductor-faults.html': [
     { name: 'quiz: le frecce delle correnti spariscono, e tornano dopo «Verifica»', fn: "(Math.random = () => 0, document.getElementById('quiz').click(), (gs => gs.length > 0 && gs.every(g => g.style.opacity === '0') && (document.getElementById('verify').click(), gs.some(g => g.style.opacity === '1')))([...document.querySelectorAll('#circuit [id$=\"-arrows\"]')]))", value: true },
@@ -502,6 +514,9 @@ const cards = {
     // Punto 1. Il coccodrillo dell'oscilloscopio è fisso sulla massa (punto 3): l'avviso esiste e resta nascosto.
     { name: 'oscilloscopio: avviso del nero presente e nascosto', fn: "(w => !!w && w.hidden === true && window.scopeBlack === 3)(document.getElementById('scope-ground-warn'))", value: true },
     { name: 'oscilloscopio: riquadro «Con un oscilloscopio vero»', fn: "(a => !!a && a.closest('section.scope') !== null && /Con un oscilloscopio vero/.test(a.textContent))(document.querySelector('.scope-real'))", value: true },
+    { name: 'giro guidato, sano: sette passi, 119 mA a regime e colpo a 12,8 V acquisito dall\'oscilloscopio', fn: "(setFault('ok'), tour.open(false), tour.show(4), (r => (tour.close(), setSwitch(true), r))((s => s.length === 7 && s[1].amps === '119,4 mA' && s[4].volts === '12,8 V' && document.getElementById('tour-volts').previousElementSibling.textContent === 'Picco')(tour.state().steps)))", value: true },
+    { name: 'giro guidato, diodo mancante: arco a 1207,8 V; bobina interrotta: nessun colpo e 0,03 V a comando aperto', fn: "(setFault('diode-missing'), tour.open(false), (a => (setFault('coil-open'), (b => (tour.close(), a && b))((s => s[4].volts === '0,03 V' && s[5].volts === '0,03 V' && s[1].ohms === 'interrotta')(tour.state().steps))))(tour.state().steps[4].volts === '1207,8 V'))", value: true },
+    { name: 'aiuto da casa nel quiz: non nomina il guasto', fn: "(document.getElementById('quiz').click(), document.getElementById('tour-help').click(), (r => (tour.close(), document.getElementById('exit-quiz').click(), r))(tour.state().steps.length === 5 && tour.state().steps.every(s => !/è interrotta, è|diodo girato|è girato|manca\\.|Senza diodo/.test(s.text))))", value: true },
   ],
   'bridge-rectifier.html': [
     // Scheda del ponte (primo giro, zero comune): il secondario fra i suoi capi e l'uscita fra + e − non hanno un riferimento

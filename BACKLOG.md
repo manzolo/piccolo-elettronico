@@ -89,7 +89,12 @@ quegli ampere, quegli ohm, con un orologio che lo fa avanzare; richiamabile quan
   risolutore col tester collegato in quel tratto, in ogni guasto e a interruttore aperto o chiuso. Nel quiz («Aiuto da
   casa») ragiona solo su ciò che il tester legge, non nomina il guasto, costa le sue misure e resta scritto nell'esito.
   Il motore sta fra i segni `tour:start` / `tour:end`, uguale per ogni pagina; la pagina fornisce `tourSteps()`.
-- ⬜ Dopo lo sguardo di Andrea: gli altri 24 laboratori, poi le schede dei componenti.
+- ✅ Visto da Andrea il 2026-12-05 («mi piace molto»): aggiunto il pulsante Pausa in vista, e la pausa scelta resta
+  anche al giro dopo.
+- ✅ Sezione 1: resistenze, diodo (con i due passi della prova diodi), transistor (prima il ramo di base, poi quello
+  del LED, con la saturazione), condensatore (riparte da scarico, caselle vive con il tempo), bobina (il colpo
+  all'apertura acquisito dall'oscilloscopio). Tre casi noti per laboratorio.
+- ⬜ Sezioni 2, 3 e 4 e i tre laboratori di sezione.
 
 ## Guasti a catena (2026-12-05)
 
