@@ -218,6 +218,33 @@
     #quiz-result { font-weight: 650; }
     details { margin-top: 22px; font-size: 14px; color: var(--muted); }
     summary { cursor: pointer; min-height: 44px; color: var(--accent); }
+    /* tour:start · Giro guidato, uguale in ogni laboratorio. */
+    .tour-open { width: 100%; margin-bottom: 14px; font-weight: 650; }
+    #tour { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; padding: 0 8px calc(8px + env(safe-area-inset-bottom)); pointer-events: none; }
+    #tour[hidden] { display: none; }
+    body.tour-on { padding-bottom: 46vh; }
+    .tour-card { pointer-events: auto; width: 100%; max-width: 464px; max-height: 56vh; overflow: auto; background: var(--surface); border: 2px solid var(--accent); border-radius: var(--radius); padding: 12px 14px; box-shadow: 0 -6px 24px rgba(0, 0, 0, .22); }
+    .tour-head { display: flex; align-items: center; gap: 10px; }
+    .tour-head h2 { margin: 0; flex: 1; font-size: 16px; line-height: 1.25; }
+    .tour-head h2 span { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+    .tour-head button { min-width: 44px; }
+    .tour-clock { width: 44px; height: 44px; flex: none; padding: 0; border: 0; background: none; }
+    .tour-clock circle { fill: none; stroke-width: 4; }
+    .tour-clock .track { stroke: var(--track); }
+    .tour-clock .hand { stroke: var(--current); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+    .tour-clock text { font-size: 14px; font-weight: 750; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+    .tour-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 8px; }
+    .tour-tiles div { min-width: 0; padding: 5px 8px; border-radius: 9px; background: var(--current-soft); }
+    .tour-tiles b { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .tour-tiles span { font-size: 16px; font-weight: 750; white-space: nowrap; }
+    #tour-text { margin: 0; font-size: 15px; line-height: 1.45; }
+    .tour-actions { display: flex; gap: 6px; margin-top: 10px; }
+    .tour-actions button { flex: 1; padding-inline: 4px; white-space: nowrap; }
+    #tour-pause[aria-pressed="true"] { background: var(--current-soft); border-color: var(--current); font-weight: 650; }
+    #tour-glow { fill: none; stroke: var(--current); stroke-width: 16; stroke-linecap: round; opacity: .3; pointer-events: none; }
+    @media (prefers-reduced-motion: no-preference) { #tour-glow { animation: tour-pulse 1.4s ease-in-out infinite; } }
+    @keyframes tour-pulse { 50% { opacity: .12; } }
+    /* tour:end */
   </style>
 
 <style>
@@ -315,6 +342,7 @@
             <circle cx="90" cy="40" r="3" fill="var(--wire)"/><circle cx="188" cy="40" r="3" fill="var(--wire)"/><circle cx="216" cy="40" r="3" fill="var(--wire)"/>
             <circle cx="90" cy="390" r="3" fill="var(--wire)"/><circle cx="202" cy="390" r="3" fill="var(--wire)"/><circle cx="250" cy="390" r="3" fill="var(--wire)"/>
             <path class="wire" d="M20 390 V400 M8 400 H32 M12 405 H28 M16 410 H24"/>
+            <path id="tour-glow" hidden/>
             <g class="node" data-node="1" role="button" tabindex="0" aria-label="Punto 1: più 12 volt"><circle cx="54" cy="40" r="16"/><text x="54" y="40">1</text></g>
             <g class="node" data-node="2" role="button" tabindex="0" aria-label="Punto 2: piedino 7"><circle cx="128" cy="110" r="16"/><text x="128" y="110">2</text></g>
             <g class="node" data-node="3" role="button" tabindex="0" aria-label="Punto 3: il condensatore, piedini 6 e 2"><circle cx="118" cy="250" r="16"/><text x="118" y="250">3</text></g>
@@ -331,6 +359,7 @@
               <input id="knob" type="range" min="0" max="100" step="1" value="70" aria-valuetext="70 %">
               <div class="range-limits" aria-hidden="true"><span>0 % · corto acceso</span><span>100 % · lungo acceso</span></div>
             </div>
+            <button type="button" id="tour-open" class="tour-open">Giro guidato · perché questi numeri</button>
             <div class="control" id="fault-control">
               <label for="fault">Il pezzo da rompere</label>
               <select id="fault">
@@ -447,6 +476,7 @@
           <p id="quiz-count" aria-live="polite">0 misure</p>
           <p class="small">La lettura iniziale conta. Aggiungi una misura scegliendo il nero, spostando il potenziometro o cambiando l’oscilloscopio.</p>
           <ol id="measurement-log" aria-label="Le tue misure"></ol>
+          <button type="button" id="tour-help" style="width:100%;margin-bottom:12px">Aiuto da casa · il giro guidato delle misure</button>
           <div id="guess-control"><label for="guess">Il colpevole è…</label><select id="guess"></select></div>
           <button type="button" id="verify" class="primary">Verifica</button>
           <p id="quiz-result" role="status" hidden></p>
@@ -504,6 +534,26 @@
     </nav>
   </div>
 
+  <!-- tour:start -->
+  <div id="tour" hidden>
+    <section class="tour-card" aria-labelledby="tour-title">
+      <div class="tour-head">
+        <button type="button" class="tour-clock" id="tour-clock" aria-label="Pausa">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><circle class="track" cx="20" cy="20" r="16"/><circle class="hand" id="tour-hand" cx="20" cy="20" r="16"/><text id="tour-number" x="20" y="20">1</text></svg>
+        </button>
+        <h2 id="tour-title" aria-live="polite"><span id="tour-count"></span><em id="tour-name" style="font-style:normal"></em></h2>
+        <button type="button" id="tour-close" aria-label="Chiudi il giro guidato">✕</button>
+      </div>
+      <div class="tour-tiles">
+        <div><b>Volt</b><span id="tour-volts"></span></div>
+        <div><b>Ampere</b><span id="tour-amps"></span></div>
+        <div><b>Ohm</b><span id="tour-ohms"></span></div>
+      </div>
+      <p id="tour-text" aria-live="polite"></p>
+      <div class="tour-actions"><button type="button" id="tour-prev">◀ Indietro</button><button type="button" id="tour-pause" aria-pressed="false">⏸ Pausa</button><button type="button" id="tour-next" class="primary">Avanti ▶</button></div>
+    </section>
+  </div>
+  <!-- tour:end -->
   <script>
     (() => {
       'use strict';
@@ -801,13 +851,167 @@
         records.push({ scope: true, text: `Oscilloscopio ${red}–${black} a ${secs(tb)}/div, ${vr / 4} V/div: ${what}${moves ? `; si ripete ogni ${secs(st.period)}` : ''}.` });
         renderLog();
       }
+      // tour:start · Giro guidato. Il motore è uguale in ogni laboratorio; la pagina fornisce tourSteps() e tourApply(step).
+      const tour = (() => {
+        const RING = 2 * Math.PI * 16, calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let steps = [], index = 0, active = false, playing = false, elapsed = 0, last = null, frame = null, liveTimer = null;
+        // Le tre caselle: di norma volt, ampere e ohm; un passo può cambiare le etichette (labels) e tenerle vive (live).
+        function paint(step) {
+          const labels = step.labels || ['Volt', 'Ampere', 'Ohm'];
+          ['volts', 'amps', 'ohms'].forEach((key, i) => { $(`tour-${key}`).previousElementSibling.textContent = labels[i]; $(`tour-${key}`).textContent = step[key]; });
+        }
+        $('tour-hand').style.strokeDasharray = String(RING);
+        const duration = () => 3000 + 50 * steps[index].text.length;
+        const drawClock = () => { $('tour-hand').style.strokeDashoffset = String(RING * (1 - Math.min(1, elapsed / duration()))); };
+        function tick(time) {
+          frame = null;
+          if (!active || !playing) return;
+          if (last !== null) elapsed += Math.min(time - last, 100);
+          last = time; drawClock();
+          if (elapsed >= duration()) {
+            if (index < steps.length - 1) return show(index + 1);
+            playing = false; return renderControls();
+          }
+          frame = requestAnimationFrame(tick);
+        }
+        function run() {
+          if (frame !== null) cancelAnimationFrame(frame);
+          frame = null; last = null;
+          if (active && playing && !document.hidden) frame = requestAnimationFrame(tick);
+        }
+        function renderControls() {
+          $('tour-clock').setAttribute('aria-label', playing ? 'Pausa' : 'Riprendi');
+          $('tour-clock').style.opacity = playing ? '1' : '.55';
+          $('tour-pause').textContent = playing ? '⏸ Pausa' : '▶ Riprendi';
+          $('tour-pause').setAttribute('aria-pressed', String(!playing));
+          $('tour-prev').disabled = index === 0;
+          $('tour-next').textContent = index === steps.length - 1 ? 'Chiudi' : 'Avanti ▶';
+        }
+        function centre(a) {
+          const c = document.querySelector(`[data-node="${a}"] circle`);
+          return [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))];
+        }
+        function show(i) {
+          index = Math.max(0, Math.min(steps.length - 1, i));
+          const step = steps[index];
+          tourApply(step);
+          $('tour-number').textContent = String(index + 1);
+          $('tour-count').textContent = `Passo ${index + 1} di ${steps.length}`;
+          $('tour-name').textContent = step.title;
+          paint(step);
+          clearInterval(liveTimer);
+          liveTimer = step.live ? setInterval(() => { if (active) paint({...step, ...step.live()}); }, 200) : null;
+          $('tour-text').textContent = step.text;
+          const glow = $('tour-glow');
+          const [x1, y1] = centre(step.red), [x2, y2] = centre(step.black);
+          glow.setAttribute('d', step.glow || `M${x1} ${y1} L${x2} ${y2}`);
+          glow.toggleAttribute('hidden', step.red === step.black);
+          elapsed = 0; drawClock(); renderControls(); run();
+          // Il tratto misurato al centro dello spazio libero sopra il pannello.
+          const box = glow.getBoundingClientRect(), free = window.innerHeight - $('tour').firstElementChild.getBoundingClientRect().height;
+          const shift = box.top + box.height / 2 - free / 2;
+          if (Math.abs(shift) > 24) window.scrollBy({top: shift, behavior: calm.matches ? 'instant' : 'smooth'});
+        }
+        // La pausa scelta resta anche al giro dopo: si legge con calma, senza rincorrere l'orologio.
+        const remembered = () => { try { return localStorage.getItem('tour-paused') === '1'; } catch (error) { return false; } };
+        function toggle() {
+          playing = !playing;
+          try { localStorage.setItem('tour-paused', playing ? '0' : '1'); } catch (error) { /* senza memoria: vale solo per questo giro */ }
+          if (playing && elapsed >= duration()) elapsed = 0;
+          renderControls(); run();
+        }
+        function open(autoplay = !calm.matches && !remembered()) {
+          steps = tourSteps(); active = true; playing = Boolean(autoplay);
+          $('tour').hidden = false; document.body.classList.add('tour-on');
+          show(0);
+        }
+        function close() {
+          if (!active) return;
+          active = false; playing = false; run(); clearInterval(liveTimer); liveTimer = null;
+          $('tour').hidden = true; document.body.classList.remove('tour-on'); $('tour-glow').setAttribute('hidden', '');
+        }
+        // Dopo un cambio di guasto o di comando: stessi passi, numeri nuovi.
+        function refresh() { if (active) { steps = tourSteps(); show(index); } }
+        $('tour-clock').addEventListener('click', toggle);
+        $('tour-pause').addEventListener('click', toggle);
+        $('tour-close').addEventListener('click', close);
+        $('tour-prev').addEventListener('click', () => show(index - 1));
+        $('tour-next').addEventListener('click', () => { if (index === steps.length - 1) return close(); show(index + 1); });
+        document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+        document.addEventListener('visibilitychange', run);
+        return {open, close, refresh, show, state: () => ({active, playing, index, steps})};
+      })();
+      window.tour = tour;
+      // Scritture comuni ai passi di ogni laboratorio.
+      const tourNumber = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 1}), tourFine = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 2});
+      const tourOhm = x => !Number.isFinite(x) ? '∞' : x >= 1e6 ? `${tourNumber.format(x / 1e6)} MΩ` : x >= 1e3 ? `${tourNumber.format(x / 1e3)} kΩ` : `${tourNumber.format(x >= 100 ? Math.round(x) : x)} Ω`;
+      const tourAmp = a => { a = Math.abs(a); return a < 1e-7 ? '0 A' : a < 1e-4 ? `${tourNumber.format(a * 1e6)} µA` : a < 1e-2 ? `${tourFine.format(a * 1e3)} mA` : a < .1 ? `${tourNumber.format(a * 1e3)} mA` : a < 1 ? `${Math.round(a * 1e3)} mA` : `${(a < 10 ? tourFine : tourNumber).format(a)} A`; };
+      const tourMilli = v => `${tourFine.format(Math.abs(v) * 1e3)} mV`;
+      const tourTiny = v => Math.abs(v) < .05;
+      let helpUsed = false;
+      // Di norma un passo sposta solo i puntali; nel quiz ogni passo è una misura in più.
+      function tourApply(step) {
+        if (quizActive && !quizRevealed) helpUsed = true;
+        if (step.apply) step.apply();
+        else if (red !== step.red || black !== step.black) window.setProbes(step.red, step.black);
+      }
+      // tour:end
+
+      // I passi del giro: qui tutto pulsa mille volte al secondo e il tester legge medie. Ogni testo spiega di che cosa è media quel numero.
+      // Nel quiz («aiuto da casa») il testo ragiona solo su ciò che gli strumenti leggono, senza nominare il guasto.
+      function tourSteps() {
+        const hidden = quizActive && !quizRevealed, st = state(fault, p), m = st.motor;
+        const steps = [];
+        const M = (r, b) => periodMean(fault, p, r, b), wave = (r, b) => periodSwing(fault, r, b) > .5;
+        const add = (r, b, title, a, o, text, labels) => steps.push({red: r, black: b, title, volts: volts(M(r, b)), amps: a, ohms: o, text, labels});
+        const lab = text => hidden ? '' : ` ${text}`;
+        const pct = x => `${tourNumber.format(Math.round(x * 100))} %`;
+
+        const cap = M(3, 7);
+        add(3, 7, 'Il condensatore · 3 → 7', '—', '—', wave(3, 7)
+          ? `${volts(cap)}, fermo sul tester: ma è una media. Il condensatore va su e giù fra un terzo e due terzi di 12 V, 4 e 8 V, più di cento volte al secondo: è l’altalena del 555, quella che fa il tempo. Il tester non la segue; l’oscilloscopio sì.`
+          : `${volts(cap)}, fermo davvero: anche l’oscilloscopio qui vede una riga piatta. Al condensatore non arriva carica. Sotto un terzo dell’alimentazione il 555 tiene l’uscita alta, e aspetta una salita che non arriva.`);
+
+        const out = M(4, 7), duty = (out - VL) / (VH - VL);
+        add(4, 7, 'L’uscita del 555 · 4 → 7', hidden ? '?' : st.run ? `${sig3(st.hz)} Hz` : '0 Hz', pct(duty), wave(4, 7)
+          ? `${volts(out)}: un’altra media. L’uscita sta o a 10,4 V o a 0,1 V, mai a metà: per fare ${volts(out)} di media deve stare alta il ${pct(duty)} del tempo. È questo il PWM: non si abbassa la tensione, si accorcia il tempo. Il tester, senza saperlo, misura proprio quella percentuale.`
+          : `${volts(out)}, e non è una media: l’uscita è ferma alta. Il 555 non oscilla più, e tiene acceso tutto quello che comanda, sempre.`,
+          ['Volt', 'Frequenza', 'Acceso']);
+
+        const gate = M(5, 7);
+        add(5, 7, 'Il gate · 5 → 7', '0 A', '100 Ω', Math.abs(gate - out) < .1
+          ? `${volts(gate)}: come l’uscita, a un centesimo. Fra i due c’è la resistenza da 100 Ω, e non trattiene quasi niente perché un gate, a regime, non chiede corrente: la corrente passa solo negli istanti in cui l’onda sale e scende.`
+          : `${volts(gate)}, mentre l’uscita del 555 ne ha ${volts(out)} di media. Il comando parte e non arriva: si perde fra il punto 4 e il gate. Senza comando il gate lo tiene a zero la resistenza verso massa, e il MOSFET resta spento.`);
+
+        const drain = M(6, 7), dwave = wave(6, 7);
+        add(6, 7, 'Il drain · 6 → 7', hidden ? '?' : tourAmp(m.avg), '—', dwave
+          ? `${volts(drain)} di media. Il drain è lo specchio del motore: quando il MOSFET è acceso scende quasi a zero e il motore ha tutti i 12 V; quando è spento risale. Quello che manca a 12 V è la media sul motore.${drain > periodMean('ok', p, 6, 7) + 1 ? ` Da sano, con la manopola così, sarebbero ${volts(periodMean('ok', p, 6, 7))}: qui è più alto, e il motore riceve poco. E il tester non vede i picchi: metti l’oscilloscopio a 20 V per divisione e guarda che cosa succede a ogni spegnimento.` : ''}`
+          : drain > 6 ? `${volts(drain)}, fermo: il MOSFET non si accende mai. Al motore non arriva niente.${Math.abs(gate - out) < .1 ? '' : ' Coerente col gate a zero: il MOSFET è sano, è senza comando.'}`
+          : `${volts(drain)}, fermo: il MOSFET conduce sempre e il motore ha tutti i 12 V, in continua. ${wave(5, 7) ? 'Ma il gate fa la sua onda: il comando di spegnersi arriva, e il MOSFET non obbedisce più.' : 'Coerente col gate, che è sempre alto: il MOSFET obbedisce, è il comando che non pulsa.'}`);
+
+        const mot = M(1, 6);
+        add(1, 6, 'Il motore · 1 → 6', hidden ? '?' : tourAmp(m.avg), pct(Math.max(0, m.speed)), m.mode === 'off' || mot < .05
+          ? `${volts(mot)}: sul motore niente tensione, niente corrente. Fermo e muto.`
+          : m.E <= 0 ? `${volts(mot)} di media: troppo pochi per vincere l’attrito. Il motore prova a partire a ogni impulso e non ci riesce: ronza da fermo.`
+          : `${volts(mot)} di media sul motore: la sua velocità è il ${pct(m.speed)} del massimo.${lab(`La corrente media è ${tourAmp(m.avg)}, quella che serve a vincere l’attrito${dwave ? '; la bobina del motore la tiene quasi costante fra un impulso e l’altro, e a ogni spegnimento la fa girare nel diodo' : ''}.`)}${dwave ? ' Il fischio che senti è la frequenza del PWM.' : ' Niente fischio: è corrente continua, non più impulsi.'}`,
+          ['Volt', 'Ampere', 'Velocità']);
+
+        if (st.run) add(3, 7, 'Il tempo · chi lo decide', hidden ? '?' : secs(st.high), hidden ? '?' : secs(st.low), hidden
+          ? 'Il condensatore si carica da un lato del potenziometro e si scarica dall’altro, grazie ai due diodi: girando la manopola allunghi un tempo e accorci l’altro, e la frequenza resta quasi ferma. Da sano, con 10 nF, il giro dura meno di un millesimo di secondo: circa 1200 Hz. Misuralo con l’oscilloscopio: un giro dieci volte più lungo vuol dire un condensatore dieci volte più grande.'
+          : `Il condensatore da ${tourNumber.format(st.c * 1e9)} nF si carica attraverso ${tourOhm(st.rch)} in ${secs(st.high)} e si scarica attraverso ${tourOhm(st.rdis)} in ${secs(st.low)}: i due diodi separano le due strade, una per lato del potenziometro. Girando la manopola allunghi un tempo e accorci l’altro: la somma resta ${secs(st.period)}, ${sig3(st.hz)} Hz.`,
+          ['Volt', 'Acceso', 'Spento']);
+
+        if (!hidden) add(6, 7, `In breve · ${faultLabels[fault]}`, tourAmp(m.avg), pct(Math.max(0, m.speed)), explain(), ['Volt', 'Ampere', 'Velocità']);
+        return steps;
+      }
       window.setProbes = (r, b) => { checkProbe(r); checkProbe(b); red = r; black = b; nextProbe = 'red'; update(); recordMeasurement(); };
-      window.setKnob = v => { checkKnob(v); const changed = v !== p; p = v; update(); if (changed) recordMeasurement(); };
+      window.setKnob = v => { checkKnob(v); const changed = v !== p; p = v; update(); if (changed) recordMeasurement(); tour.refresh(); };
       window.setTimebase = s => { tb = s; update(); recordScope(); };
       window.setRange = v => { vr = v; update(); recordScope(); };
       function leaveQuiz() { quizActive = false; quizRevealed = false; window.quizFault = null; $('quiz-panel').hidden = true; $('quiz').hidden = false; }
-      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; $('bench-result').hidden = true; update(); };
+      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; $('bench-result').hidden = true; update(); tour.refresh(); };
       function selectProbe(color, point) {
+        tour.close();
         if (color === 'red') { red = point; nextProbe = 'black'; update(); }
         else { black = point; nextProbe = 'red'; update(); recordMeasurement(); }
       }
@@ -828,6 +1032,7 @@
       $('fault').addEventListener('input', () => window.setFault($('fault').value));
       $('guess').innerHTML = $('fault').innerHTML;
       function startQuiz() {
+        tour.close(); helpUsed = false;
         quizActive = true; quizRevealed = false; records = [];
         fault = faultNames[Math.floor(Math.random() * faultNames.length)]; window.quizFault = fault;
         p = 0.7; red = 6; black = 7; nextProbe = 'red'; tb = 0.0002; vr = 20;
@@ -859,7 +1064,10 @@
       $('test-diode').addEventListener('click', () => showBench('diode'));
       $('test-mosfet').addEventListener('click', () => showBench('mosfet'));
       window.quizVerdict = (guess, truth) => guess === truth ? 'Giusto!' : MOSFET_SHORT(guess) && MOSFET_SHORT(truth) ? 'Quasi: il MOSFET è in corto, ma guarda anche il diodo.' : 'Non è questo.';
+      $('tour-open').addEventListener('click', () => tour.open());
+      $('tour-help').addEventListener('click', () => tour.open());
       $('verify').addEventListener('click', () => {
+        tour.close();
         quizRevealed = true;
         const hints = {
           ok: ' Nessuno scarto: il circuito è sano.',
@@ -871,6 +1079,7 @@
           'diode-dead': ' La prova: misure da MOSFET in corto, ma a circuito spento il diodo del motore non c’è. È lui la causa: il MOSFET è la vittima.'
         };
         $('quiz-result').textContent = `${window.quizVerdict($('guess').value, fault)} ${faultLabels[fault]}. Le barre arancioni segnalano le letture che si scostano da sano di almeno 0,30 V.${hints[fault] || ''}`;
+        if (helpUsed) $('quiz-result').textContent += ' Hai usato l’aiuto da casa.';
         $('quiz-result').hidden = false; $('again').hidden = false; $('verify').hidden = true; $('guess-control').hidden = true;
         update(); renderLog();
         const evidence = [];
@@ -892,7 +1101,7 @@
         }
         $('quiz-evidence').hidden = false;
       });
-      $('exit-quiz').addEventListener('click', () => { leaveQuiz(); update(); });
+      $('exit-quiz').addEventListener('click', () => { tour.close(); leaveQuiz(); update(); });
       window.addEventListener('resize', drawLeads);
       document.addEventListener('visibilitychange', () => { last = null; schedule(); });
       if (typeof ResizeObserver !== 'undefined') new ResizeObserver(drawLeads).observe($('bench'));
