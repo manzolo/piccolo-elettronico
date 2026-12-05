@@ -79,7 +79,7 @@ Lasciati come sono, perché dichiarati nella pagina o sotto l'1–3 %:
 - PNP, emettitore–base interrotto: stesso schema del transistor (il termine di trasporto resta), ma qui il collettore
   non va mai sopra la base e la corrente in gioco è 10⁻¹⁴ A: nessuna lettura cambia.
 
-## Giro guidato («aiuto da casa») ⬜
+## Giro guidato («aiuto da casa») ✅ nei 25 laboratori
 
 Chiesto da Andrea il 2026-12-05: un giro che misura il circuito tratto per tratto e spiega perché ci sono quei volt,
 quegli ampere, quegli ohm, con un orologio che lo fa avanzare; richiamabile quando serve, anche nel quiz.
@@ -94,7 +94,14 @@ quegli ampere, quegli ohm, con un orologio che lo fa avanzare; richiamabile quan
 - ✅ Sezione 1: resistenze, diodo (con i due passi della prova diodi), transistor (prima il ramo di base, poi quello
   del LED, con la saturazione), condensatore (riparte da scarico, caselle vive con il tempo), bobina (il colpo
   all'apertura acquisito dall'oscilloscopio). Tre casi noti per laboratorio.
-- ⬜ Sezioni 2, 3 e 4 e i tre laboratori di sezione.
+- ✅ Sezione 2: trasformatore, ponte, Zener, 7805, fusibile, NTC e varistore (a spina staccata, in ohm, più la NTC a
+  caldo e la lente), alimentatore completo (secondario, dopo il ponte, ripple, caduta e calore del 7805, uscita).
+- ✅ Sezione 3: MOSFET (il gate appeso che il tester scarica), PNP, relè (col colpo all'apertura), fotoaccoppiatore
+  (la barriera), potenziometro, laboratorio del relè (i due lati).
+- ✅ Sezione 4: 555 (caselle vive, «il tempo, chi lo decide»), PWM (le medie e il duty), operazionale (picco-picco e
+  guadagno), quarzo (la sonda è un pezzo del circuito), buzzer e altoparlante, lampeggiatore.
+  Tre casi noti per laboratorio (numeri da sano, un guasto, «nel quiz non nomina il guasto»): 837 casi in tutto.
+- ⬜ Le schede dei componenti (quelle senza guasti): da proporre ad Andrea, non iniziate.
 
 ## Guasti a catena (2026-12-05)
 
