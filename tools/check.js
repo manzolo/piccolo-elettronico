@@ -972,6 +972,10 @@ const cards = {
     { name: 'quiz: MOSFET in corto per il guasto a catena è «quasi»', fn: "/^Quasi/.test(quizVerdict('mosfet-short','diode-dead')) && /^Quasi/.test(quizVerdict('diode-dead','mosfet-short')) && quizVerdict('diode-missing','diode-dead') === 'Non è questo.'", value: true },
     { name: 'prova del diodo a circuito spento, nel quiz, finisce nel registro', fn: "(Math.random = () => 6.5/7, document.getElementById('quiz').click(), document.getElementById('test-diode').click(), quizFault === 'diode-dead' && /piazzole vuote/.test(document.getElementById('measurement-log').textContent))", value: true },
     { name: 'la spiegazione del guasto a catena: il nuovo MOSFET fa la stessa fine', fn: "(setFault('diode-dead'), /stessa fine/.test(document.getElementById('fault-explanation').textContent))", value: true },
+    // Revisione dei guasti (2026-12-05): col condensatore da 100 nF, agli estremi della manopola la velocità non cambia
+    // (motore fermo al 2 %, al massimo al 99 %): la spiegazione non deve dire «al 0 % invece del 0 %».
+    { name: '100 nF agli estremi: niente «al X % invece del X %»', fn: "(setFault('c-big'), [0, 100].every(k => (setKnob(k / 100), (t => !/al (\\d+) % invece del \\1 %/.test(t) && /resta quella di prima/.test(t))(document.getElementById('fault-explanation').textContent))))", value: true },
+    { name: '100 nF al 70 %: 86 % invece del 64 %, la corrente si ferma', fn: "(setFault('c-big'), setKnob(0.7), (t => /al 86 % invece del 64 %/.test(t) && /fa in tempo a fermarsi/.test(t) && /124 Hz invece di 1240/.test(t))(document.getElementById('fault-explanation').textContent))", value: true },
   ],
   // Operazionale, scheda: LM358 a 12 V, uscita fra 5 mV e 10,5 V. Conti a mano:
   //   comparatore, meno a 12 × 10 ÷ 40 = 3 V: sensore 3,01 V → 10,5 V e LED con (10,5 − 2) ÷ 1 kΩ = 8,5 mA;
@@ -1046,6 +1050,9 @@ const cards = {
     { name: 'quiz: il LED resta, è quello che si vede al banco', fn: "(Math.random = () => 1.5 / 5, document.getElementById('quiz').click(), /spento/.test(document.getElementById('observed').textContent))", value: true },
     { name: 'movimento ridotto: col clock il LED resta acceso fermo', reducedMotion: 'reduce', fn: "(setFault('ok'), getComputedStyle(document.getElementById('led-glow')).animationName === 'none' && Math.abs(+getComputedStyle(document.getElementById('led-glow')).opacity - 0.55) < 0.01)", value: true },
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
+    // Revisione dei guasti (2026-12-05): coi 68 pF la spiegazione citava solo l'ampiezza senza strumenti (2,03 V) mentre
+    // oscilloscopio e tabella, con la sonda ×10 su XIN, mostrano 1,64 V (da sano 3,93): ora dice tutte e due, coi numeri di scopeRead.
+    { name: '68 pF: la spiegazione dà l’ampiezza senza strumenti e quella con la sonda ×10, uguale alla tabella', fn: "(setFault('caps-big'), (t => /senza strumenti attaccati 2,03 V/.test(t) && t.includes(scopeRead('caps-big', 2, 'x10').vpp.toFixed(2).replace('.', ',') + ' invece di ' + scopeRead('ok', 2, 'x10').vpp.toFixed(2).replace('.', ',')) && /1,64 invece di 3,93/.test(t))(document.getElementById('fault-explanation').textContent))", value: true },
   ],
   // Sezione 4: buzzer e altoparlante. Conti a parte in Python (5 V, 47 Ω, transistor acceso 1 Ω; attivo ≈ 200 Ω,
   // passivo 16 Ω, altoparlante 7 Ω in continua; passivo risonante a 2,7 kHz con Q 4, altoparlante passa-alto a 350 Hz, Q 0,7).
@@ -1079,6 +1086,12 @@ const cards = {
     { name: 'quiz: le prove al banco finiscono nel registro', fn: "(document.getElementById('quiz').click(), runBench('cone'), [...document.querySelectorAll('#measurement-log li')].some(li => /Al banco: Il cono/.test(li.textContent)))", value: true },
     { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
     { name: 'oscilloscopio sul collettore: il tempo va solo avanti, e il colpo dura il suo plateau', fn: "['ok','cone-blocked','buzzer-reversed','passive-buzzer'].every(f => (pts => pts.every((q, k) => k === 0 || q[0] >= pts[k - 1][0]))(scopeTrace(f, true, 4)))", value: true },
+    // Revisione dei guasti (2026-12-05): a comando spento la spiegazione del buzzer al contrario diceva «Q1 è acceso» e
+    // «il buzzer ha i 5 V ai capi», mentre la tabella mostra 0 V sul buzzer. Sul collettore il tester (10 MΩ) fa partitore
+    // coi 100 kΩ del buzzer al contrario: 5 × 10 ÷ 10,1 = 4,95 V. Cono bloccato: a comando spento non c'è nessun ronzio.
+    { name: 'buzzer al contrario, comando spento: collettore di Q1 a 4,95 V (partitore col tester)', fn: "measure(2, 6, 'buzzer-reversed', false)", value: 5 * 10 / 10.1, tol: 0.005 },
+    { name: 'buzzer al contrario, comando spento: la spiegazione non dice «Q1 è acceso»', fn: "(setFault('buzzer-reversed'), setCommand(false), (t => /Comando spento/.test(t) && /4,95 V invece di 5,00 V/.test(t) && !/Q1 è acceso/.test(t))(document.getElementById('fault-explanation').textContent))", value: true },
+    { name: 'cono bloccato, comando spento: niente ronzio nella spiegazione', fn: "(setFault('cone-blocked'), setCommand(false), (t => /Comando spento/.test(t) && !/fa solo un ronzio/.test(t))(document.getElementById('fault-explanation').textContent)) && (setCommand(true), /ronzio debole/.test(document.getElementById('fault-explanation').textContent))", value: true },
   ],
   'blinker-lab.html': [
     { name: 'sano: condensatore fra 3,142 e 5,864 V, piedino 7 fino a 8,59 V (simulazione Python)', fn: "(m => Math.abs(m.min - 3.142) < 0.004 && Math.abs(m.max - 5.864) < 0.004 && Math.abs(m.avg - 4.512) < 0.003)(measure(3,8)) && Math.abs(measure(2,8).max - 8.590) < 0.004", value: true },
