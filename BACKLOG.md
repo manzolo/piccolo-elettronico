@@ -38,6 +38,14 @@ Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si a
   scelte prese da sole sono nel piano, sotto, e vanno riviste da lui. Rivista da Codex (29 punti, sotto). PDF e file
   unico della sezione 3 inviati il 2026-12-04.
 
+## Revisione dei guasti, laboratorio per laboratorio ⬜
+
+Chiesta da Andrea il 2026-12-05: ogni lettura di ogni guasto, in tutti i 25 laboratori, deve corrispondere alla
+fisica, un guasto alla volta (niente tensione dove c'è solo corrente e viceversa, «Al banco» e spiegazione d'accordo
+coi numeri, «da sano» davvero sano). Preparata la lettura completa di tutti i guasti; Codex si è fermato al limite
+d'uso dopo il primo punto (la temperatura in protezione termica, corretta). La finisce Claude, con un conto
+indipendente e un caso noto per ogni difetto.
+
 ## Guasti a catena (2026-12-05)
 
 Chiesti da Andrea: un pezzo rotto che ne fa saltare un altro. Si scrivono come tali («A catena: …»), con la causa e il
