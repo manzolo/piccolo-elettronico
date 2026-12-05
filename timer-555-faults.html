@@ -515,7 +515,7 @@
       const diff = (fault, r, b, t) => { const v = nodes(fault, t).v; return v[r - 1] - v[b - 1]; };
       // Il tester: una lettura è la media degli ultimi 100 ms.
       // Se il giro è molto più corto dei 100 ms, il tester integra tanti giri: legge la media vera.
-      // Altrimenti si campiona la finestra, con almeno 40 campioni per giro.
+      // Altrimenti si campiona la finestra, con almeno 1000 campioni per giro.
       // Media su un giro: la parte alta e quella bassa ciascuna col suo peso, così il gradino cade nel punto giusto.
       function periodMean(fault, r, b) {
         const p = parts(fault), n = 200; let hi = 0, lo = 0;
@@ -528,15 +528,21 @@
       function reading(fault, r, b, t) {
         const p = parts(fault);
         if (p.state === 'run' && p.period < 0.002) return periodMean(fault, r, b);
-        const n = p.state === 'run' ? Math.min(4000, Math.max(80, Math.ceil(0.1 / p.period * 40))) : 1;
+        const n = p.state === 'run' ? Math.min(20000, Math.max(1000, Math.ceil(0.1 / p.period * 1000))) : 1;
         let s = 0;
         for (let k = 0; k < n; k++) s += diff(fault, r, b, t - 0.1 * (k + 0.5) / n);
         return s / n;
       }
       window.reading = reading;
       // Fra cosa salta il numero: la lettura più bassa e la più alta su un giro, e la media vera.
+      const measured = new Map();
       window.measure = (r, b, fault = 'ok') => {
         checkProbe(r); checkProbe(b);
+        const key = `${r}|${b}|${fault}`;
+        if (!measured.has(key)) measured.set(key, measureNow(r, b, fault));
+        return measured.get(key);
+      };
+      const measureNow = (r, b, fault) => {
         const p = parts(fault);
         if (p.state !== 'run') { const v = diff(fault, r, b, 0); return { min: v, max: v, avg: v }; }
         let lo = Infinity, hi = -Infinity; const n = 240;

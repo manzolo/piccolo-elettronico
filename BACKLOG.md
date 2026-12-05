@@ -246,7 +246,10 @@ Quello che si vede solo con l'oscilloscopio.
 | ✅ | Quarzo: il diapason del circuito digitale | quarzo morto (niente clock), condensatori di carico sbagliati |
 | ✅ | Buzzer e altoparlante | bobina aperta, cono bloccato |
 
-**Laboratorio di sezione**: il lampeggiatore con il 555 visto con l'oscilloscopio.
+✅ **Laboratorio di sezione** (`blinker-lab.html`): il lampeggiatore col 555 che accende un LED e, attraverso un NPN, un
+buzzer attivo; multimetro e oscilloscopio a due canali (le sonde rispetto alla massa). Guasti: condensatore secco, R2
+interrotta, reset a massa, LED girato, resistenza di base interrotta, transistor interrotto (si distingue dalla base
+interrotta solo misurando la base).
 
 #### Piano di lavoro (scritto la notte del 2026-12-05; Andrea dorme, decisioni prese da Claude, da rivedere)
 

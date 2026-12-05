@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Il laboratorio di sezione, offline: un 555 che fa lampeggiare un LED e suonare un buzzer attraverso un transistor. Multimetro e oscilloscopio a due canali; sei guasti da trovare.">
+  <title>Laboratorio di sezione: il lampeggiatore · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+      /* Estensioni del laboratorio; i componenti comuni sono quelli di Resistenza. */
+    :root { --probe-red: #b52e30; --probe-black: #253743; }
+    @media (prefers-color-scheme: dark) {
+      :root { --probe-red: #ff8587; --probe-black: #cad7e2; }
+    }
+    [hidden] { display: none !important; }
+    button, select { font: inherit; color: var(--ink); }
+    button, select { min-height: 44px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+    button { padding: 8px 12px; cursor: pointer; touch-action: manipulation; }
+    button:hover { border-color: var(--accent); }
+    button:focus-visible, select:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    select { display: block; width: 100%; min-width: 0; padding: 10px 28px 10px 8px; font-size: 14px; }
+    .bench { position: relative; margin-bottom: 24px; }
+    .experiment > .section-label { padding-inline: 16px; }
+    .circuit { padding: 0; }
+    .circuit text { font-size: 13px; }
+    .circuit .value { font-size: 14px; }
+    .node { cursor: pointer; touch-action: manipulation; }
+    .node circle { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+    .node text { fill: var(--ink); font-size: 17px; font-weight: 750; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .node.red circle { stroke: var(--probe-red); stroke-width: 4; }
+    .node.black circle { stroke: var(--probe-black); stroke-width: 4; }
+    .node.red.black circle { stroke: var(--probe-red); stroke-dasharray: 6 4; }
+    .switch-hit { cursor: pointer; }
+    .controls { padding-inline: 16px; }
+    .control label { margin-bottom: 5px; }
+    .switch-button { width: 100%; margin-bottom: 14px; font-weight: 650; }
+    .switch-button[aria-pressed="true"] { background: var(--repair-bg); border-color: var(--accent); }
+    .help { margin: 0 0 10px; font-size: 15px; }
+    .probe-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+    .probe-row button { padding: 6px 0; min-width: 0; font-weight: 700; }
+    .probe-label { font-size: 14px; margin: 10px 0 5px; }
+    .red-label { color: var(--probe-red); }
+    .black-label { color: var(--probe-black); }
+    [data-red][aria-pressed="true"] { background: var(--current-soft); border: 2px solid var(--probe-red); }
+    [data-black][aria-pressed="true"] { background: var(--repair-bg); border: 2px solid var(--probe-black); }
+    .small { font-size: 14px; color: var(--muted); }
+    #next-probe { margin-top: 10px; }
+    .meter { border: 2px solid var(--line); position: relative; }
+    .meter-top, .ports { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .meter-top { font-size: 14px; }
+    .meter-top strong { font-size: 21px; }
+    .meter #big { font-size: clamp(44px, 13vw, 56px); white-space: nowrap; }
+    .ports { margin-top: 15px; font-size: 12px; }
+    .jack { display: inline-block; vertical-align: middle; width: 15px; height: 15px; border: 3px solid var(--surface); border-radius: 50%; box-shadow: 0 0 0 2px currentColor; margin: 3px 6px; background: currentColor; }
+    #leads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; }
+    .lead { fill: none; stroke: var(--probe-cable-stroke, currentColor); stroke-width: var(--probe-cable-width, 2.6px); stroke-linecap: round; stroke-linejoin: round; }
+    .red-lead { color: var(--probe-red); }
+    .black-lead { color: var(--probe-black); }
+    .probe-cable-outline { --probe-cable-stroke: var(--wire); --probe-cable-width: 3.8px; opacity: .65; }
+    .probe-body, .probe-guard { fill: currentColor; stroke: var(--wire); stroke-width: .6; stroke-linejoin: round; }
+    .probe-metal { fill: url(#probe-metal); stroke: var(--wire); stroke-width: .45; stroke-linejoin: round; }
+    .probe-shine { fill: url(#probe-shine); stroke: none; }
+    .probe-ribs { fill: none; stroke: var(--surface); stroke-width: .65; stroke-linecap: round; opacity: .45; }
+    .probe-boot, .probe-boot-outline { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; }
+    .probe-boot-outline { stroke: var(--wire); stroke-width: 4.4; }
+    .measurements { padding: 18px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 14px; margin-top: 10px; }
+    th, td { padding: 10px 4px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+    thead th { color: var(--muted); font-size: 12px; }
+    th:first-child { width: 46%; text-align: left; }
+    tbody th { font-weight: 550; }
+    tbody th span { display: block; font-size: 12px; color: var(--muted); }
+    tr.changed { background: var(--current-soft); }
+    tr.evidence th { box-shadow: inset 3px 0 var(--current); padding-left: 9px; }
+    .legend { margin-top: 10px; font-size: 12px; color: var(--muted); }
+    #fault-explanation { margin-top: 14px; font-size: 15px; }
+    .golden-rule { font-size: 22px; font-weight: 700; line-height: 1.4; margin: 12px 0; }
+    .repair ol { padding-left: 20px; margin: 0; font-size: 15px; }
+    .repair li + li { margin-top: 6px; }
+    .quiz-section { margin: 24px 0; padding: 18px 16px; border: 1px solid var(--line); border-radius: var(--radius); }
+    .primary { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 650; }
+    #quiz { width: 100%; margin-top: 12px; }
+    #quiz-panel > * + * { margin-top: 12px; }
+    #measurement-log { padding-left: 22px; max-height: 220px; overflow-y: auto; font-size: 14px; }
+    #measurement-log li { padding: 5px 2px; }
+    #measurement-log .evidence { background: var(--current-soft); border-left: 3px solid var(--current); }
+    .quiz-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    #quiz-result { font-weight: 650; }
+    details { margin-top: 22px; font-size: 14px; color: var(--muted); }
+    summary { cursor: pointer; min-height: 44px; color: var(--accent); }
+  </style>
+
+<style>
+    .probe-row { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    .probe-row button { padding: 6px 0; font-size: 15px; }
+    :root { --led: #ed3b2e; --screen: #0f1a1d; --screen-grid: rgba(150, 205, 200, .13); --trace: #ffa65f; --glow: rgba(255, 166, 95, .55); }
+    @media (prefers-color-scheme: dark) { :root { --led: #ff6b5e; } }
+    .chip { fill: var(--surface); stroke: var(--wire); stroke-width: 2.5; }
+    .chip-name { fill: var(--ink); font-size: 18px; font-weight: 750; }
+    .pin-num { font-size: 11px; fill: var(--muted); }
+    .led-body { fill: var(--surface); stroke: var(--wire); stroke-width: 2.5; stroke-linejoin: round; }
+    .led-body.lit { fill: var(--led); stroke: var(--led); }
+    .meter-range { margin-top: 4px; font-size: 16px; font-weight: 650; color: var(--ink); min-height: 1.5em; }
+    .scope { margin: 20px 0; padding: 16px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .scope-screen { fill: var(--screen); }
+    .scope .grid { stroke: var(--screen-grid); stroke-width: 1; fill: none; }
+    .scope svg text { fill: #a9c4c6; font-size: 11px; }
+    #scope-ghost { fill: none; stroke: var(--trace); stroke-width: 2.2; opacity: .22; stroke-linejoin: round; }
+    #scope-trace { fill: none; stroke: var(--trace); stroke-width: 2.4; stroke-linejoin: round; filter: drop-shadow(0 0 3px var(--glow)); }
+    #scope-band { fill: var(--trace); opacity: .55; }
+    .timebase { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+    .timebase button { padding: 6px 2px; font-size: 14px; font-weight: 650; }
+    .timebase button[aria-pressed="true"] { background: var(--water); border-color: var(--accent); }
+    .scope-real { margin: 14px 0 0; padding: 14px 16px; border: 2px solid var(--probe-black); border-radius: var(--radius); background: var(--surface); }
+    .scope-real h3 { margin: 0 0 6px; font-size: 16px; }
+    .scope-real ul { margin: 0; padding-left: 20px; font-size: 15px; }
+    .scope-real li + li { margin-top: 4px; }
+    #observed { margin: 0 0 6px; font-size: 16px; color: var(--ink); font-weight: 600; }
+    td { font-size: 13px; }
+    :root { --trace2: #7fd8e6; --glow2: rgba(127, 216, 230, .5); }
+    #scope-ghost2 { fill: none; stroke: var(--trace2); stroke-width: 2.2; opacity: .22; stroke-linejoin: round; }
+    #scope-trace2 { fill: none; stroke: var(--trace2); stroke-width: 2.4; stroke-linejoin: round; filter: drop-shadow(0 0 3px var(--glow2)); }
+    .ch-label { margin-top: 10px; font-size: 14px; font-weight: 700; }
+    .ch1-label { color: #c25a12; } .ch2-label { color: #1d7f8f; }
+    @media (prefers-color-scheme: dark) { .ch1-label { color: var(--trace); } .ch2-label { color: var(--trace2); } }
+    .ch-row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
+    .ch-row button { padding: 6px 0; font-size: 15px; }
+    .ch-row button[aria-pressed="true"] { background: var(--water); border-color: var(--accent); }
+    .buzzer-body { fill: var(--wire); }
+    .sound-wave { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
+    .npn-ring { fill: none; stroke: var(--wire); stroke-width: 1.5; }
+</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar"><a href="index.html">← Indice</a><span>Il piccolo elettronico</span></header>
+    <main>
+      <div class="intro">
+        <h1>Laboratorio di sezione: il lampeggiatore</h1>
+        <p>Il 555 della scheda, a 9 V, con R1 da 10 kΩ, R2 da 68 kΩ e 10 µF: circa un giro al secondo. L’uscita accende un LED e, attraverso 4,7 kΩ, un transistor NPN che fa suonare un buzzer attivo. Guarda, ascolta, misura col tester e con l’oscilloscopio a due canali, trova il colpevole.</p>
+      </div>
+
+      <div class="bench" id="bench">
+        <section class="experiment" aria-label="Laboratorio di sezione">
+          <h2 class="section-label">Segui il circuito · otto punti</h2>
+          <svg id="circuit" class="circuit" viewBox="0 0 360 470" role="group" aria-labelledby="circuit-title circuit-description">
+            <title id="circuit-title">Un 555 a 9 volt che fa lampeggiare un LED e suonare un buzzer attraverso un transistor</title>
+            <desc id="circuit-description">Dal più dei 9 volt, R1 da 10 kiloohm va al piedino 7; da lì R2 da 68 kiloohm va ai piedini 6 e 2, dove il condensatore da 10 microfarad va a massa. L’uscita, piedino 3, accende un LED attraverso 470 ohm e, attraverso 4,7 kiloohm, la base di un transistor NPN. Il collettore del transistor tira giù il buzzer attivo, che ha l’altro capo sul più. Gli otto cerchi sono punti di misura: 1 il più, 2 il piedino 7, 3 il condensatore, 4 l’uscita, 5 il LED, 6 la base, 7 il collettore, 8 la massa.</desc>
+            <path class="wire" d="M30 224 V50 H338 M30 256 V430 H338"/>
+            <circle class="wire" cx="30" cy="240" r="16" fill="var(--surface)"/>
+            <text class="polarity" x="24" y="237" style="font-size:14px">+</text><text class="polarity" x="25" y="253" style="font-size:14px">−</text>
+            <text class="value" x="52" y="246">9 V</text>
+            <path class="wire" d="M95 50 V70 M95 115 V160 M95 205 V272 M95 284 V430"/>
+            <rect class="wire component" x="85" y="70" width="20" height="45"/>
+            <text class="value" x="111" y="90">R1</text><text x="111" y="105" style="font-size:12px">10 kΩ</text>
+            <rect class="wire component" x="85" y="160" width="20" height="45"/>
+            <text class="value" x="111" y="182" style="font-size:13px">R2</text><text x="111" y="197" style="font-size:11px">68 kΩ</text>
+            <path class="wire" d="M77 272 H113 M77 284 H113"/>
+            <text class="value" x="119" y="282" style="font-size:13px">C</text><text x="119" y="297" style="font-size:11px">10 µF</text>
+            <path class="wire" d="M95 140 H160 M95 240 H142 V225 H160 M142 240 V255 H160"/>
+            <circle cx="95" cy="140" r="3.5" fill="var(--wire)"/><circle cx="95" cy="240" r="3.5" fill="var(--wire)"/>
+            <rect class="chip" x="160" y="110" width="80" height="190" rx="6"/>
+            <text x="200" y="205" text-anchor="middle" class="chip-name">555</text>
+            <text x="166" y="144" class="pin-num">7</text><text x="166" y="229" class="pin-num">6</text><text x="166" y="259" class="pin-num">2</text>
+            <text x="180" y="124" class="pin-num">8</text><text x="220" y="124" class="pin-num">4</text>
+            <text x="182" y="294" class="pin-num">1</text><text x="222" y="294" class="pin-num">5</text>
+            <text x="230" y="176" class="pin-num">3</text>
+            <path class="wire" d="M185 50 V110 M225 50 V110 M190 300 V430 M230 300 V340 M222 340 H238 M222 346 H238 M230 346 V430"/>
+            <text x="219" y="372" text-anchor="end" style="font-size:10px">10 nF</text>
+            <path class="wire" d="M240 180 H298 M256 180 V206 M256 240 V276 M256 296 V430"/>
+            <circle cx="256" cy="180" r="3.5" fill="var(--wire)"/>
+            <rect class="wire component" x="248" y="206" width="16" height="34"/>
+            <text x="268" y="222" style="font-size:11px">470</text><text x="268" y="236" style="font-size:11px">Ω</text>
+            <g id="led">
+              <circle id="led-glow" cx="256" cy="286" r="18" fill="var(--led)" opacity="0"/>
+              <path id="led-body" class="led-body" d="M246 276 H266 L256 294 Z"/>
+              <path class="wire" d="M246 296 H266"/>
+            </g>
+            <path class="wire" d="M298 180 V280 M298 316 V350 H318"/>
+            <rect class="wire component" x="290" y="280" width="16" height="36"/>
+            <text x="310" y="300" style="font-size:9px">4,7 kΩ</text>
+            <circle class="npn-ring" cx="328" cy="350" r="21"/>
+            <path class="wire" d="M318 334 V366" style="stroke-width:3.5"/>
+            <path class="wire" d="M318 342 L338 328 V126 M318 358 L338 372 V430 M338 50 V94"/>
+            <path d="M338 372 L329 371 L334 364 Z" fill="var(--wire)"/>
+            <text x="330" y="392" style="font-size:10px">NPN</text>
+            <circle class="buzzer-body" cx="338" cy="110" r="16"/><circle cx="338" cy="110" r="3" fill="var(--surface)"/>
+            <text x="322" y="88" style="font-size:12px">+</text>
+            <text x="316" y="114" text-anchor="end" style="font-size:11px">buzzer</text>
+            <g id="buzzer-waves" opacity="0"><path class="sound-wave" d="M312 128 q-6 6 0 12"/><path class="sound-wave" d="M304 124 q-9 10 0 20"/></g>
+            <circle cx="185" cy="50" r="3.5" fill="var(--wire)"/><circle cx="225" cy="50" r="3.5" fill="var(--wire)"/><circle cx="95" cy="50" r="3.5" fill="var(--wire)"/>
+            <circle cx="95" cy="430" r="3.5" fill="var(--wire)"/><circle cx="190" cy="430" r="3.5" fill="var(--wire)"/><circle cx="230" cy="430" r="3.5" fill="var(--wire)"/><circle cx="256" cy="430" r="3.5" fill="var(--wire)"/>
+            <path class="wire" d="M30 430 V440 M18 440 H42 M22 445 H38 M26 450 H34"/>
+            <g class="node" data-node="1" role="button" tabindex="0" aria-label="Punto 1: più 9 volt"><circle cx="60" cy="50" r="15"/><text x="60" y="50">1</text></g>
+            <g class="node" data-node="2" role="button" tabindex="0" aria-label="Punto 2: piedino 7, fra R1 e R2"><circle cx="130" cy="140" r="15"/><text x="130" y="140">2</text></g>
+            <g class="node" data-node="3" role="button" tabindex="0" aria-label="Punto 3: il condensatore, piedini 2 e 6"><circle cx="122" cy="240" r="15"/><text x="122" y="240">3</text></g>
+            <g class="node" data-node="4" role="button" tabindex="0" aria-label="Punto 4: l'uscita, piedino 3"><circle cx="277" cy="180" r="15"/><text x="277" y="180">4</text></g>
+            <g class="node" data-node="5" role="button" tabindex="0" aria-label="Punto 5: il LED, dopo la resistenza da 470 ohm"><circle cx="256" cy="258" r="15"/><text x="256" y="258">5</text></g>
+            <g class="node" data-node="6" role="button" tabindex="0" aria-label="Punto 6: la base del transistor"><circle cx="298" cy="350" r="15"/><text x="298" y="350">6</text></g>
+            <g class="node" data-node="7" role="button" tabindex="0" aria-label="Punto 7: il collettore, il lato basso del buzzer"><circle cx="338" cy="240" r="15"/><text x="338" y="240">7</text></g>
+            <g class="node" data-node="8" role="button" tabindex="0" aria-label="Punto 8: massa"><circle cx="150" cy="430" r="15"/><text x="150" y="430">8</text></g>
+            <text x="60" y="26" text-anchor="middle">+ 9 V</text><text x="126" y="454" text-anchor="end">massa</text>
+          </svg>
+          <div class="controls">
+            <div class="control" id="fault-control">
+              <label for="fault">Il pezzo da rompere</label>
+              <select id="fault">
+                <option value="ok">Tutto sano</option>
+                <option value="c-dry">Condensatore secco: 1 µF invece di 10</option>
+                <option value="r2-open">R2 interrotta</option>
+                <option value="reset-low">Reset del 555 collegato a massa</option>
+                <option value="led-reversed">LED montato al contrario</option>
+                <option value="rb-open">Resistenza di base interrotta</option>
+                <option value="q-open">Transistor interrotto fra collettore ed emettitore</option>
+              </select>
+            </div>
+            <p class="help" style="margin-top:16px">Tocca un punto per il puntale rosso, poi uno per il nero.</p>
+            <div class="probe-label red-label" id="red-label">Puntale rosso · <span id="red-name">4 · uscita</span></div>
+            <div class="probe-row" id="red-buttons" role="group" aria-labelledby="red-label"></div>
+            <div class="probe-label black-label" id="black-label">Puntale nero · <span id="black-name">8 · massa</span></div>
+            <div class="probe-row" id="black-buttons" role="group" aria-labelledby="black-label"></div>
+            <p id="next-probe" class="small" aria-live="polite">Prossimo tocco nel circuito: rosso.</p>
+          </div>
+        </section>
+        <section class="result meter" aria-label="Multimetro in volt continui">
+          <div class="meter-top"><h2 class="section-label">Multimetro</h2><strong>V⎓</strong></div>
+          <output id="big" data-volts="0" data-min="0" data-max="0" data-avg="0" aria-live="off">0,00 V</output>
+          <p id="meter-range" class="meter-range" aria-live="polite"></p>
+          <p id="probe-reading" class="small">Rosso 4 − nero 8</p>
+          <p class="small">Tre letture al secondo, ognuna la media degli ultimi 100 ms. Il segno − indica i puntali invertiti.</p>
+          <div class="ports"><span class="red-label"><i class="jack" id="red-jack"></i>V · rosso</span><span class="small">10 MΩ</span><span class="black-label">COM · nero<i class="jack" id="black-jack"></i></span></div>
+        </section>
+        <svg id="leads" viewBox="0 0 320 1000" aria-hidden="true">
+          <defs>
+            <linearGradient id="probe-metal" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="var(--wire)"/>
+              <stop offset=".45" stop-color="var(--surface)"/>
+              <stop offset="1" stop-color="var(--wire)"/>
+            </linearGradient>
+            <linearGradient id="probe-shine" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+              <stop offset=".3" stop-color="#fff" stop-opacity=".3"/>
+              <stop offset=".65" stop-color="#fff" stop-opacity="0"/>
+              <stop offset="1" stop-color="#000" stop-opacity=".16"/>
+            </linearGradient>
+            <!-- Punta in (0,0), coda in (-23,34); il nero specchia la stessa sagoma. -->
+            <g id="probe-shape">
+              <path class="probe-boot-outline" d="M-17.9 26.5 Q-21 34 -23 34"/>
+              <path class="probe-boot" d="M-17.9 26.5 Q-21 34 -23 34"/>
+              <g transform="rotate(34.077195)">
+                <path class="probe-metal" d="M0 0 L1.15 5 L1.15 12 L-1.15 12 L-1.15 5 Z"/>
+                <path class="probe-body" d="M-2.1 10.5 Q-2.5 10.5 -2.7 12 L-3.5 17 Q-3.8 23 -2.7 30 Q-2.5 32.5 0 33 Q2.5 32.5 2.7 30 Q3.8 23 3.5 17 L2.7 12 Q2.5 10.5 2.1 10.5 Z"/>
+                <path class="probe-shine" d="M-2.1 10.5 Q-2.5 10.5 -2.7 12 L-3.5 17 Q-3.8 23 -2.7 30 Q-2.5 32.5 0 33 Q2.5 32.5 2.7 30 Q3.8 23 3.5 17 L2.7 12 Q2.5 10.5 2.1 10.5 Z"/>
+                <rect class="probe-guard" x="-5.2" y="12.5" width="10.4" height="3" rx="1.3"/>
+                <rect class="probe-shine" x="-5.2" y="12.5" width="10.4" height="3" rx="1.3"/>
+                <path class="probe-ribs" d="M-2.5 25 Q0 25.8 2.5 25 M-2.3 27.5 Q0 28.3 2.3 27.5 M-2 30 Q0 30.8 2 30"/>
+              </g>
+            </g>
+          </defs>
+          <!-- Le copie seguono il d aggiornato da drawLeads, senza altro JS. -->
+          <use href="#red-lead" class="probe-cable-outline"/>
+          <path id="red-lead" class="lead red-lead"/>
+          <use href="#black-lead" class="probe-cable-outline"/>
+          <path id="black-lead" class="lead black-lead"/>
+          <g id="red-probe" class="red-lead"><use href="#probe-shape"/></g>
+          <g id="black-probe" class="black-lead"><use href="#probe-shape" transform="scale(-1 1)"/></g>
+        </svg>
+      </div>
+
+      <p id="observed" aria-live="polite"></p>
+
+      <section class="scope" aria-labelledby="scope-title">
+        <h2 id="scope-title">L’oscilloscopio a due canali</h2>
+        <p class="small">Due sonde, due tracce, i coccodrilli tutti e due sulla massa, il punto 8. Scegli dove mettere ogni sonda; quattro divisioni in orizzontale, 10 V a pieno schermo.</p>
+        <svg viewBox="0 0 320 200" role="img" aria-labelledby="scope-svg-title scope-description">
+          <title id="scope-svg-title">Oscilloscopio: due tensioni rispetto alla massa nel tempo</title>
+          <desc id="scope-description"></desc>
+          <rect class="scope-screen" x="2" y="2" width="316" height="196" rx="12"/>
+          <path class="grid" d="M50 20 V172 M115 20 V172 M180 20 V172 M245 20 V172 M310 20 V172 M50 20 H310 M50 58 H310 M50 96 H310 M50 134 H310 M50 172 H310"/>
+          <text x="45" y="24" text-anchor="end">10 V</text><text x="45" y="100" text-anchor="end">5</text><text x="45" y="176" text-anchor="end">0</text>
+          <path id="scope-ghost"/><path id="scope-ghost2"/>
+          <path id="scope-trace"/><path id="scope-trace2"/>
+          <text id="scope-left" x="50" y="190"></text><text id="scope-right" x="310" y="190" text-anchor="end"></text>
+        </svg>
+        <p class="ch-label ch1-label" id="ch1-label">CH1 · <span id="ch1-name">3 · condensatore</span></p>
+        <div class="ch-row" id="ch1-buttons" role="group" aria-labelledby="ch1-label"></div>
+        <p class="ch-label ch2-label" id="ch2-label">CH2 · <span id="ch2-name">4 · uscita</span></p>
+        <div class="ch-row" id="ch2-buttons" role="group" aria-labelledby="ch2-label"></div>
+        <div class="timebase" role="group" aria-label="Base dei tempi">
+          <button type="button" data-tb="1" aria-pressed="true">1 s/div</button>
+          <button type="button" data-tb="0.2" aria-pressed="false">0,2 s/div</button>
+          <button type="button" data-tb="0.05" aria-pressed="false">50 ms/div</button>
+        </div>
+        <p id="scope-note" class="small" style="margin-top:8px"></p>
+        <aside class="scope-real" aria-labelledby="scope-real-title">
+          <h3 id="scope-real-title">Con un oscilloscopio vero</h3>
+          <ul>
+            <li>I due coccodrilli sono collegati fra loro e alla terra della presa: vanno tutti e due sulla massa, il punto 8.</li>
+            <li>Il trucco dei due canali: una sonda dove il segnale c’è di sicuro, l’altra che avanza. Il punto in cui la seconda traccia smette di seguire la prima è il guasto.</li>
+            <li>Con la base lenta lo schermo scorre come un nastro; con quella veloce si ferma a ogni salita dell’uscita, il punto 4.</li>
+          </ul>
+        </aside>
+      </section>
+
+      <section class="quiz-section" aria-labelledby="quiz-title">
+        <h2 id="quiz-title">Indovina il guasto</h2>
+        <p class="small">Un pezzo misterioso, oppure tutto sano. Guarda il LED, ascolta il buzzer, misura, usa l’oscilloscopio.</p>
+        <button type="button" id="quiz" class="primary">Indovina il guasto</button>
+        <div id="quiz-panel" hidden>
+          <p id="quiz-count" aria-live="polite">0 misure</p>
+          <p class="small">La lettura iniziale conta. Aggiungi una misura scegliendo il nero, spostando una sonda o cambiando base dei tempi.</p>
+          <ol id="measurement-log" aria-label="Le tue misure"></ol>
+          <div id="guess-control"><label for="guess">Il colpevole è…</label><select id="guess"></select></div>
+          <button type="button" id="verify" class="primary">Verifica</button>
+          <p id="quiz-result" role="status" hidden></p>
+          <div id="quiz-evidence" hidden></div>
+          <div class="quiz-actions"><button type="button" id="again" hidden>Un altro</button><button type="button" id="exit-quiz">Torna al laboratorio</button></div>
+        </div>
+      </section>
+
+      <section class="measurements" id="key-table" aria-labelledby="key-title">
+        <h2 id="key-title">Le misure chiave</h2>
+        <p class="small" id="table-context">Nero sulla massa, punto 8. Col tester: dove il numero salta, fra quali valori.</p>
+        <table>
+          <thead><tr><th scope="col">Dove misuri</th><th scope="col">Ora</th><th scope="col">Da sano</th></tr></thead>
+          <tbody>
+            <tr data-key="vsup"><th scope="row">Alimentazione<span>1 → 8</span></th><td></td><td></td></tr>
+            <tr data-key="vdis"><th scope="row">Piedino 7<span>2 → 8</span></th><td></td><td></td></tr>
+            <tr data-key="vcap"><th scope="row">Condensatore<span>3 → 8</span></th><td></td><td></td></tr>
+            <tr data-key="vout"><th scope="row">Uscita<span>4 → 8</span></th><td></td><td></td></tr>
+            <tr data-key="vled"><th scope="row">LED<span>5 → 8</span></th><td></td><td></td></tr>
+            <tr data-key="vbase"><th scope="row">Base<span>6 → 8</span></th><td></td><td></td></tr>
+            <tr data-key="vcoll"><th scope="row">Collettore<span>7 → 8</span></th><td></td><td></td></tr>
+          </tbody>
+        </table>
+        <p class="legend">Fondo arancio: cambia di almeno 0,05 V. Barra sul bordo: scarto di almeno 0,30 V, un indizio forte.</p>
+        <p id="fault-explanation"></p>
+      </section>
+
+      <section class="analogy" aria-labelledby="rule-title">
+        <h2 id="rule-title">Segui il segnale</h2>
+        <p>Il segnale nasce nel condensatore, diventa un’onda quadra sull’uscita, poi si divide: un ramo accende il LED, l’altro passa dalla base al collettore e fa suonare il buzzer. Un guasto interrompe il viaggio in un punto preciso: prima di lì il segnale c’è, dopo no.</p>
+        <p class="golden-rule">«Dove il segnale smette di esserci, lì c’è il guasto.»</p>
+        <p class="small" style="margin-top:10px">Il LED e il buzzer sono due strumenti gratis, uno per ramo. Se il LED lampeggia e il buzzer tace, il 555 è sano: il guasto sta sulla strada del buzzer. Se tacciono tutti e due, si guarda prima il 555.</p>
+      </section>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <ol>
+          <li>Guarda e ascolta: LED e buzzer insieme dicono quale ramo indagare.</li>
+          <li>Alimentazione, 1 → 8. Poi CH1 sul condensatore e CH2 sull’uscita: il 555 lavora? Un’onda troppo fitta vuol dire un condensatore secco; uscita ferma in alto con il condensatore a zero, il ramo di carica (R2); ferma in basso, il reset, piedino 4.</li>
+          <li>Ramo del LED: col LED acceso il punto 5 sta a 2 V. Se segue l’uscita fino a 7,4 V, il LED non conduce: guarda il verso.</li>
+          <li>Ramo del buzzer: CH2 sulla base, punto 6. Senza onda, la resistenza di base. Con l’onda, CH2 sul collettore, punto 7: deve scendere a zero quando la base sale. Se resta a 9 V, il transistor.</li>
+          <li>A circuito spento: le resistenze con l’ohmmetro, il transistor con la prova diodi (base–emettitore e base–collettore conducono, collettore–emettitore no nei due versi), il condensatore fuori col capacimetro.</li>
+        </ol>
+      </aside>
+      <details>
+        <summary>Cosa c’è dentro questo laboratorio</summary>
+        <p>Lo stesso 555 del suo laboratorio: soglie a 3 e 6 V, uscita alta 7,4 V e bassa 0,1 V, piedino 7 a 0,1 V quando scarica, le formule della scheda. Il LED fa 2,0 V quando conduce. Il transistor: 0,7 V fra base ed emettitore quando conduce, 0,1 V fra collettore ed emettitore in saturazione (1,4 mA di base bastano per i circa 30 mA del buzzer). Con la base interrotta il tester sulla base legge zero: la base resta appesa, e il tester da 10 MΩ la porta a massa.</p>
+        <p style="margin-top:8px">Il tester mostra tre letture al secondo, ognuna la media degli ultimi 100 ms; «salta fra» riporta la più bassa e la più alta su un giro intero. L’oscilloscopio misura ogni sonda rispetto alla massa.</p>
+      </details>
+      <noscript><p>Attiva JavaScript per usare il multimetro e l’oscilloscopio. La pagina funziona anche senza connessione.</p></noscript>
+    </main>
+    <nav class="page-nav" aria-label="La sezione e l’indice">
+      <a href="buzzer-speaker.html" rel="prev"><span>Scheda precedente</span>← Buzzer e altoparlante</a>
+      <a href="index.html"><span>Tutte le schede</span>Indice →</a>
+    </nav>
+  </div>
+  <script>
+    (() => {
+      'use strict';
+      const VCC = 9, V_HIGH = 7.4, V_LOW = 0.1, LED_VF = 2.0, VBE = 0.7, VCE_SAT = 0.1, LN2 = Math.log(2);
+      const faultNames = ['ok', 'c-dry', 'r2-open', 'reset-low', 'led-reversed', 'rb-open', 'q-open'];
+      const nodeLabels = ['+ 9 V', 'piedino 7', 'condensatore', 'uscita', 'LED', 'base', 'collettore', 'massa'];
+      const checkFault = f => { if (!faultNames.includes(f)) throw new RangeError('Guasto sconosciuto.'); };
+      const checkProbe = n => { if (!Number.isInteger(n) || n < 1 || n > 8) throw new RangeError('Il punto deve essere fra 1 e 8.'); };
+
+      // I pezzi di ogni guasto, e se il 555 oscilla o resta fermo.
+      function parts(fault) {
+        checkFault(fault);
+        const p = { r1: 10e3, r2: 68e3, c: fault === 'c-dry' ? 1e-6 : 10e-6 };
+        p.state = fault === 'r2-open' ? 'high' : fault === 'reset-low' ? 'low' : 'run';
+        if (p.state === 'run') { p.high = LN2 * (p.r1 + p.r2) * p.c; p.low = LN2 * p.r2 * p.c; p.period = p.high + p.low; }
+        return p;
+      }
+      window.parts = parts;
+      // Le otto tensioni rispetto alla massa a un istante t, in secondi; il giro parte con l’uscita che sale.
+      function nodes(fault, t) {
+        const p = parts(fault);
+        let cap, out, dis;
+        if (p.state === 'high') { cap = 0; out = V_HIGH; dis = VCC; }
+        else if (p.state === 'low') { cap = V_LOW; out = V_LOW; dis = V_LOW; }
+        else {
+          const ph = ((t % p.period) + p.period) % p.period;
+          if (ph < p.high) {
+            cap = VCC - (VCC - VCC / 3) * Math.exp(-ph / ((p.r1 + p.r2) * p.c));
+            out = V_HIGH; dis = cap + (VCC - cap) * p.r2 / (p.r1 + p.r2);
+          } else {
+            cap = (2 * VCC / 3) * Math.exp(-(ph - p.high) / (p.r2 * p.c));
+            out = V_LOW; dis = V_LOW;
+          }
+        }
+        const lit = out > LED_VF && fault !== 'led-reversed';
+        const led = lit ? LED_VF : out;
+        const drive = out > VBE;
+        const base = fault === 'rb-open' ? 0 : drive ? VBE : out;
+        const on = drive && fault !== 'rb-open' && fault !== 'q-open';
+        return { v: [VCC, dis, cap, out, led, base, on ? VCE_SAT : VCC, 0], lit, on };
+      }
+      window.nodes = nodes;
+      const diff = (fault, r, b, t) => { const v = nodes(fault, t).v; return v[r - 1] - v[b - 1]; };
+      // Media su un giro: la parte alta e quella bassa ciascuna col suo peso.
+      function periodMean(fault, r, b) {
+        const p = parts(fault), n = 200; let hi = 0, lo = 0;
+        for (let k = 0; k < n; k++) {
+          hi += diff(fault, r, b, p.high * (k + 0.5) / n);
+          lo += diff(fault, r, b, p.high + p.low * (k + 0.5) / n);
+        }
+        return (hi / n * p.high + lo / n * p.low) / p.period;
+      }
+      // Il tester: una lettura è la media degli ultimi 100 ms, con almeno 1000 campioni per giro.
+      function reading(fault, r, b, t) {
+        const p = parts(fault);
+        const n = p.state === 'run' ? Math.min(20000, Math.max(1000, Math.ceil(0.1 / p.period * 1000))) : 1;
+        let s = 0;
+        for (let k = 0; k < n; k++) s += diff(fault, r, b, t - 0.1 * (k + 0.5) / n);
+        return s / n;
+      }
+      window.reading = reading;
+      // Fra cosa salta il numero: la lettura più bassa e la più alta su un giro, e la media vera.
+      const measured = new Map();
+      window.measure = (r, b, fault = 'ok') => {
+        checkProbe(r); checkProbe(b);
+        const key = `${r}|${b}|${fault}`;
+        if (!measured.has(key)) measured.set(key, measureNow(r, b, fault));
+        return measured.get(key);
+      };
+      const measureNow = (r, b, fault) => {
+        const p = parts(fault);
+        if (p.state !== 'run') { const v = diff(fault, r, b, 0); return { min: v, max: v, avg: v }; }
+        let lo = Infinity, hi = -Infinity; const n = 240;
+        for (let k = 0; k < n; k++) { const x = reading(fault, r, b, p.period * k / n); lo = Math.min(lo, x); hi = Math.max(hi, x); }
+        return { min: lo, max: hi, avg: periodMean(fault, r, b) };
+      };
+      // Quello che si vede e si sente, senza strumenti.
+      window.ledLooks = fault => {
+        const p = parts(fault);
+        if (fault === 'led-reversed' || p.state === 'low') return 'off';
+        if (p.state === 'high') return 'steady';
+        return 1 / p.period < 3 ? 'blink' : 'fast';
+      };
+      window.buzzLooks = fault => {
+        const p = parts(fault);
+        if (fault === 'rb-open' || fault === 'q-open' || p.state === 'low') return 'silent';
+        if (p.state === 'high') return 'steady';
+        return 1 / p.period < 3 ? 'beep' : 'brrr';
+      };
+      const ledText = {
+        off: 'Il LED è spento e non si accende mai.', steady: 'Il LED è acceso fisso.',
+        blink: 'Il LED lampeggia, circa una volta al secondo.', fast: 'Il LED lampeggia veloce, una decina di volte al secondo.'
+      };
+      const buzzText = {
+        silent: 'Il buzzer è muto.', steady: 'Il buzzer suona fisso, senza smettere.',
+        beep: 'Il buzzer fa bip, circa una volta al secondo.', brrr: 'Il buzzer fa un brrr, una decina di colpi al secondo.'
+      };
+      const looksText = f => `${ledText[window.ledLooks(f)]} ${buzzText[window.buzzLooks(f)]}`;
+
+      const $ = id => document.getElementById(id);
+      const two = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const sig3 = v => new Intl.NumberFormat('it-IT', { maximumSignificantDigits: 3 }).format(v);
+      const volts = v => `${two.format(Math.abs(v) < .005 ? 0 : v).replace('-', '−')} V`;
+      const secs = s => s >= 1 ? `${sig3(s)} s` : s >= 1e-3 ? `${sig3(s * 1e3)} ms` : `${sig3(s * 1e6)} µs`;
+      const span = m => m.max - m.min < .05 ? volts(m.avg) : `fra ${volts(m.min)} e ${volts(m.max)}`;
+      const faultLabels = Object.fromEntries([...$('fault').options].map(o => [o.value, o.textContent]));
+      const keys = [['vsup', 1, 8], ['vdis', 2, 8], ['vcap', 3, 8], ['vout', 4, 8], ['vled', 5, 8], ['vbase', 6, 8], ['vcoll', 7, 8]];
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let fault = 'ok', red = 4, black = 8, nextProbe = 'red', ch1 = 3, ch2 = 4, tb = 1, t0 = performance.now() / 1000, frame = null, lastTick = -1;
+      let quizActive = false, quizRevealed = false, records = [];
+      window.quizFault = null;
+
+      function explain() {
+        const m = k => span(window.measure(...keys.find(x => x[0] === k).slice(1), fault));
+        switch (fault) {
+          case 'ok': return 'Il condensatore va fra 3 e 6 V in circa un secondo; l’uscita salta fra 0,1 e 7,4 V. Quando è alta, il LED sta a 2 V, la base a 0,7 V e il collettore scende a 0,1 V: il buzzer suona. Quando è bassa, il collettore torna a 9 V e il buzzer tace.';
+          case 'c-dry': return 'Il condensatore secco è sceso da 10 a 1 µF: il giro è dieci volte più veloce, quasi 10 al secondo. Il LED sfarfalla, il buzzer fa brrr. Il tester insegue a fatica e salta poco; a 50 ms/div l’oscilloscopio mostra due giri.';
+          case 'r2-open': return `Con R2 interrotta al condensatore non arriva carica: resta a zero, sotto un terzo, e l’uscita resta alta per sempre. LED acceso e buzzer fisso. Il piedino 7 sta a ${m('vdis')}: R1 non porta corrente e non fa cadere niente.`;
+          case 'reset-low': return 'Il reset, piedino 4, è a massa: il 555 è fermo apposta, con l’uscita bassa e la scarica chiusa. LED spento, buzzer muto, condensatore scarico, collettore a 9 V. Si conferma misurando il piedino 4 del chip: 0 V invece di 9.';
+          case 'led-reversed': return 'Il 555 e il transistor lavorano: il buzzer fa bip. Ma il LED al contrario non conduce: quando l’uscita è alta, sul punto 5 arrivano tutti i 7,4 V invece dei 2 V di un LED acceso.';
+          case 'rb-open': return 'Il 555 lavora e il LED lampeggia, ma la resistenza di base è interrotta: alla base non arriva niente. Il tester la porta a zero, il collettore resta a 9 V, il buzzer tace. Con due canali: onda sull’uscita, riga piatta sulla base.';
+          case 'q-open': return 'Il 555 lavora, il LED lampeggia e la base fa la sua onda fra 0,1 e 0,7 V: la giunzione base–emettitore è sana. Ma fra collettore ed emettitore il transistor è interrotto: il collettore resta a 9 V e il buzzer tace.';
+        }
+        return '';
+      }
+      function updateTable() {
+        for (const [key, r, b] of keys) {
+          const now = window.measure(r, b, fault), ok = window.measure(r, b, 'ok');
+          const row = document.querySelector(`[data-key="${key}"]`);
+          row.dataset.min = String(now.min); row.dataset.max = String(now.max);
+          const d = Math.max(Math.abs(now.min - ok.min), Math.abs(now.max - ok.max));
+          row.classList.toggle('changed', d >= .05); row.classList.toggle('evidence', d >= .3);
+          row.cells[1].textContent = span(now); row.cells[2].textContent = span(ok);
+        }
+        $('fault-explanation').textContent = explain();
+      }
+      function drawLeads() {
+        const bounds = $('bench').getBoundingClientRect();
+        $('leads').setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
+        for (const [color, point, direction] of [['red', red, -1], ['black', black, 1]]) {
+          const node = document.querySelector(`[data-node="${point}"] circle`).getBoundingClientRect();
+          const jack = $(`${color}-jack`).getBoundingClientRect();
+          const x = node.x + node.width / 2 - bounds.x, y = node.y + node.height / 2 - bounds.y;
+          const startX = jack.x + jack.width / 2 - bounds.x, startY = jack.y + jack.height / 2 - bounds.y;
+          const edge = direction < 0 ? 6 : bounds.width - 6;
+          $(`${color}-lead`).setAttribute('d', `M${startX} ${startY} Q${edge} ${startY + 10} ${edge} ${startY - 30} V${y + 60} Q${edge} ${y + 34} ${x + direction * 23} ${y + 34}`);
+          $(`${color}-probe`).setAttribute('transform', `translate(${x} ${y})`);
+        }
+      }
+
+      // Oscilloscopio a due canali, tutte e due le sonde rispetto alla massa (punto 8).
+      // Da 1 s/div scorre come un nastro; più veloce riparte a ogni salita dell’uscita.
+      const SX = f => 50 + f * 260, SY = v => 172 - Math.max(-1.5, Math.min(11, v)) / 10 * 152;
+      function scopeFrame(f, now) {
+        const p = parts(f), w = 4 * tb, n = 260, roll = tb >= 1;
+        let start, kind;
+        if (roll) { start = reduce.matches ? 0 : now - w; kind = 'roll'; }
+        else if (p.state === 'run') { start = 0; kind = 'trigger'; }
+        else { start = 0; kind = 'flat'; }
+        const traces = [ch1, ch2].map(ch => {
+          let d = '';
+          for (let i = 0; i <= n; i++) d += `${i ? 'L' : 'M'}${SX(i / n).toFixed(1)} ${SY(diff(f, ch, 8, start + w * i / n)).toFixed(1)}`;
+          return d;
+        });
+        return { traces, kind };
+      }
+      window.scopeFrame = f => scopeFrame(f, 0);
+      // Cosa fa una sonda: riga ferma, o fra quali valori va su e giù.
+      function channelSays(f, ch) {
+        const p = parts(f);
+        if (p.state !== 'run') return `riga ferma a ${volts(diff(f, ch, 8, 0))}`;
+        let lo = Infinity, hi = -Infinity;
+        for (let k = 0; k < 400; k++) { const v = diff(f, ch, 8, p.period * (k + 0.5) / 400); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+        return hi - lo < .05 ? `riga ferma a ${volts((lo + hi) / 2)}` : `su e giù fra ${volts(lo)} e ${volts(hi)}, un giro ogni ${secs(p.period)}`;
+      }
+      window.channelSays = channelSays;
+      function drawScope(now) {
+        const fr = scopeFrame(fault, now);
+        $('scope-trace').setAttribute('d', fr.traces[0]); $('scope-trace2').setAttribute('d', fr.traces[1]);
+        const showGhost = !(quizActive && !quizRevealed) && fault !== 'ok';
+        const gh = showGhost ? scopeFrame('ok', now) : null;
+        $('scope-ghost').setAttribute('d', gh ? gh.traces[0] : ''); $('scope-ghost2').setAttribute('d', gh ? gh.traces[1] : '');
+        const w = 4 * tb;
+        $('scope-left').textContent = fr.kind === 'roll' ? `−${secs(w)}` : '0';
+        $('scope-right').textContent = fr.kind === 'roll' ? 'adesso' : secs(w);
+        const note = {
+          trigger: 'Immagine ferma: lo schermo riparte a ogni salita dell’uscita.',
+          roll: reduce.matches ? 'Gli ultimi 4 s, fermi come una foto.' : 'Scorre come un nastro: si vede quello che è successo negli ultimi 4 s.',
+          flat: 'Nessuna salita da agganciare: lo schermo mostra due righe.'
+        }[fr.kind];
+        $('scope-note').textContent = note + (showGhost ? ' Le tracce chiare sono il circuito sano.' : '');
+        $('scope-description').textContent = `CH1 sul punto ${ch1}: ${channelSays(fault, ch1)}. CH2 sul punto ${ch2}: ${channelSays(fault, ch2)}.`;
+      }
+      function drawBench(now) {
+        const looks = window.ledLooks(fault), st = nodes(fault, now - t0);
+        let glow = 0;
+        if (looks === 'steady') glow = .85;
+        else if (looks !== 'off') glow = reduce.matches ? .45 : st.lit ? .85 : 0;
+        $('led-glow').setAttribute('opacity', glow.toFixed(2));
+        $('led-body').classList.toggle('lit', glow > 0);
+        const buzz = window.buzzLooks(fault);
+        const waves = buzz === 'steady' ? 1 : buzz === 'silent' ? 0 : reduce.matches ? .6 : st.on ? 1 : 0;
+        $('buzzer-waves').setAttribute('opacity', String(waves));
+      }
+      function frameUpdate(nowMs) {
+        const now = nowMs / 1000;
+        drawBench(now); drawScope(now - t0);
+        const tick = Math.floor((now - t0) / 0.33);
+        if (tick !== lastTick) {
+          lastTick = tick;
+          const v = reading(fault, red, black, now - t0);
+          $('big').textContent = volts(v); $('big').dataset.volts = String(v);
+        }
+      }
+      function loop(ms) { frame = null; frameUpdate(ms); schedule(); }
+      function schedule() { if (frame === null && !document.hidden && !reduce.matches) frame = requestAnimationFrame(loop); }
+      function update() {
+        const m = window.measure(red, black, fault);
+        $('big').dataset.min = String(m.min); $('big').dataset.max = String(m.max); $('big').dataset.avg = String(m.avg);
+        $('meter-range').textContent = m.max - m.min < .05 ? 'Il numero sta fermo.' : `Il numero salta fra ${volts(m.min)} e ${volts(m.max)}.`;
+        if (reduce.matches) { $('big').textContent = m.max - m.min < .05 ? volts(m.avg) : `${two.format(m.min)}…${two.format(m.max)} V`; $('big').dataset.volts = String(m.avg); }
+        $('probe-reading').textContent = `Rosso ${red} − nero ${black}`;
+        $('red-name').textContent = `${red} · ${nodeLabels[red - 1]}`;
+        $('black-name').textContent = `${black} · ${nodeLabels[black - 1]}`;
+        $('ch1-name').textContent = `${ch1} · ${nodeLabels[ch1 - 1]}`;
+        $('ch2-name').textContent = `${ch2} · ${nodeLabels[ch2 - 1]}`;
+        $('next-probe').textContent = `Prossimo tocco nel circuito: ${nextProbe === 'red' ? 'rosso' : 'nero'}.`;
+        $('fault').value = fault;
+        document.querySelectorAll('[data-red]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.red) === red)));
+        document.querySelectorAll('[data-black]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.black) === black)));
+        document.querySelectorAll('[data-ch1]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.ch1) === ch1)));
+        document.querySelectorAll('[data-ch2]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.ch2) === ch2)));
+        document.querySelectorAll('[data-node]').forEach(node => {
+          node.classList.toggle('red', Number(node.dataset.node) === red);
+          node.classList.toggle('black', Number(node.dataset.node) === black);
+        });
+        document.querySelectorAll('[data-tb]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.tb) === tb)));
+        const hidden = quizActive && !quizRevealed;
+        $('observed').textContent = looksText(fault);
+        $('key-table').hidden = hidden; $('fault-control').hidden = hidden;
+        if (!hidden) updateTable();
+        lastTick = -1;
+        if (reduce.matches) { drawBench(0); drawScope(0); } else { frameUpdate(performance.now()); schedule(); }
+        drawLeads();
+      }
+      function renderLog() {
+        $('quiz-count').textContent = `${records.length} ${records.length === 1 ? 'misura' : 'misure'}`;
+        $('measurement-log').replaceChildren();
+        records.forEach(rec => {
+          const li = document.createElement('li');
+          if (rec.scope) { li.textContent = rec.text; $('measurement-log').appendChild(li); return; }
+          li.textContent = `Rosso ${rec.red}, nero ${rec.black}: ${span(rec.value)}`;
+          const d = Math.max(Math.abs(rec.value.min - rec.healthy.min), Math.abs(rec.value.max - rec.healthy.max));
+          if (quizRevealed && d >= .3) { li.classList.add('evidence'); li.textContent += ` · da sano ${span(rec.healthy)}`; }
+          $('measurement-log').appendChild(li);
+        });
+      }
+      function recordMeasurement() {
+        if (!quizActive || quizRevealed) return;
+        records.push({ red, black, value: window.measure(red, black, fault), healthy: window.measure(red, black, 'ok') });
+        renderLog();
+      }
+      function recordScope() {
+        if (!quizActive || quizRevealed) return;
+        records.push({ scope: true, text: `Oscilloscopio a ${secs(tb)}/div. CH1 su ${ch1}: ${channelSays(fault, ch1)}. CH2 su ${ch2}: ${channelSays(fault, ch2)}.` });
+        renderLog();
+      }
+      window.setProbes = (r, b) => { checkProbe(r); checkProbe(b); red = r; black = b; nextProbe = 'red'; update(); recordMeasurement(); };
+      window.setTimebase = s => { tb = s; update(); recordScope(); };
+      window.setChannel = (ch, n) => { checkProbe(n); if (ch === 1) ch1 = n; else ch2 = n; update(); recordScope(); };
+      function leaveQuiz() { quizActive = false; quizRevealed = false; window.quizFault = null; $('quiz-panel').hidden = true; $('quiz').hidden = false; }
+      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; t0 = performance.now() / 1000; update(); };
+      function selectProbe(color, point) {
+        if (color === 'red') { red = point; nextProbe = 'black'; update(); }
+        else { black = point; nextProbe = 'red'; update(); recordMeasurement(); }
+      }
+      function activate(el, action) {
+        el.addEventListener('click', action);
+        el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); action(); } });
+      }
+      for (let n = 1; n <= 8; n++) {
+        for (const color of ['red', 'black']) {
+          const b = document.createElement('button'); b.type = 'button'; b.textContent = n;
+          b.dataset[color] = n; b.setAttribute('aria-label', `${color === 'red' ? 'Rosso' : 'Nero'} su ${n}: ${nodeLabels[n - 1]}`);
+          b.addEventListener('click', () => selectProbe(color, n)); $(`${color}-buttons`).appendChild(b);
+        }
+        for (const ch of [1, 2]) {
+          const b = document.createElement('button'); b.type = 'button'; b.textContent = n;
+          b.dataset[`ch${ch}`] = n; b.setAttribute('aria-label', `Canale ${ch} sul punto ${n}: ${nodeLabels[n - 1]}`);
+          b.addEventListener('click', () => window.setChannel(ch, n)); $(`ch${ch}-buttons`).appendChild(b);
+        }
+      }
+      document.querySelectorAll('[data-node]').forEach(node => activate(node, () => selectProbe(nextProbe, Number(node.dataset.node))));
+      document.querySelectorAll('[data-tb]').forEach(b => b.addEventListener('click', () => window.setTimebase(Number(b.dataset.tb))));
+      $('fault').addEventListener('input', () => window.setFault($('fault').value));
+      $('guess').innerHTML = $('fault').innerHTML;
+      function startQuiz() {
+        quizActive = true; quizRevealed = false; records = [];
+        fault = faultNames[Math.floor(Math.random() * faultNames.length)]; window.quizFault = fault;
+        red = 4; black = 8; nextProbe = 'red'; ch1 = 3; ch2 = 4; tb = 1; t0 = performance.now() / 1000;
+        $('quiz').hidden = true; $('quiz-panel').hidden = false; $('quiz-result').hidden = true;
+        $('again').hidden = true; $('verify').hidden = false; $('guess-control').hidden = false; $('guess').value = 'ok';
+        $('quiz-evidence').hidden = true;
+        update(); recordMeasurement();
+        $('big').scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+      $('quiz').addEventListener('click', startQuiz); $('again').addEventListener('click', startQuiz);
+      window.quizVerdict = (guess, truth) => guess === truth ? 'Giusto!' : 'Non è questo.';
+      $('verify').addEventListener('click', () => {
+        quizRevealed = true;
+        const hints = {
+          ok: ' Nessuno scarto: il circuito è sano.',
+          'c-dry': ' La prova: LED e buzzer dieci volte più veloci; a 50 ms/div due giri sullo schermo.',
+          'r2-open': ' La prova: condensatore a zero, uscita ferma in alto, piedino 7 a 9 V.',
+          'reset-low': ' La prova: tutto fermo in basso, e il piedino 4 del chip a 0 V.',
+          'led-reversed': ' La prova: il buzzer suona, ma sul punto 5 arrivano 7,4 V invece di 2.',
+          'rb-open': ' La prova: onda sull’uscita, base piatta a zero.',
+          'q-open': ' La prova: la base fa l’onda, il collettore resta a 9 V.'
+        };
+        $('quiz-result').textContent = `${window.quizVerdict($('guess').value, fault)} ${faultLabels[fault]}. Le barre arancioni segnalano le letture che si scostano da sano di almeno 0,30 V.${hints[fault] || ''}`;
+        $('quiz-result').hidden = false; $('again').hidden = false; $('verify').hidden = true; $('guess-control').hidden = true;
+        update(); renderLog();
+        const evidence = [];
+        for (const [key, r, b] of keys) {
+          const now = window.measure(r, b, fault), ok = window.measure(r, b, 'ok');
+          const d = Math.max(Math.abs(now.min - ok.min), Math.abs(now.max - ok.max));
+          if (d >= .3) evidence.push({ r, b, now, ok, d });
+        }
+        evidence.sort((a, b) => b.d - a.d);
+        $('quiz-evidence').replaceChildren();
+        const title = document.createElement('p');
+        title.textContent = evidence.length ? 'Le prove più nette · tocca per ripeterle' : 'Nessuna lettura del tester lo tradisce: serve l’oscilloscopio.';
+        $('quiz-evidence').appendChild(title);
+        for (const pr of evidence.slice(0, 3)) {
+          const b = document.createElement('button'); b.type = 'button';
+          b.style.cssText = 'width:100%;margin-top:8px;text-align:left;background:var(--current-soft)';
+          b.textContent = `${pr.r} → ${pr.b}: ${span(pr.now)} · da sano ${span(pr.ok)}`;
+          b.addEventListener('click', () => window.setProbes(pr.r, pr.b));
+          $('quiz-evidence').appendChild(b);
+        }
+        $('quiz-evidence').hidden = false;
+      });
+      $('exit-quiz').addEventListener('click', () => { leaveQuiz(); update(); });
+      window.addEventListener('resize', drawLeads);
+      document.addEventListener('visibilitychange', schedule);
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(drawLeads).observe($('bench'));
+      update();
+    })();
+  </script>
+</body>
+</html>
