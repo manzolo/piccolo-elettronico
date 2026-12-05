@@ -218,6 +218,33 @@
     #quiz-result { font-weight: 650; }
     details { margin-top: 22px; font-size: 14px; color: var(--muted); }
     summary { cursor: pointer; min-height: 44px; color: var(--accent); }
+    /* tour:start · Giro guidato, uguale in ogni laboratorio. */
+    .tour-open { width: 100%; margin-bottom: 14px; font-weight: 650; }
+    #tour { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; padding: 0 8px calc(8px + env(safe-area-inset-bottom)); pointer-events: none; }
+    #tour[hidden] { display: none; }
+    body.tour-on { padding-bottom: 46vh; }
+    .tour-card { pointer-events: auto; width: 100%; max-width: 464px; max-height: 56vh; overflow: auto; background: var(--surface); border: 2px solid var(--accent); border-radius: var(--radius); padding: 12px 14px; box-shadow: 0 -6px 24px rgba(0, 0, 0, .22); }
+    .tour-head { display: flex; align-items: center; gap: 10px; }
+    .tour-head h2 { margin: 0; flex: 1; font-size: 16px; line-height: 1.25; }
+    .tour-head h2 span { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+    .tour-head button { min-width: 44px; }
+    .tour-clock { width: 44px; height: 44px; flex: none; padding: 0; border: 0; background: none; }
+    .tour-clock circle { fill: none; stroke-width: 4; }
+    .tour-clock .track { stroke: var(--track); }
+    .tour-clock .hand { stroke: var(--current); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+    .tour-clock text { font-size: 14px; font-weight: 750; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+    .tour-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 8px; }
+    .tour-tiles div { min-width: 0; padding: 5px 8px; border-radius: 9px; background: var(--current-soft); }
+    .tour-tiles b { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .tour-tiles span { font-size: 16px; font-weight: 750; white-space: nowrap; }
+    #tour-text { margin: 0; font-size: 15px; line-height: 1.45; }
+    .tour-actions { display: flex; gap: 6px; margin-top: 10px; }
+    .tour-actions button { flex: 1; padding-inline: 4px; white-space: nowrap; }
+    #tour-pause[aria-pressed="true"] { background: var(--current-soft); border-color: var(--current); font-weight: 650; }
+    #tour-glow { fill: none; stroke: var(--current); stroke-width: 16; stroke-linecap: round; opacity: .3; pointer-events: none; }
+    @media (prefers-reduced-motion: no-preference) { #tour-glow { animation: tour-pulse 1.4s ease-in-out infinite; } }
+    @keyframes tour-pulse { 50% { opacity: .12; } }
+    /* tour:end */
   </style>
 <style>
   .probe-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -277,6 +304,7 @@
             <path id="pu-path" d="M150 40 V150" fill="none"/>
             <mask id="outside-pnp" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="560"><rect width="400" height="560" fill="white"/><circle cx="222" cy="150" r="42" fill="black"/></mask>
             <g mask="url(#outside-pnp)"><g id="lamp-arrows" aria-hidden="true"></g><g id="rb-arrows" aria-hidden="true"></g><g id="pu-arrows" aria-hidden="true"></g></g>
+            <path id="tour-glow" hidden/>
             <g class="node" data-node="1" role="button" tabindex="0" aria-label="Punto 1: positivo, 12 volt, emettitore"><circle cx="248" cy="40" r="20"/><text x="248" y="40">1</text></g>
             <text class="value" x="278" y="45">+ 12 V</text>
             <g class="node" data-node="2" role="button" tabindex="0" aria-label="Punto 2: comando, fra la resistenza di base e l'interruttore"><circle cx="48" cy="250" r="20"/><text x="48" y="250">2</text></g>
@@ -291,6 +319,7 @@
           </svg>
           <div class="controls">
             <button type="button" id="switch" class="switch-button" data-on="1" aria-pressed="true">Comando chiuso · apri</button>
+            <button type="button" id="tour-open" class="tour-open">Giro guidato · perché questi numeri</button>
             <div class="control" id="fault-control">
               <label for="fault">Il pezzo da rompere</label>
               <select id="fault">
@@ -367,6 +396,7 @@
           <p id="quiz-count" aria-live="polite">0 misure</p>
           <p class="small">La lettura iniziale conta. Aggiungi una misura scegliendo il nero, oppure cambiando il comando.</p>
           <ol id="measurement-log" aria-label="Le tue misure"></ol>
+          <button type="button" id="tour-help" style="width:100%;margin-bottom:12px">Aiuto da casa · il giro guidato delle misure</button>
           <div id="guess-control"><label for="guess">Il colpevole è…</label><select id="guess"></select></div>
           <button type="button" id="verify" class="primary">Verifica</button>
           <p id="quiz-result" role="status" hidden></p>
@@ -425,6 +455,26 @@
       <a href="index.html"><span>Tutte le schede</span>Indice →</a>
     </nav>
   </div>
+  <!-- tour:start -->
+  <div id="tour" hidden>
+    <section class="tour-card" aria-labelledby="tour-title">
+      <div class="tour-head">
+        <button type="button" class="tour-clock" id="tour-clock" aria-label="Pausa">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><circle class="track" cx="20" cy="20" r="16"/><circle class="hand" id="tour-hand" cx="20" cy="20" r="16"/><text id="tour-number" x="20" y="20">1</text></svg>
+        </button>
+        <h2 id="tour-title" aria-live="polite"><span id="tour-count"></span><em id="tour-name" style="font-style:normal"></em></h2>
+        <button type="button" id="tour-close" aria-label="Chiudi il giro guidato">✕</button>
+      </div>
+      <div class="tour-tiles">
+        <div><b>Volt</b><span id="tour-volts"></span></div>
+        <div><b>Ampere</b><span id="tour-amps"></span></div>
+        <div><b>Ohm</b><span id="tour-ohms"></span></div>
+      </div>
+      <p id="tour-text" aria-live="polite"></p>
+      <div class="tour-actions"><button type="button" id="tour-prev">◀ Indietro</button><button type="button" id="tour-pause" aria-pressed="false">⏸ Pausa</button><button type="button" id="tour-next" class="primary">Avanti ▶</button></div>
+    </section>
+  </div>
+  <!-- tour:end -->
   <script>
     (() => {
       'use strict';
@@ -692,11 +742,169 @@
         records.push({red, black, on: switchOn, value: Number($('big').dataset.volts), healthy: window.measure(red, black, 'ok', switchOn)});
         renderLog();
       }
+      // tour:start · Giro guidato. Il motore è uguale in ogni laboratorio; la pagina fornisce tourSteps() e tourApply(step).
+      const tour = (() => {
+        const RING = 2 * Math.PI * 16, calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let steps = [], index = 0, active = false, playing = false, elapsed = 0, last = null, frame = null, liveTimer = null;
+        // Le tre caselle: di norma volt, ampere e ohm; un passo può cambiare le etichette (labels) e tenerle vive (live).
+        function paint(step) {
+          const labels = step.labels || ['Volt', 'Ampere', 'Ohm'];
+          ['volts', 'amps', 'ohms'].forEach((key, i) => { $(`tour-${key}`).previousElementSibling.textContent = labels[i]; $(`tour-${key}`).textContent = step[key]; });
+        }
+        $('tour-hand').style.strokeDasharray = String(RING);
+        const duration = () => 3000 + 50 * steps[index].text.length;
+        const drawClock = () => { $('tour-hand').style.strokeDashoffset = String(RING * (1 - Math.min(1, elapsed / duration()))); };
+        function tick(time) {
+          frame = null;
+          if (!active || !playing) return;
+          if (last !== null) elapsed += Math.min(time - last, 100);
+          last = time; drawClock();
+          if (elapsed >= duration()) {
+            if (index < steps.length - 1) return show(index + 1);
+            playing = false; return renderControls();
+          }
+          frame = requestAnimationFrame(tick);
+        }
+        function run() {
+          if (frame !== null) cancelAnimationFrame(frame);
+          frame = null; last = null;
+          if (active && playing && !document.hidden) frame = requestAnimationFrame(tick);
+        }
+        function renderControls() {
+          $('tour-clock').setAttribute('aria-label', playing ? 'Pausa' : 'Riprendi');
+          $('tour-clock').style.opacity = playing ? '1' : '.55';
+          $('tour-pause').textContent = playing ? '⏸ Pausa' : '▶ Riprendi';
+          $('tour-pause').setAttribute('aria-pressed', String(!playing));
+          $('tour-prev').disabled = index === 0;
+          $('tour-next').textContent = index === steps.length - 1 ? 'Chiudi' : 'Avanti ▶';
+        }
+        function centre(a) {
+          const c = document.querySelector(`[data-node="${a}"] circle`);
+          return [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))];
+        }
+        function show(i) {
+          index = Math.max(0, Math.min(steps.length - 1, i));
+          const step = steps[index];
+          tourApply(step);
+          $('tour-number').textContent = String(index + 1);
+          $('tour-count').textContent = `Passo ${index + 1} di ${steps.length}`;
+          $('tour-name').textContent = step.title;
+          paint(step);
+          clearInterval(liveTimer);
+          liveTimer = step.live ? setInterval(() => { if (active) paint({...step, ...step.live()}); }, 200) : null;
+          $('tour-text').textContent = step.text;
+          const glow = $('tour-glow');
+          const [x1, y1] = centre(step.red), [x2, y2] = centre(step.black);
+          glow.setAttribute('d', step.glow || `M${x1} ${y1} L${x2} ${y2}`);
+          glow.toggleAttribute('hidden', step.red === step.black);
+          elapsed = 0; drawClock(); renderControls(); run();
+          // Il tratto misurato al centro dello spazio libero sopra il pannello.
+          const box = glow.getBoundingClientRect(), free = window.innerHeight - $('tour').firstElementChild.getBoundingClientRect().height;
+          const shift = box.top + box.height / 2 - free / 2;
+          if (Math.abs(shift) > 24) window.scrollBy({top: shift, behavior: calm.matches ? 'instant' : 'smooth'});
+        }
+        // La pausa scelta resta anche al giro dopo: si legge con calma, senza rincorrere l'orologio.
+        const remembered = () => { try { return localStorage.getItem('tour-paused') === '1'; } catch (error) { return false; } };
+        function toggle() {
+          playing = !playing;
+          try { localStorage.setItem('tour-paused', playing ? '0' : '1'); } catch (error) { /* senza memoria: vale solo per questo giro */ }
+          if (playing && elapsed >= duration()) elapsed = 0;
+          renderControls(); run();
+        }
+        function open(autoplay = !calm.matches && !remembered()) {
+          steps = tourSteps(); active = true; playing = Boolean(autoplay);
+          $('tour').hidden = false; document.body.classList.add('tour-on');
+          show(0);
+        }
+        function close() {
+          if (!active) return;
+          active = false; playing = false; run(); clearInterval(liveTimer); liveTimer = null;
+          $('tour').hidden = true; document.body.classList.remove('tour-on'); $('tour-glow').setAttribute('hidden', '');
+        }
+        // Dopo un cambio di guasto o di comando: stessi passi, numeri nuovi.
+        function refresh() { if (active) { steps = tourSteps(); show(index); } }
+        $('tour-clock').addEventListener('click', toggle);
+        $('tour-pause').addEventListener('click', toggle);
+        $('tour-close').addEventListener('click', close);
+        $('tour-prev').addEventListener('click', () => show(index - 1));
+        $('tour-next').addEventListener('click', () => { if (index === steps.length - 1) return close(); show(index + 1); });
+        document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+        document.addEventListener('visibilitychange', run);
+        return {open, close, refresh, show, state: () => ({active, playing, index, steps})};
+      })();
+      window.tour = tour;
+      // Scritture comuni ai passi di ogni laboratorio.
+      const tourNumber = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 1}), tourFine = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 2});
+      const tourOhm = x => !Number.isFinite(x) ? '∞' : x >= 1e6 ? `${tourNumber.format(x / 1e6)} MΩ` : x >= 1e3 ? `${tourNumber.format(x / 1e3)} kΩ` : `${tourNumber.format(x >= 100 ? Math.round(x) : x)} Ω`;
+      const tourAmp = a => { a = Math.abs(a); return a < 1e-7 ? '0 A' : a < 1e-4 ? `${tourNumber.format(a * 1e6)} µA` : a < 1e-2 ? `${tourFine.format(a * 1e3)} mA` : a < .1 ? `${tourNumber.format(a * 1e3)} mA` : a < 1 ? `${Math.round(a * 1e3)} mA` : `${(a < 10 ? tourFine : tourNumber).format(a)} A`; };
+      const tourMilli = v => `${tourFine.format(Math.abs(v) * 1e3)} mV`;
+      const tourTiny = v => Math.abs(v) < .05;
+      let helpUsed = false;
+      // Di norma un passo sposta solo i puntali; nel quiz ogni passo è una misura in più.
+      function tourApply(step) {
+        if (quizActive && !quizRevealed) helpUsed = true;
+        if (step.apply) step.apply();
+        else if (red !== step.red || black !== step.black) window.setProbes(step.red, step.black);
+      }
+      // tour:end
+
+      // I passi del giro: ogni testo nasce dai numeri del risolutore, col tester collegato fra quei due punti e il comando com’è adesso.
+      // Nel quiz («aiuto da casa») il testo ragiona solo su ciò che il tester legge, senza nominare il guasto.
+      function tourSteps() {
+        const hidden = quizActive && !quizRevealed;
+        const at = (r, b) => { const s = solve(fault, switchOn, r, b); return {s, v: s.v[nodeNames[r - 1]] - s.v[nodeNames[b - 1]]}; };
+        const free = solve(fault, switchOn), ilampFree = fault === 'lamp-open' ? 0 : free.v.c / RLAMP;
+        const steps = [];
+        const add = (red, black, title, v, amps, ohms, text) => steps.push({red, black, title, volts: volts(v), amps: hidden ? '?' : amps, ohms: hidden ? '?' : ohms, text});
+        const lab = text => hidden ? '' : ` ${text}`;
+
+        const cmd = at(2, 5), pulls = switchOn && fault !== 'switch-dead';
+        const icmd = pulls ? cmd.s.v.cmd / RCMD : !switchOn && fault === 'cmd-5v' ? Math.abs(cmd.s.v.cmd - VCMD5) / RCMD : 0;
+        add(2, 5, 'Il comando · 2 → 5', cmd.v, tourAmp(icmd), '—', cmd.v < 1
+          ? `${volts(cmd.v)}: il comando tira il punto 2 quasi a massa. Con l’emettitore a 12 V, è questo che fa uscire corrente dalla base.${cmd.v > .1 ? ` Non è zero tondo: chi comanda ha una sua piccola resistenza, e la corrente che ci scende lascia qualche decimo.${lab(`Sono ${tourAmp(icmd)}.`)}` : cmd.v > .005 ? ` Resta appena ${volts(cmd.v)}: da qui scende poca corrente.${lab(`Sono ${tourAmp(icmd)}.`)}` : ' È zero tondo: da qui non scende corrente.'}`
+          : cmd.v > 9 ? `${volts(cmd.v)}: il punto 2 sta quasi a 12 V. Nessuno lo porta a massa, e lo tengono su le due resistenze della base.${hidden ? ' Se il comando è chiuso, non sta tirando.' : switchOn ? ' Il comando è chiuso, eppure non tira: è rotto, o lo è il circuito che lo genera.' : ' Il comando è aperto: è giusto così.'}`
+          : `${volts(cmd.v)}: né massa né 12 V. Per un PNP con l’emettitore a 12 V conta la differenza: fra emettitore e questo punto restano ${volts(VDD - cmd.v)}, più che abbastanza per far uscire corrente dalla base.${lab('Un comando che da «spento» dà 5 V va bene per un circuito a 5 V, non per questo: qui spegnere vuol dire arrivare a 12 V.')}`);
+
+        const rb = at(3, 2), irb = fault === 'rb-open' ? rb.v / METER : rb.v / RB, ipu = (VDD - rb.s.v.b) / RPU;
+        add(3, 2, 'R di base · 3 → 2', rb.v, tourAmp(irb), fault === 'rb-open' ? 'interrotta' : '1 kΩ', rb.v > 11.5
+          ? `Quasi tutti i 12 V sono qui. Su 1 kΩ vorrebbero dire ${tourAmp(rb.v / RB)}: o passano davvero, o la resistenza è interrotta e non passa niente. Lo dice il punto 2 del passo prima: se la corrente scende nel comando, lì resta qualche decimo; se era zero tondo, non passa niente.${hidden ? '' : fault === 'rb-open' ? ' Qui era zero: è interrotta, è lei la diga.' : ' Qui passano: e 12 V interi su questa resistenza vogliono dire che la base sta alla tensione dell’emettitore.'}`
+          : rb.v > 5 ? `Legge di Ohm: ${volts(rb.v)} ÷ 1 kΩ = ${tourAmp(rb.v / RB)}. È la corrente che il comando tira fuori dalla base${hidden ? '.' : `: ${tourAmp(Math.abs(rb.s.ib))} escono dal PNP, ${tourAmp(ipu)} vengono dalla resistenza da 10 kΩ che tira su.`} Un PNP si accende togliendo corrente dalla base, non mettendola.`
+          : rb.v > .3 ? `${volts(rb.v)} ÷ 1 kΩ = ${tourAmp(rb.v / RB)}: poca. È quanto può dare la sola resistenza da 10 kΩ che tira su la base: dal PNP non esce niente.`
+          : `Zero volt su 1 kΩ: zero corrente. Dalla base non esce niente, e il PNP non ha motivo di condurre.`);
+
+        const eb = at(1, 3);
+        add(1, 3, 'Emettitore–base · 1 → 3', eb.v, tourAmp(Math.abs(eb.s.ib)), '—', eb.v > 1.5
+          ? `Una giunzione emettitore–base che conduce non supera circa 0,8 V. Qui ce ne sono ${volts(eb.v)}: il comando tira giù la base, ma dall’emettitore la corrente non entra.${lab('La giunzione è interrotta.')}`
+          : eb.v > .5 ? `${volts(eb.v)}: la giunzione emettitore–base è un diodo che conduce, e si tiene circa 0,8 V. La base sta un diodo sotto l’emettitore: il PNP ha il comando per chiudere.${eb.v < .78 ? ' Un po’ meno dei 0,82 V da sano: succede quando nel collettore non passa la corrente di sempre.' : ''}`
+          : `${volts(eb.v)}: base ed emettitore alla stessa tensione. Senza quei 0,8 V il PNP resta aperto.${rb.v > 11.5 ? ' Eppure sulla resistenza di base c’erano quasi 12 V: o lei è interrotta, o base ed emettitore sono uniti.' : ' La resistenza da 10 kΩ tiene la base su, come deve quando il comando non tira.'}`);
+
+        const ec = at(1, 4), ic = Math.abs(ec.s.ic), gain = Math.abs(ec.s.ib) > 1e-9 ? ic / Math.abs(ec.s.ib) : 0, lit = ilampFree > .25;
+        add(1, 4, 'Emettitore–collettore · 1 → 4', ec.v, tourAmp(fault === 'ec-short' ? ilampFree : ic), '—', ec.v > 6
+          ? `${volts(ec.v)} fra emettitore e collettore: il PNP è aperto e si tiene tutta la tensione. ${eb.v > .5 && eb.v < 1.5 ? 'Eppure la base ha i suoi 0,8 V: ha il comando e non chiude.' : 'Senza i 0,8 V fra emettitore e base è normale: il guasto, se c’è, è dalla parte della base.'}`
+          : ec.v > .05 ? `${volts(ec.v)}: il PNP è chiuso, come un interruttore.${hidden ? '' : ` Dalla base escono ${tourAmp(Math.abs(ec.s.ib))} e nel collettore ne passano ${tourAmp(ic)}, ${tourNumber.format(Math.round(gain))} volte tanto. Potrebbe portarne di più: è la lampada a decidere. Si dice saturazione.`}`
+          : hidden ? `${volts(ec.v)}: quasi zero tondo. Un PNP chiuso che porta mezzo ampere si tiene circa 0,12 V. Se la lampada è accesa, emettitore e collettore sono un filo; se è spenta, è chiuso ma non gli passa corrente.`
+            : lit ? `${volts(ec.v)}: meno dei 0,12 V di un PNP chiuso che porta mezzo ampere. Emettitore e collettore sono un filo solo: la lampada resta accesa anche a comando aperto.`
+            : `${volts(ec.v)}: il PNP è chiuso, ma sotto non c’è chi prenda corrente. Chiuso e senza corrente non trattiene quasi niente.`);
+
+        const lamp = at(4, 5), ilamp = fault === 'lamp-open' ? lamp.v / METER : lamp.v / RLAMP;
+        add(4, 5, 'La lampada · 4 → 5', lamp.v, tourAmp(ilamp), fault === 'lamp-open' ? 'interrotta' : '24 Ω', lamp.v > 6
+          ? hidden ? `${volts(lamp.v)} sulla lampada. Se è accesa, sono suoi: 24 Ω, ${tourAmp(lamp.v / RLAMP)}. Se è spenta con tutta la tensione ai capi, la corrente non passa dentro di lei.`
+            : fault === 'lamp-open' ? `Sulla lampada ${volts(lamp.v)}, ed è spenta: il filamento è interrotto, è lei la diga. Sopra, il PNP chiuso porta i 12 V fino al punto 4.`
+            : `Legge di Ohm: ${volts(lamp.v)} ÷ 24 Ω = ${tourAmp(ilamp)}. La lampada sta dal lato della massa e riceve i 12 V da sopra, attraverso il PNP: fa luce.`
+          : `${volts(lamp.v)}: sulla lampada niente tensione, quindi niente corrente e niente luce. ${hidden ? 'Il ramo è aperto più in alto.' : 'È sana ma ferma: il ramo è aperto più in alto.'}`);
+
+        const sum = ec.v + lamp.v;
+        add(1, 5, 'La somma del ramo della lampada', sum, tourAmp(ilampFree), '—',
+          `PNP e lampada in fila: ${volts(ec.v)} + ${volts(lamp.v)} = ${volts(sum)}. Sono i 12 V dell’alimentazione: se li dividono in due, e chi conduce bene ne tiene pochi.${hidden ? ' Ora tocca a te: quale tratto ha una tensione che da sano non avrebbe? E prova anche a comando aperto.' : ''}`);
+        if (!hidden) add(1, 4, `In breve · ${faultLabels[fault]}`, ec.v, tourAmp(ilampFree), '—', $('fault-explanation').textContent);
+        return steps;
+      }
       window.setProbes = (r, b) => { checkProbe(r); checkProbe(b); red = r; black = b; nextProbe = 'red'; update(); recordMeasurement(); };
-      window.setSwitch = on => { const changed = switchOn !== Boolean(on); switchOn = Boolean(on); update(); if (changed) recordMeasurement(); };
+      window.setSwitch = on => { const changed = switchOn !== Boolean(on); switchOn = Boolean(on); update(); if (changed) recordMeasurement(); tour.refresh(); };
       function leaveQuiz() { quizActive = false; quizRevealed = false; window.quizFault = null; $('quiz-panel').hidden = true; $('quiz').hidden = false; }
-      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; update(); };
+      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; update(); tour.refresh(); };
       function selectProbe(color, point) {
+        tour.close();
         if (color === 'red') { red = point; nextProbe = 'black'; update(); }
         else { black = point; nextProbe = 'red'; update(); recordMeasurement(); }
       }
@@ -715,6 +923,7 @@
       $('fault').addEventListener('input', () => window.setFault($('fault').value));
       $('guess').innerHTML = $('fault').innerHTML;
       function startQuiz() {
+        tour.close(); helpUsed = false;
         quizActive = true; quizRevealed = false; records = [];
         fault = faultNames[Math.floor(Math.random() * faultNames.length)]; window.quizFault = fault;
         switchOn = true; red = 1; black = 4; nextProbe = 'red';
@@ -728,7 +937,10 @@
       // Due guasti che, a circuito acceso, danno quasi le stesse letture: si separano solo a circuito spento.
       const twins = {'rb-open': 'eb-short', 'eb-short': 'rb-open'};
       window.quizVerdict = (guess, truth) => guess === truth ? 'Giusto!' : twins[truth] === guess ? 'Quasi giusto: a circuito acceso questi due non si separano bene.' : 'Non è questo.';
+      $('tour-open').addEventListener('click', () => tour.open());
+      $('tour-help').addEventListener('click', () => tour.open());
       $('verify').addEventListener('click', () => {
+        tour.close();
         quizRevealed = true;
         const hints = {
           ok: ' Nessuno scarto: il circuito è sano.',
@@ -739,6 +951,7 @@
           'eb-open': ' La misura che lo tradisce: fra emettitore e base quasi 11 V.'
         };
         $('quiz-result').textContent = `${window.quizVerdict($('guess').value, fault)} ${faultLabels[fault]}. Le barre arancioni segnalano le letture che si scostano da sano di almeno 0,30 V.${hints[fault] || ''}`;
+        if (helpUsed) $('quiz-result').textContent += ' Hai usato l’aiuto da casa.';
         $('quiz-result').hidden = false; $('again').hidden = false; $('verify').hidden = true; $('guess-control').hidden = true;
         update(); renderLog();
         const evidence = [];
@@ -761,7 +974,7 @@
           $('quiz-evidence').hidden = false;
         }
       });
-      $('exit-quiz').addEventListener('click', () => { leaveQuiz(); update(); });
+      $('exit-quiz').addEventListener('click', () => { tour.close(); leaveQuiz(); update(); });
       motionPreference.addEventListener('change', syncAnimation);
       document.addEventListener('visibilitychange', syncAnimation);
       window.addEventListener('resize', drawLeads);
