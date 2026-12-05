@@ -882,7 +882,7 @@
       }
       // tour:start · Giro guidato. Il motore è uguale in ogni laboratorio; la pagina fornisce tourSteps() e tourApply(step).
       const tour = (() => {
-        const RING = 2 * Math.PI * 16;
+        const RING = 2 * Math.PI * 16, calm = window.matchMedia('(prefers-reduced-motion: reduce)');
         let steps = [], index = 0, active = false, playing = false, elapsed = 0, last = null, frame = null, liveTimer = null;
         // Le tre caselle: di norma volt, ampere e ohm; un passo può cambiare le etichette (labels) e tenerle vive (live).
         function paint(step) {
@@ -939,7 +939,7 @@
           // Il tratto misurato al centro dello spazio libero sopra il pannello.
           const box = glow.getBoundingClientRect(), free = window.innerHeight - $('tour').firstElementChild.getBoundingClientRect().height;
           const shift = box.top + box.height / 2 - free / 2;
-          if (Math.abs(shift) > 24) window.scrollBy({top: shift, behavior: motionPreference.matches ? 'instant' : 'smooth'});
+          if (Math.abs(shift) > 24) window.scrollBy({top: shift, behavior: calm.matches ? 'instant' : 'smooth'});
         }
         // La pausa scelta resta anche al giro dopo: si legge con calma, senza rincorrere l'orologio.
         const remembered = () => { try { return localStorage.getItem('tour-paused') === '1'; } catch (error) { return false; } };
@@ -949,7 +949,7 @@
           if (playing && elapsed >= duration()) elapsed = 0;
           renderControls(); run();
         }
-        function open(autoplay = !motionPreference.matches && !remembered()) {
+        function open(autoplay = !calm.matches && !remembered()) {
           steps = tourSteps(); active = true; playing = Boolean(autoplay);
           $('tour').hidden = false; document.body.classList.add('tour-on');
           show(0);
@@ -974,7 +974,7 @@
       // Scritture comuni ai passi di ogni laboratorio.
       const tourNumber = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 1}), tourFine = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 2});
       const tourOhm = x => !Number.isFinite(x) ? '∞' : x >= 1e6 ? `${tourNumber.format(x / 1e6)} MΩ` : x >= 1e3 ? `${tourNumber.format(x / 1e3)} kΩ` : `${tourNumber.format(x >= 100 ? Math.round(x) : x)} Ω`;
-      const tourAmp = a => { a = Math.abs(a); return a < 1e-7 ? '0 A' : a < 1e-4 ? `${tourNumber.format(a * 1e6)} µA` : a < 1e-2 ? `${tourFine.format(a * 1e3)} mA` : a < 1 ? `${tourNumber.format(a * 1e3)} mA` : `${tourFine.format(a)} A`; };
+      const tourAmp = a => { a = Math.abs(a); return a < 1e-7 ? '0 A' : a < 1e-4 ? `${tourNumber.format(a * 1e6)} µA` : a < 1e-2 ? `${tourFine.format(a * 1e3)} mA` : a < .1 ? `${tourNumber.format(a * 1e3)} mA` : a < 1 ? `${Math.round(a * 1e3)} mA` : `${(a < 10 ? tourFine : tourNumber).format(a)} A`; };
       const tourMilli = v => `${tourFine.format(Math.abs(v) * 1e3)} mV`;
       const tourTiny = v => Math.abs(v) < .05;
       let helpUsed = false;
