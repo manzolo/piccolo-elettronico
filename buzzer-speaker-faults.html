@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Un laboratorio offline: un buzzer attivo e un altoparlante comandati da due transistor, col multimetro, l’oscilloscopio e le prove al banco. Rompi un pezzo, ascolta, misura e trova il guasto.">
+  <title>Guasti con buzzer e altoparlante · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+      /* Estensioni del laboratorio; i componenti comuni sono quelli di Resistenza. */
+    :root { --probe-red: #b52e30; --probe-black: #253743; }
+    @media (prefers-color-scheme: dark) {
+      :root { --probe-red: #ff8587; --probe-black: #cad7e2; }
+    }
+    [hidden] { display: none !important; }
+    button, select { font: inherit; color: var(--ink); }
+    button, select { min-height: 44px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+    button { padding: 8px 12px; cursor: pointer; touch-action: manipulation; }
+    button:hover { border-color: var(--accent); }
+    button:focus-visible, select:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    select { display: block; width: 100%; min-width: 0; padding: 10px 28px 10px 8px; font-size: 14px; }
+    .bench { position: relative; margin-bottom: 24px; }
+    .experiment > .section-label { padding-inline: 16px; }
+    .circuit { padding: 0; }
+    .circuit text { font-size: 13px; }
+    .circuit .value { font-size: 14px; }
+    .node { cursor: pointer; touch-action: manipulation; }
+    .node circle { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+    .node text { fill: var(--ink); font-size: 17px; font-weight: 750; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .node.red circle { stroke: var(--probe-red); stroke-width: 4; }
+    .node.black circle { stroke: var(--probe-black); stroke-width: 4; }
+    .node.red.black circle { stroke: var(--probe-red); stroke-dasharray: 6 4; }
+    .switch-hit { cursor: pointer; }
+    .controls { padding-inline: 16px; }
+    .control label { margin-bottom: 5px; }
+    .switch-button { width: 100%; margin-bottom: 14px; font-weight: 650; }
+    .switch-button[aria-pressed="true"] { background: var(--repair-bg); border-color: var(--accent); }
+    .help { margin: 0 0 10px; font-size: 15px; }
+    .probe-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+    .probe-row button { padding: 6px 0; min-width: 0; font-weight: 700; }
+    .probe-label { font-size: 14px; margin: 10px 0 5px; }
+    .red-label { color: var(--probe-red); }
+    .black-label { color: var(--probe-black); }
+    [data-red][aria-pressed="true"] { background: var(--current-soft); border: 2px solid var(--probe-red); }
+    [data-black][aria-pressed="true"] { background: var(--repair-bg); border: 2px solid var(--probe-black); }
+    .small { font-size: 14px; color: var(--muted); }
+    #next-probe { margin-top: 10px; }
+    .meter { border: 2px solid var(--line); position: relative; }
+    .meter-top, .ports { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .meter-top { font-size: 14px; }
+    .meter-top strong { font-size: 21px; }
+    .meter #big { font-size: clamp(44px, 13vw, 56px); white-space: nowrap; }
+    .ports { margin-top: 15px; font-size: 12px; }
+    .jack { display: inline-block; vertical-align: middle; width: 15px; height: 15px; border: 3px solid var(--surface); border-radius: 50%; box-shadow: 0 0 0 2px currentColor; margin: 3px 6px; background: currentColor; }
+    #leads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; }
+    .lead { fill: none; stroke: var(--probe-cable-stroke, currentColor); stroke-width: var(--probe-cable-width, 2.6px); stroke-linecap: round; stroke-linejoin: round; }
+    .red-lead { color: var(--probe-red); }
+    .black-lead { color: var(--probe-black); }
+    .probe-cable-outline { --probe-cable-stroke: var(--wire); --probe-cable-width: 3.8px; opacity: .65; }
+    .probe-body, .probe-guard { fill: currentColor; stroke: var(--wire); stroke-width: .6; stroke-linejoin: round; }
+    .probe-metal { fill: url(#probe-metal); stroke: var(--wire); stroke-width: .45; stroke-linejoin: round; }
+    .probe-shine { fill: url(#probe-shine); stroke: none; }
+    .probe-ribs { fill: none; stroke: var(--surface); stroke-width: .65; stroke-linecap: round; opacity: .45; }
+    .probe-boot, .probe-boot-outline { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; }
+    .probe-boot-outline { stroke: var(--wire); stroke-width: 4.4; }
+    .measurements { padding: 18px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 14px; margin-top: 10px; }
+    th, td { padding: 10px 4px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+    thead th { color: var(--muted); font-size: 12px; }
+    th:first-child { width: 46%; text-align: left; }
+    tbody th { font-weight: 550; }
+    tbody th span { display: block; font-size: 12px; color: var(--muted); }
+    tr.changed { background: var(--current-soft); }
+    tr.evidence th { box-shadow: inset 3px 0 var(--current); padding-left: 9px; }
+    .legend { margin-top: 10px; font-size: 12px; color: var(--muted); }
+    #fault-explanation { margin-top: 14px; font-size: 15px; }
+    .golden-rule { font-size: 22px; font-weight: 700; line-height: 1.4; margin: 12px 0; }
+    .repair ol { padding-left: 20px; margin: 0; font-size: 15px; }
+    .repair li + li { margin-top: 6px; }
+    .quiz-section { margin: 24px 0; padding: 18px 16px; border: 1px solid var(--line); border-radius: var(--radius); }
+    .primary { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 650; }
+    #quiz { width: 100%; margin-top: 12px; }
+    #quiz-panel > * + * { margin-top: 12px; }
+    #measurement-log { padding-left: 22px; max-height: 220px; overflow-y: auto; font-size: 14px; }
+    #measurement-log li { padding: 5px 2px; }
+    #measurement-log .evidence { background: var(--current-soft); border-left: 3px solid var(--current); }
+    .quiz-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    #quiz-result { font-weight: 650; }
+    details { margin-top: 22px; font-size: 14px; color: var(--muted); }
+    summary { cursor: pointer; min-height: 44px; color: var(--accent); }
+  </style>
+
+<style>
+    .symbol-arrow { fill: var(--wire); }
+    .scope { margin: 20px 0; padding: 16px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .scope-grid { fill: none; stroke: var(--line); stroke-width: 1; }
+    #scope-trace { fill: none; stroke: var(--current); stroke-width: 2; stroke-linejoin: round; }
+    .scope svg text { font-size: 12px; }
+    .scope .control { margin-top: 12px; }
+    :root { --screen: #0f1a1d; --screen-grid: rgba(150, 205, 200, .13); --trace: #ffa65f; --glow: rgba(255, 166, 95, .55); }
+    .scope-screen { fill: var(--screen); }
+    .scope .grid { stroke: var(--screen-grid); stroke-width: 1; fill: none; }
+    .scope svg text { fill: #a9c4c6; font-size: 11px; }
+    #scope-ghost { fill: none; stroke: var(--trace); stroke-width: 2.2; opacity: .22; stroke-linejoin: round; }
+    #scope-trace { stroke: var(--trace); stroke-width: 2.6; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--glow)); }
+    #scope-pen { fill: #fff3e6; filter: drop-shadow(0 0 5px var(--trace)); }
+    .scope-readout { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .scope-readout div { padding: 8px 10px; border-radius: 10px; background: var(--current-soft); }
+    .scope-readout small { display: block; color: var(--muted); font-size: 12px; }
+    .scope-readout output { font-size: 21px; font-weight: 750; color: var(--current); font-variant-numeric: tabular-nums; }
+    .scope-real { margin: 14px 0 0; padding: 14px 16px; border: 2px solid var(--probe-black); border-radius: var(--radius); background: var(--surface); }
+    .scope-real h3 { margin: 0 0 6px; font-size: 16px; }
+    .scope-real ul { margin: 0; padding-left: 20px; font-size: 15px; }
+    .scope-real li + li { margin-top: 4px; }
+    #scope-ground-warn { margin-top: 10px; padding: 8px 10px; border-left: 4px solid var(--probe-black); background: var(--current-soft); font-size: 14px; }
+</style>
+<style>
+    .bench-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .bench-actions button { min-width: 0; font-size: 14px; text-align: left; }
+    #bench-result { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--repair-bg); font-size: 15px; }
+    .scope-points { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+    .scope-points button { padding: 6px 0; font-weight: 700; }
+    .scope-points button[aria-pressed="true"] { border: 2px solid var(--accent); background: var(--water); }
+    .sound-wave { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; }
+    #observed { margin: 14px 0 0; padding: 12px 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 15px; }
+    #listen { width: 100%; margin-top: 10px; }
+    .buzzer-case { fill: var(--wire); }
+    .buzzer-hole { fill: var(--surface); }
+    .q-body { fill: var(--surface); stroke: var(--wire); stroke-width: 2; }
+    .q-arrow { fill: var(--wire); }
+    .gen-box { fill: var(--surface); stroke: var(--wire); stroke-width: 2; }
+    .cone { fill: var(--current-soft); stroke: var(--wire); stroke-width: 2; stroke-linejoin: round; }
+    .diode-body { fill: var(--wire); }
+</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar"><a href="index.html">← Indice</a><span>Il piccolo elettronico</span></header>
+    <main>
+      <div class="intro">
+        <h1>Guasti con buzzer e altoparlante</h1>
+        <p>Un allarme da banco a 5 V. Quando arriva il comando, un transistor accende un buzzer attivo e un altro transistor fa suonare un altoparlante da 8 Ω con un’onda quadra a 1 kHz. Rompi un pezzo, ascolta, misura, trova il colpevole.</p>
+      </div>
+
+      <div class="bench" id="bench">
+        <section class="experiment" aria-label="Laboratorio dei guasti">
+          <h2 class="section-label">Segui il circuito · il comando, i due transistor</h2>
+          <svg id="circuit" class="circuit" viewBox="0 0 340 470" role="group" aria-labelledby="circuit-title circuit-description">
+            <title id="circuit-title">Buzzer attivo e altoparlante comandati da due transistor, a 5 volt</title>
+            <desc id="circuit-description">A sinistra l’alimentatore da 5 volt. Dal più partono due rami. Nel primo, il buzzer attivo col suo più verso l’alto va al collettore del transistor Q1, che il comando accende attraverso 1 kiloohm. Nel secondo, una resistenza da 47 ohm e l’altoparlante da 8 ohm, col diodo in parallelo, vanno al collettore del transistor Q2; la base di Q2 riceve, attraverso 1 kiloohm, l’onda quadra a 1 kilohertz del generatore. Gli emettitori vanno a massa. I sei cerchi sono punti di misura: 1 il più, 2 il collettore di Q1, 3 fra la resistenza e l’altoparlante, 4 il collettore di Q2, 5 l’uscita del generatore, 6 la massa.</desc>
+            <path class="wire" d="M40 312 V50 H270 M150 50 V98 M150 142 V223 M150 267 V430 M270 50 V78 M270 138 V183 M270 237 V293 M270 337 V430 M40 348 V430 H270"/>
+            <circle class="wire" cx="40" cy="330" r="18" fill="var(--surface)"/>
+            <text class="polarity" x="34" y="326" style="font-size:14px">+</text><text class="polarity" x="35" y="343" style="font-size:14px">−</text>
+            <text class="value" x="64" y="335">5 V</text>
+            <!-- buzzer attivo -->
+            <g id="buzzer">
+              <circle class="buzzer-case" cx="150" cy="120" r="22"/>
+              <circle class="buzzer-hole" cx="150" cy="120" r="4"/>
+              <text id="buzzer-plus" class="polarity" x="128" y="96" style="font-size:15px" text-anchor="end">+</text>
+            </g>
+            <text class="value" x="180" y="116">buzzer</text><text x="180" y="132" style="font-size:12px">attivo</text>
+            <g id="buzzer-waves" aria-hidden="true"><path class="sound-wave" d="M178 146 q8 6 0 14"/><path class="sound-wave" d="M188 142 q11 10 0 22"/></g>
+            <!-- Q1 -->
+            <circle class="q-body" cx="150" cy="245" r="22"/>
+            <path class="wire" d="M118 245 H140 M140 233 V257 M140 240 L150 228 V223 M140 250 L150 262 V267"/>
+            <path class="q-arrow" d="M150 262 L141 259 L146 253 Z"/>
+            <text x="178" y="250" style="font-size:13px">Q1</text>
+            <rect class="wire component" x="92" y="239" width="26" height="12"/>
+            <text x="105" y="232" text-anchor="middle" style="font-size:11px">1 kΩ</text>
+            <path class="wire" d="M66 245 H92"/>
+            <rect class="gen-box" x="60" y="226" width="20" height="38" rx="4"/>
+            <text x="70" y="282" text-anchor="middle" style="font-size:11px">comando</text>
+            <!-- 47 Ω e altoparlante -->
+            <rect class="wire component" x="260" y="78" width="20" height="60"/>
+            <text class="value" x="286" y="113">47 Ω</text>
+            <path class="wire" d="M270 165 H225 V208 M225 225 V245 H270"/>
+            <path class="diode-body" d="M216 225 L234 225 L225 210 Z"/><path class="wire" d="M215 208 H235"/>
+            <text x="212" y="224" text-anchor="end" style="font-size:11px">diodo</text>
+            <rect class="wire component" x="262" y="185" width="16" height="50"/>
+            <path id="cone" class="cone" d="M278 192 L300 176 V244 L278 228 Z"/>
+            <text x="300" y="262" style="font-size:12px">8 Ω</text>
+            <g id="speaker-waves" aria-hidden="true"><path class="sound-wave" d="M308 196 q10 14 0 28"/><path class="sound-wave" d="M318 186 q16 24 0 48"/></g>
+            <!-- Q2 e generatore -->
+            <circle class="q-body" cx="270" cy="315" r="22"/>
+            <path class="wire" d="M238 315 H260 M260 303 V327 M260 310 L270 298 V293 M260 320 L270 332 V337"/>
+            <path class="q-arrow" d="M270 332 L261 329 L266 323 Z"/>
+            <text x="298" y="320" style="font-size:13px">Q2</text>
+            <rect class="wire component" x="212" y="309" width="26" height="12"/>
+            <text x="225" y="302" text-anchor="middle" style="font-size:11px">1 kΩ</text>
+            <path class="wire" d="M190 315 H212 M190 315 V372 M190 408 V430"/>
+            <rect class="gen-box" x="170" y="372" width="40" height="36" rx="5"/>
+            <path class="wire" d="M178 396 H185 V384 H195 V396 H202" style="stroke-width:1.8"/>
+            <text x="216" y="396" style="font-size:11px">1 kHz</text>
+            <g id="bz-arrows" aria-hidden="true"></g><g id="spk-arrows" aria-hidden="true"></g>
+            <path id="bz-path" d="M150 50 V98 M150 142 V223 M150 267 V430" fill="none" stroke="none"/>
+            <path id="spk-path" d="M270 50 V78 M270 138 V183 M270 237 V293 M270 337 V430" fill="none" stroke="none"/>
+            <g class="node" data-node="1" role="button" tabindex="0" aria-label="Punto 1: più 5 volt"><circle cx="100" cy="50" r="20"/><text x="100" y="50">1</text></g>
+            <text x="100" y="22" text-anchor="middle">+ 5 V</text>
+            <g class="node" data-node="2" role="button" tabindex="0" aria-label="Punto 2: collettore di Q1, il meno del buzzer"><circle cx="150" cy="190" r="20"/><text x="150" y="190">2</text></g>
+            <g class="node" data-node="3" role="button" tabindex="0" aria-label="Punto 3: fra la resistenza da 47 ohm e l’altoparlante"><circle cx="270" cy="160" r="20"/><text x="270" y="160">3</text></g>
+            <g class="node" data-node="4" role="button" tabindex="0" aria-label="Punto 4: collettore di Q2, sotto l’altoparlante"><circle cx="270" cy="268" r="20"/><text x="270" y="268">4</text></g>
+            <g class="node" data-node="5" role="button" tabindex="0" aria-label="Punto 5: uscita del generatore a 1 kilohertz"><circle cx="190" cy="345" r="20"/><text x="190" y="345">5</text></g>
+            <g class="node" data-node="6" role="button" tabindex="0" aria-label="Punto 6: massa"><circle cx="100" cy="430" r="20"/><text x="100" y="430">6</text></g>
+            <text x="74" y="458" text-anchor="end">massa</text>
+          </svg>
+          <div class="controls">
+            <button type="button" id="command" class="switch-button" data-on="1" aria-pressed="true">Comando acceso · spegni</button>
+            <div class="control" id="fault-control">
+              <label for="fault">Il pezzo da rompere</label>
+              <select id="fault">
+                <option value="ok">Tutto sano</option>
+                <option value="speaker-open">Altoparlante con la bobina interrotta</option>
+                <option value="cone-blocked">Altoparlante col cono bloccato</option>
+                <option value="buzzer-reversed">Buzzer attivo montato al contrario</option>
+                <option value="passive-buzzer">Buzzer passivo al posto di quello attivo</option>
+                <option value="generator-stuck">Generatore fermo, uscita sempre alta</option>
+              </select>
+            </div>
+            <p class="help" style="margin-top:16px">Tocca un punto per il puntale rosso, poi uno per il nero.</p>
+            <div class="probe-label red-label" id="red-label">Puntale rosso · <span id="red-name">4 · collettore di Q2</span></div>
+            <div class="probe-row" id="red-buttons" role="group" aria-labelledby="red-label"></div>
+            <div class="probe-label black-label" id="black-label">Puntale nero · <span id="black-name">6 · massa</span></div>
+            <div class="probe-row" id="black-buttons" role="group" aria-labelledby="black-label"></div>
+            <p id="next-probe" class="small" aria-live="polite">Prossimo tocco nel circuito: rosso.</p>
+          </div>
+        </section>
+        <section class="result meter" aria-label="Multimetro in volt continui">
+          <div class="meter-top"><h2 class="section-label">Multimetro</h2><strong>V⎓</strong></div>
+          <output id="big" data-volts="0" aria-live="polite" aria-atomic="true">0,00 V</output>
+          <p id="probe-reading" class="small">Rosso 4 − nero 6</p>
+          <p class="small">Su un’onda quadra a 1 kHz il tester non fa in tempo a seguirla: mostra la media.</p>
+          <div class="ports"><span class="red-label"><i class="jack" id="red-jack"></i>V · rosso</span><span class="small">10 MΩ</span><span class="black-label">COM · nero<i class="jack" id="black-jack"></i></span></div>
+        </section>
+        <svg id="leads" viewBox="0 0 320 1000" aria-hidden="true">
+          <defs>
+            <linearGradient id="probe-metal" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="var(--wire)"/>
+              <stop offset=".45" stop-color="var(--surface)"/>
+              <stop offset="1" stop-color="var(--wire)"/>
+            </linearGradient>
+            <linearGradient id="probe-shine" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+              <stop offset=".3" stop-color="#fff" stop-opacity=".3"/>
+              <stop offset=".65" stop-color="#fff" stop-opacity="0"/>
+              <stop offset="1" stop-color="#000" stop-opacity=".16"/>
+            </linearGradient>
+            <!-- Punta in (0,0), coda in (-23,34); il nero specchia la stessa sagoma. -->
+            <g id="probe-shape">
+              <path class="probe-boot-outline" d="M-17.9 26.5 Q-21 34 -23 34"/>
+              <path class="probe-boot" d="M-17.9 26.5 Q-21 34 -23 34"/>
+              <g transform="rotate(34.077195)">
+                <path class="probe-metal" d="M0 0 L1.15 5 L1.15 12 L-1.15 12 L-1.15 5 Z"/>
+                <path class="probe-body" d="M-2.1 10.5 Q-2.5 10.5 -2.7 12 L-3.5 17 Q-3.8 23 -2.7 30 Q-2.5 32.5 0 33 Q2.5 32.5 2.7 30 Q3.8 23 3.5 17 L2.7 12 Q2.5 10.5 2.1 10.5 Z"/>
+                <path class="probe-shine" d="M-2.1 10.5 Q-2.5 10.5 -2.7 12 L-3.5 17 Q-3.8 23 -2.7 30 Q-2.5 32.5 0 33 Q2.5 32.5 2.7 30 Q3.8 23 3.5 17 L2.7 12 Q2.5 10.5 2.1 10.5 Z"/>
+                <rect class="probe-guard" x="-5.2" y="12.5" width="10.4" height="3" rx="1.3"/>
+                <rect class="probe-shine" x="-5.2" y="12.5" width="10.4" height="3" rx="1.3"/>
+                <path class="probe-ribs" d="M-2.5 25 Q0 25.8 2.5 25 M-2.3 27.5 Q0 28.3 2.3 27.5 M-2 30 Q0 30.8 2 30"/>
+              </g>
+            </g>
+          </defs>
+          <!-- Le copie seguono il d aggiornato da drawLeads, senza altro JS. -->
+          <use href="#red-lead" class="probe-cable-outline"/>
+          <path id="red-lead" class="lead red-lead"/>
+          <use href="#black-lead" class="probe-cable-outline"/>
+          <path id="black-lead" class="lead black-lead"/>
+          <g id="red-probe" class="red-lead"><use href="#probe-shape"/></g>
+          <g id="black-probe" class="black-lead"><use href="#probe-shape" transform="scale(-1 1)"/></g>
+        </svg>
+      </div>
+
+      <p id="observed" aria-live="polite"></p>
+      <button type="button" id="listen">Ascolta · volume basso, 1 secondo</button>
+      <p id="listen-note" class="small" style="margin-top:6px">Il suono parte solo se premi. Senza audio, la riga qui sopra dice cosa si sente.</p>
+
+      <section class="scope" aria-labelledby="scope-title">
+        <h2 id="scope-title">L’oscilloscopio, coccodrillo sulla massa</h2>
+        <p class="small">La sonda ×10 tocca il punto scelto; il coccodrillo sta sulla massa (6). Tre millisecondi sullo schermo: tre giri dell’onda a 1 kHz.</p>
+        <div class="scope-points" role="group" aria-label="Dove sta la sonda">
+          <button type="button" data-scope="2" aria-pressed="false">2</button>
+          <button type="button" data-scope="3" aria-pressed="false">3</button>
+          <button type="button" data-scope="4" aria-pressed="true">4</button>
+          <button type="button" data-scope="5" aria-pressed="false">5</button>
+        </div>
+        <svg viewBox="0 0 320 200" role="img" aria-labelledby="scope-svg-title scope-description" style="margin-top:10px">
+          <title id="scope-svg-title">Oscilloscopio: la tensione del punto scelto nei 3 millisecondi</title>
+          <desc id="scope-description"></desc>
+          <rect class="scope-screen" x="2" y="2" width="316" height="196" rx="12"/>
+          <path class="grid" d="M50 20 V172 M136.7 20 V172 M223.3 20 V172 M310 20 V172 M50 20 H310 M50 70.7 H310 M50 121.3 H310 M50 172 H310"/>
+          <text x="45" y="24" text-anchor="end">6 V</text>
+          <text x="45" y="125" text-anchor="end">2</text>
+          <text x="45" y="176" text-anchor="end">0</text>
+          <path id="scope-ghost"/>
+          <path id="scope-trace" fill="none"/>
+          <text x="50" y="190">0</text><text x="180" y="190" text-anchor="middle">1,5 ms</text><text x="310" y="190" text-anchor="end">3 ms</text>
+        </svg>
+        <div class="scope-readout">
+          <div><small>Massimo</small><output id="scope-max">0 V</output></div>
+          <div><small>Minimo</small><output id="scope-min">0 V</output></div>
+          <div><small>Frequenza</small><output id="scope-freq">—</output></div>
+          <div><small>Sonda</small><output id="scope-where">4</output></div>
+        </div>
+        <p id="scope-note" class="small" style="margin-top:8px"></p>
+        <aside class="scope-real" aria-labelledby="scope-real-title">
+          <h3 id="scope-real-title">Con un oscilloscopio vero</h3>
+          <ul>
+            <li>Il coccodrillo è collegato alla terra della presa, attraverso lo strumento: va solo sulla massa. Qui l’alimentatore da 5 V è separato dalla rete.</li>
+            <li>Il colpo della bobina sul collettore dura qualche microsecondo: a 0,5 ms per divisione è una linea sottile. Per guardarlo bene, base dei tempi a pochi microsecondi per divisione e trigger sul fronte che sale.</li>
+          </ul>
+        </aside>
+      </section>
+
+      <section class="quiz-section" aria-labelledby="bench-title">
+        <h2 id="bench-title">Le prove al banco</h2>
+        <p class="small">A circuito spento si può guardare, toccare e misurare i pezzi tolti. Nel quiz contano anche queste.</p>
+        <div class="bench-actions">
+          <button type="button" data-bench="look">Guarda il buzzer</button>
+          <button type="button" data-bench="cone">Spingi piano il cono</button>
+          <button type="button" data-bench="ohm-speaker">Altoparlante tolto, in Ω</button>
+          <button type="button" data-bench="ohm-buzzer">Buzzer tolto, in Ω</button>
+        </div>
+        <p id="bench-result" aria-live="polite">Scegli una prova.</p>
+      </section>
+
+      <p class="small" id="current-reading" aria-live="polite"></p>
+      <section class="quiz-section" aria-labelledby="quiz-title">
+        <h2 id="quiz-title">Indovina il guasto</h2>
+        <p class="small">Un pezzo misterioso, oppure tutto sano. Ascolta, misura, guarda l’oscilloscopio, fai le prove al banco.</p>
+        <button type="button" id="quiz" class="primary">Indovina il guasto</button>
+        <div id="quiz-panel" hidden>
+          <p id="quiz-count" aria-live="polite">0 misure</p>
+          <p class="small">La lettura iniziale conta. Aggiungi una misura scegliendo il nero, col comando, con l’oscilloscopio o con le prove al banco.</p>
+          <ol id="measurement-log" aria-label="Le tue misure"></ol>
+          <div id="guess-control"><label for="guess">Il colpevole è…</label><select id="guess"></select></div>
+          <button type="button" id="verify" class="primary">Verifica</button>
+          <p id="quiz-result" role="status" hidden></p>
+          <div id="quiz-evidence" hidden></div>
+          <div class="quiz-actions"><button type="button" id="again" hidden>Un altro</button><button type="button" id="exit-quiz">Torna al laboratorio</button></div>
+        </div>
+      </section>
+
+      <section class="measurements" id="key-table" aria-labelledby="key-title">
+        <h2 id="key-title">Le misure chiave</h2>
+        <p class="small" id="table-context">Comando acceso. Nero sul secondo punto.</p>
+        <table>
+          <thead><tr><th scope="col">Dove misuri</th><th scope="col">Ora</th><th scope="col">Da sano</th></tr></thead>
+          <tbody>
+            <tr data-key="vsup" data-volts="0"><th scope="row">Alimentazione<span>1 → 6</span></th><td></td><td></td></tr>
+            <tr data-key="vbz" data-volts="0"><th scope="row">Buzzer<span>1 → 2</span></th><td></td><td></td></tr>
+            <tr data-key="vq1" data-volts="0"><th scope="row">Q1, collettore–emettitore<span>2 → 6</span></th><td></td><td></td></tr>
+            <tr data-key="vr" data-volts="0"><th scope="row">Resistenza da 47 Ω<span>1 → 3</span></th><td></td><td></td></tr>
+            <tr data-key="vspk" data-volts="0"><th scope="row">Altoparlante<span>3 → 4</span></th><td></td><td></td></tr>
+            <tr data-key="vq2" data-volts="0"><th scope="row">Q2, collettore–emettitore<span>4 → 6</span></th><td></td><td></td></tr>
+            <tr data-key="vgen" data-volts="0"><th scope="row">Generatore<span>5 → 6</span></th><td></td><td></td></tr>
+          </tbody>
+        </table>
+        <p class="legend">Fondo arancio: cambia di almeno 0,05 V. Barra sul bordo: scarto di almeno 0,30 V, un indizio forte. Col comando acceso le righe del ramo dell’altoparlante sono medie.</p>
+        <p id="fault-explanation"></p>
+      </section>
+
+      <section class="analogy" aria-labelledby="ear-title">
+        <h2 id="ear-title">Prima l’orecchio, poi il tester</h2>
+        <p>Qui il primo strumento è l’orecchio. Un pezzo muto con la tensione giusta ai capi è rotto, girato o del tipo sbagliato; un pezzo muto senza tensione ha il guasto altrove. Il tester, su un’onda quadra veloce, legge solo la media: metà dei 5 V vuol dire «va su e giù», ma potrebbe anche essere fermo a metà. Per sapere se va su e giù serve l’oscilloscopio.</p>
+        <p class="golden-rule">«Muto con la tensione giusta: il pezzo. Muto senza tensione: chi gliela dà.»</p>
+        <p class="small" style="margin-top:10px">Il cono bloccato non lo vede nessuno strumento: la bobina è sana e le tensioni sono quelle di prima. Lo dicono l’orecchio e il dito.</p>
+      </section>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <ol>
+          <li>Ascolta: chi è muto, chi gracchia, chi fa solo clic quando dai il comando.</li>
+          <li>Guarda il buzzer: il segno + deve stare verso il +5 V. Sotto, un attivo di solito è chiuso con la resina nera; un passivo mostra la schedina verde.</li>
+          <li>Comando acceso: c’è l’onda sul punto 5? Il tester ci legge circa metà dei 5 V; l’oscilloscopio la fa vedere.</li>
+          <li>A circuito spento e col pezzo tolto: l’altoparlante da 8 Ω misura circa 7 Ω; <strong>OL</strong> è la bobina interrotta. Un buzzer passivo misura la sua bobina, per esempio 16 Ω; un attivo non dà un valore pulito, perché dentro c’è un circuito.</li>
+          <li>Il cono si spinge piano, con un dito pulito, a circuito spento: deve muoversi morbido e tornare. Se è fermo o gratta, l’altoparlante va cambiato.</li>
+        </ol>
+      </aside>
+      <details>
+        <summary>Cosa c’è dentro questo laboratorio</summary>
+        <p>Ogni misura risolve il circuito due volte, con l’onda in alto e in basso, compreso il voltmetro da 10 MΩ fra i puntali, e fa la media: è quello che fa un tester su 1 kHz. I transistor accesi valgono 1 Ω, spenti un circuito aperto. Il buzzer attivo che suona vale circa 200 Ω (25 mA a 5 V); montato al contrario non suona e lo trattiamo come 100 kΩ: passa pochissimo, e a comando spento le tensioni restano quasi quelle del sano. Ogni modello fa a modo suo: qui non vogliamo inventare un indizio che al banco potrebbe non esserci. Il buzzer passivo è una bobina da 16 Ω; l’altoparlante ha 7 Ω di bobina e 0,1 mH. Il diodo è aperto, tranne che nel colpo: allo spegnimento di Q2 la corrente della bobina gira nel diodo e il collettore sale a 5 V più circa 0,85 V per circa 8 µs.</p>
+        <p style="margin-top:8px">Il cono bloccato cambia il suono, non le tensioni: nel modello è identico al sano.</p>
+      </details>
+      <noscript><p>Attiva JavaScript per risolvere il circuito e usare il multimetro. La pagina funziona anche senza connessione.</p></noscript>
+    </main>
+    <nav class="page-nav" aria-label="La scheda e l’indice">
+      <a href="buzzer-speaker.html" rel="prev"><span>La sua scheda</span>← Buzzer e altoparlante</a>
+      <a href="index.html"><span>Tutte le schede</span>Indice →</a>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      const V = 5, RS = 47, RSPK = 7, RON = 1, OFF = 1e12, LEAK = 1e9, METER = 1e7, SCOPE = 1e7, GMIN = 1e-12;
+      const R_ACTIVE = 200, R_REVERSED = 1e5, R_PASSIVE = 16, VD = .85, KICK_US = 8, PERIOD = 1e-3;
+      const faultNames = ['ok', 'speaker-open', 'cone-blocked', 'buzzer-reversed', 'passive-buzzer', 'generator-stuck'];
+      const nodeLabels = ['+ 5 V', 'collettore di Q1', 'sotto la 47 Ω', 'collettore di Q2', 'generatore', 'massa'];
+      const checkFault = fault => { if (!faultNames.includes(fault)) throw new RangeError('Guasto sconosciuto.'); };
+      const checkProbe = n => { if (!Number.isInteger(n) || n < 1 || n > 6) throw new RangeError('Il punto deve essere fra 1 e 6.'); };
+
+      const buzzerOhms = fault => fault === 'buzzer-reversed' ? R_REVERSED : fault === 'passive-buzzer' ? R_PASSIVE : R_ACTIVE;
+      // Un istante: Q1 e Q2 accesi o spenti, il generatore a 5 V o a 0. Incognite: i punti 2, 3 e 4.
+      function solveState(fault, q1, q2, gen, probes = null, meterOhms = METER) {
+        const parts = [[1, 2, buzzerOhms(fault)], [2, 6, q1 ? RON : OFF], [1, 3, RS], [3, 4, fault === 'speaker-open' ? OFF : RSPK], [4, 3, LEAK], [4, 6, q2 ? RON : OFF]];
+        if (probes && probes[0] !== probes[1]) parts.push([probes[0], probes[1], meterOhms]);
+        const known = {1: V, 5: gen, 6: 0}, unknown = [2, 3, 4], index = {2: 0, 3: 1, 4: 2};
+        const A = [[GMIN, 0, 0], [0, GMIN, 0], [0, 0, GMIN]], b = [0, 0, 0];
+        for (const [p, q, ohms] of parts) {
+          const g = 1 / ohms;
+          for (const [x, y] of [[p, q], [q, p]]) {
+            if (!(x in index)) continue;
+            A[index[x]][index[x]] += g;
+            if (y in index) A[index[x]][index[y]] -= g; else b[index[x]] += g * known[y];
+          }
+        }
+        for (let k = 0; k < 3; k++) for (let i = k + 1; i < 3; i++) {
+          const f = A[i][k] / A[k][k];
+          for (let j = k; j < 3; j++) A[i][j] -= f * A[k][j];
+          b[i] -= f * b[k];
+        }
+        const x = [0, 0, 0];
+        for (let i = 2; i >= 0; i--) x[i] = (b[i] - (i < 2 ? A[i][i + 1] * x[i + 1] : 0) - (i < 1 ? A[i][i + 2] * x[i + 2] : 0)) / A[i][i];
+        const v = [V, x[0], x[1], x[2], gen, 0];
+        return {v, ibuzzer: (V - v[1]) / buzzerOhms(fault), ispeaker: (V - v[2]) / RS};
+      }
+      // Gli stati in cui passa il tempo, metà e metà: col comando acceso l'onda va su e giù.
+      function states(fault, on) {
+        if (!on) return [[false, false, 0]];
+        if (fault === 'generator-stuck') return [[true, true, V]];
+        return [[true, true, V], [true, false, 0]];
+      }
+      window.solveState = solveState;
+      window.measure = (red, black, fault = 'ok', on = true) => {
+        checkProbe(red); checkProbe(black); checkFault(fault);
+        const list = states(fault, on);
+        return list.reduce((sum, [q1, q2, gen]) => { const v = solveState(fault, q1, q2, gen, [red, black]).v; return sum + v[red - 1] - v[black - 1]; }, 0) / list.length;
+      };
+      window.solve = (fault = 'ok', on = true) => {
+        checkFault(fault);
+        const list = states(fault, on).map(([q1, q2, gen]) => solveState(fault, q1, q2, gen));
+        const mean = key => list.reduce((s, x) => s + x[key], 0) / list.length;
+        return {ibuzzer: mean('ibuzzer'), ispeaker: mean('ispeaker'), peak: Math.max(...list.map(x => x.ispeaker))};
+      };
+      // Quello che si sente: buzzer e altoparlante, a regime e quando cambia il comando.
+      window.soundOf = (fault = 'ok', on = true) => {
+        checkFault(fault);
+        const buzzer = !on ? 'silent' : fault === 'buzzer-reversed' ? 'silent' : fault === 'passive-buzzer' ? 'click' : 'beep';
+        const speaker = !on ? 'silent' : fault === 'speaker-open' ? 'silent' : fault === 'cone-blocked' ? 'muffled' : fault === 'generator-stuck' ? 'click' : 'tone';
+        return {buzzer, speaker};
+      };
+      // La traccia dell'oscilloscopio (sonda ×10, 10 MΩ) sul punto scelto: vertici [ms, V] nei 3 ms.
+      window.scopeTrace = (fault = 'ok', on = true, point = 4) => {
+        checkFault(fault); checkProbe(point);
+        const at = (q1, q2, gen) => solveState(fault, q1, q2, gen, [point, 6], SCOPE).v[point - 1];
+        if (!on) { const v = at(false, false, 0); return [[0, v], [3, v]]; }
+        const high = at(true, true, V), low = fault === 'generator-stuck' ? high : at(true, false, 0);
+        const pts = [];
+        const kick = point === 4 && fault !== 'speaker-open' && fault !== 'generator-stuck';
+        for (let k = 0; k < 6; k++) {
+          const t0 = k * .5, t1 = t0 + .5, v = k % 2 ? low : high;
+          pts.push([t0, v]);
+          if (k % 2 === 0 && kick) { pts.push([t1, v], [t1, low + VD], [t1 + KICK_US / 1000, low + VD]); }
+          else pts.push([t1, v]);
+        }
+        return pts;
+      };
+      // Le prove al banco, a circuito spento.
+      window.benchOhms = (part, fault = 'ok') => {
+        checkFault(fault);
+        if (part === 'speaker') return fault === 'speaker-open' ? Infinity : RSPK;
+        if (part === 'buzzer') return fault === 'passive-buzzer' ? R_PASSIVE : NaN;
+        throw new RangeError('Pezzo sconosciuto.');
+      };
+
+      const $ = id => document.getElementById(id);
+      const voltFormat = new Intl.NumberFormat('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      const number = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 1});
+      const volts = value => `${voltFormat.format(Math.abs(value) < .005 ? 0 : value).replace('-', '−')} V`;
+      const current = amps => {
+        const a = Math.abs(amps);
+        if (a < 1e-7) return '0 µA (praticamente niente)';
+        return a < .001 ? `${number.format(a * 1e6)} µA` : `${number.format(a * 1e3)} mA`;
+      };
+      const faultLabels = Object.fromEntries([...$('fault').options].map(option => [option.value, option.textContent]));
+      const keys = [['vsup', 1, 6], ['vbz', 1, 2], ['vq1', 2, 6], ['vr', 1, 3], ['vspk', 3, 4], ['vq2', 4, 6], ['vgen', 5, 6]];
+      let fault = 'ok', commandOn = true, red = 4, black = 6, nextProbe = 'red', scopePoint = 4, lastClick = '';
+      let quizActive = false, quizRevealed = false, records = [];
+      window.quizFault = null;
+      const quizHidden = () => quizActive && !quizRevealed;
+
+      function hearing(f = fault, on = commandOn) {
+        const s = window.soundOf(f, on);
+        if (!on) return 'Comando spento: buzzer e altoparlante zitti.';
+        const bz = {beep: 'Il buzzer fischia, fisso.', silent: 'Il buzzer è muto.', click: 'Il buzzer fa clic quando dai il comando, poi tace.'}[s.buzzer];
+        const spk = {tone: 'L’altoparlante fa un tono acuto e pulito.', muffled: 'L’altoparlante fa solo un ronzio debole e soffocato.', silent: 'L’altoparlante è muto.', click: 'L’altoparlante fa clic quando dai il comando, poi tace.'}[s.speaker];
+        return `${bz} ${spk}`;
+      }
+      function explain() {
+        const on = commandOn;
+        switch (fault) {
+          case 'ok': return on ? 'Q1 è acceso: il buzzer ha quasi tutti i 5 V e fischia col suo oscillatore. Q2 si accende e si spegne mille volte al secondo: il collettore va da 0,09 V a 5 V, e il tester ne legge la media, 2,55 V. L’oscilloscopio mostra l’onda e, a ogni spegnimento, il colpo della bobina fermato dal diodo.' : 'Comando spento: i transistor sono aperti e nessuno consuma. I collettori stanno a 5 V, attraverso il buzzer e l’altoparlante.';
+          case 'speaker-open': return 'La bobina dell’altoparlante è interrotta: nel ramo non passa corrente. Il punto 3 resta a 5 V, perché la 47 Ω non fa caduta; il collettore di Q2 non sale più, e il tester ci legge quasi zero, anche a comando spento. Tolto e misurato in Ω: OL.';
+          case 'cone-blocked': return 'La bobina è sana: le tensioni e l’onda sono identiche al sano. Il cono non si muove, e l’altoparlante fa solo un ronzio debole. Lo trovano l’orecchio e il dito, non gli strumenti.';
+          case 'buzzer-reversed': return 'Il buzzer ha i 5 V ai capi, ma al contrario: il suo oscillatore non parte e passa una corrente piccolissima. Q1 è acceso e non ha niente da portare. Le tensioni cambiano poco; lo dicono il silenzio e il segno + girato verso il transistor.';
+          case 'passive-buzzer': return on ? 'Al posto dell’attivo c’è un passivo: una bobina da 16 Ω senza oscillatore. In continua il cono si sposta una volta, clic, e resta lì. Passano quasi 300 mA: la bobina scalda, e Q1 fa 0,29 V invece di 0,02 V. Tolto e misurato: 16 Ω.' : 'Comando spento: niente corrente. Riaccendi il comando: il buzzer fa un clic e tace.';
+          case 'generator-stuck': return on ? 'L’uscita del generatore è ferma a 5 V: Q2 resta sempre acceso. L’altoparlante prende 91 mA fissi: clic, e poi niente. Il tester sul punto 5 legge 5 V invece della media di 2,5 V; l’oscilloscopio mostra una riga piatta. La 47 Ω dissipa 0,39 W, più di quanto regge un quarto di watt.' : 'Comando spento: il generatore tace come da sano. Riaccendi il comando e misura il punto 5.';
+        }
+        return '';
+      }
+      function updateTable() {
+        for (const [key, r, b] of keys) {
+          const value = window.measure(r, b, fault, commandOn), healthy = window.measure(r, b, 'ok', commandOn);
+          const row = document.querySelector(`[data-key="${key}"]`);
+          row.dataset.volts = String(value); row.dataset.healthy = String(healthy);
+          row.classList.toggle('changed', Math.abs(value - healthy) >= .05);
+          row.classList.toggle('evidence', Math.abs(value - healthy) >= .3);
+          row.cells[1].textContent = volts(value); row.cells[2].textContent = volts(healthy);
+        }
+        $('table-context').textContent = `Comando ${commandOn ? 'acceso' : 'spento'}. Nero sul secondo punto.`;
+        $('fault-explanation').textContent = explain();
+      }
+      function drawLeads() {
+        const bounds = $('bench').getBoundingClientRect();
+        $('leads').setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
+        for (const [color, point, direction] of [['red', red, -1], ['black', black, 1]]) {
+          const node = document.querySelector(`[data-node="${point}"] circle`).getBoundingClientRect();
+          const jack = $(`${color}-jack`).getBoundingClientRect();
+          const x = node.x + node.width / 2 - bounds.x, y = node.y + node.height / 2 - bounds.y;
+          const startX = jack.x + jack.width / 2 - bounds.x, startY = jack.y + jack.height / 2 - bounds.y;
+          const edge = direction < 0 ? 6 : bounds.width - 6;
+          $(`${color}-lead`).setAttribute('d', `M${startX} ${startY} Q${edge} ${startY + 10} ${edge} ${startY - 30} V${y + 60} Q${edge} ${y + 34} ${x + direction * 23} ${y + 34}`);
+          $(`${color}-probe`).setAttribute('transform', `translate(${x} ${y})`);
+        }
+      }
+
+      // Frecce delle correnti medie, come negli altri laboratori; nel quiz spariscono.
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const flows = ['bz', 'spk'].map(name => {
+        const path = $(`${name}-path`), group = $(`${name}-arrows`);
+        const arrows = Array.from({length: 11}, () => {
+          const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          arrow.setAttribute('d', 'M-5 -4 L0 0 L-5 4'); arrow.setAttribute('class', 'flow-arrow');
+          group.appendChild(arrow); return arrow;
+        });
+        return {path, group, arrows, length: path.getTotalLength(), offset: 0, speed: 0};
+      });
+      let frameId = null, lastTime = null;
+      function drawArrows() {
+        for (const flow of flows) flow.arrows.forEach((arrow, i) => {
+          const d = (flow.offset + i * flow.length / flow.arrows.length) % flow.length;
+          const p = flow.path.getPointAtLength(d);
+          arrow.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(90)`);
+        });
+      }
+      const moving = () => flows.some(flow => flow.speed > 0);
+      function animate(time) {
+        frameId = null;
+        if (lastTime !== null) flows.forEach(flow => { flow.offset = (flow.offset + flow.speed * Math.min((time - lastTime) / 1000, .05)) % flow.length; });
+        lastTime = time; drawArrows(); drawWaves(time);
+        if ((moving() || soundy()) && !motionPreference.matches && !document.hidden) frameId = requestAnimationFrame(animate);
+      }
+      function syncAnimation() {
+        if (frameId !== null) cancelAnimationFrame(frameId);
+        frameId = null; lastTime = null; drawArrows(); drawWaves(null);
+        if ((moving() || soundy()) && !motionPreference.matches && !document.hidden) frameId = requestAnimationFrame(animate);
+      }
+      // Le onde del suono si vedono quando il pezzo suona davvero: è quello che si sente al banco.
+      const soundy = () => { const s = window.soundOf(fault, commandOn); return s.buzzer === 'beep' || s.speaker === 'tone' || s.speaker === 'muffled'; };
+      function drawWaves(time) {
+        const s = window.soundOf(fault, commandOn);
+        const pulse = (i, k) => time === null || motionPreference.matches ? 1 : .45 + .55 * Math.abs(Math.sin(time / 260 + i + k));
+        $('buzzer-waves').querySelectorAll('path').forEach((w, i) => { w.style.opacity = s.buzzer === 'beep' ? String(pulse(i, 0)) : '0'; });
+        const level = s.speaker === 'tone' ? 1 : s.speaker === 'muffled' ? .3 : 0;
+        $('speaker-waves').querySelectorAll('path').forEach((w, i) => { w.style.opacity = String(level * (i === 1 && level < 1 ? 0 : pulse(i, 2))); });
+        $('cone').setAttribute('transform', level === 1 && time !== null && !motionPreference.matches ? `translate(${(Math.sin(time / 40) * 1.2).toFixed(2)} 0)` : '');
+      }
+
+      const SX = t => 50 + t / 3 * 260, SY = v => 172 - v / 6 * 152;
+      const tracePath = pts => pts.map(([t, v], i) => `${i ? 'L' : 'M'}${SX(Math.min(3, t)).toFixed(2)} ${SY(v).toFixed(1)}`).join(' ');
+      function drawScope() {
+        const pts = window.scopeTrace(fault, commandOn, scopePoint), vs = pts.map(p => p[1]);
+        const max = Math.max(...vs), min = Math.min(...vs), square = max - min > .5;
+        $('scope-trace').setAttribute('d', tracePath(pts));
+        $('scope-ghost').setAttribute('d', quizHidden() ? '' : tracePath(window.scopeTrace('ok', commandOn, scopePoint)));
+        $('scope-max').textContent = volts(max); $('scope-min').textContent = volts(min);
+        $('scope-max').dataset.volts = String(max); $('scope-min').dataset.volts = String(min);
+        $('scope-freq').textContent = square ? '1 kHz' : '—';
+        $('scope-where').textContent = String(scopePoint);
+        $('scope-description').textContent = `Sonda sul punto ${scopePoint}: ${square ? `onda quadra a 1 kHz, da ${volts(min)} a ${volts(max)}` : `riga piatta a ${volts(max)}`}.`;
+        $('scope-note').textContent = quizHidden() ? 'Nel quiz la traccia del circuito sano non c’è.' : 'La traccia chiara è il circuito sano, per confronto.';
+        document.querySelectorAll('[data-scope]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.scope) === scopePoint)));
+      }
+      function update() {
+        const value = window.measure(red, black, fault, commandOn), sol = window.solve(fault, commandOn);
+        $('big').textContent = volts(value); $('big').dataset.volts = String(value);
+        $('probe-reading').textContent = `Rosso ${red} − nero ${black}`;
+        $('red-name').textContent = `${red} · ${nodeLabels[red - 1]}`;
+        $('black-name').textContent = `${black} · ${nodeLabels[black - 1]}`;
+        $('next-probe').textContent = `Prossimo tocco nel circuito: ${nextProbe === 'red' ? 'rosso' : 'nero'}.`;
+        $('command').dataset.on = commandOn ? '1' : '0';
+        $('command').setAttribute('aria-pressed', String(commandOn));
+        $('command').textContent = commandOn ? 'Comando acceso · spegni' : 'Comando spento · accendi';
+        $('fault').value = fault;
+        // Il disegno del buzzer resta quello giusto: il verso si scopre guardando il pezzo, con la prova al banco.
+        document.querySelectorAll('[data-red]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.red) === red)));
+        document.querySelectorAll('[data-black]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.black) === black)));
+        document.querySelectorAll('[data-node]').forEach(node => {
+          node.classList.toggle('red', Number(node.dataset.node) === red);
+          node.classList.toggle('black', Number(node.dataset.node) === black);
+        });
+        const hidden = quizHidden();
+        [sol.ibuzzer, sol.ispeaker].forEach((amps, i) => {
+          flows[i].speed = Math.abs(amps) < 1e-4 ? 0 : Math.min(150, 14 * Math.sqrt(Math.abs(amps) * 1000));
+          // Nel quiz le frecce non si vedono: direbbero dove passa corrente senza bisogno di misurare.
+          flows[i].group.style.opacity = flows[i].speed === 0 || hidden ? '0' : '1';
+        });
+        // Quello che si sente al banco, anche nel quiz: non dice il guasto da solo.
+        $('observed').textContent = `${hearing()}${lastClick}`;
+        $('current-reading').hidden = hidden;
+        $('current-reading').textContent = `Corrente media nel buzzer: ${current(sol.ibuzzer)}. Nell’altoparlante: ${current(sol.ispeaker)}${commandOn && fault !== 'generator-stuck' && sol.peak > 1e-3 ? `, a impulsi da ${current(sol.peak)}` : ''}.`;
+        $('key-table').hidden = hidden; $('fault-control').hidden = hidden;
+        if (!hidden) updateTable();
+        drawScope(); drawLeads(); syncAnimation();
+      }
+      function renderLog() {
+        $('quiz-count').textContent = `${records.length} ${records.length === 1 ? 'misura' : 'misure'}`;
+        $('measurement-log').replaceChildren();
+        records.forEach(record => {
+          const li = document.createElement('li');
+          if (record.text) { li.textContent = record.text; $('measurement-log').appendChild(li); return; }
+          const evidence = Math.abs(record.value - record.healthy) >= .3;
+          li.textContent = `Rosso ${record.red}, nero ${record.black}: ${volts(record.value)} · comando ${record.on ? 'acceso' : 'spento'}`;
+          if (quizRevealed && evidence) { li.classList.add('evidence'); li.textContent += ` · da sano ${volts(record.healthy)}`; }
+          li.dataset.volts = String(record.value);
+          $('measurement-log').appendChild(li);
+        });
+      }
+      function recordMeasurement() {
+        if (!quizActive || quizRevealed) return;
+        records.push({red, black, on: commandOn, value: Number($('big').dataset.volts), healthy: window.measure(red, black, 'ok', commandOn)});
+        renderLog();
+      }
+      function recordText(text) { if (!quizActive || quizRevealed) return; records.push({text}); renderLog(); }
+
+      const benchText = (kind, f = fault) => {
+        const ohms = part => { const r = window.benchOhms(part, f); return r === Infinity ? 'OL' : Number.isNaN(r) ? 'nessun valore pulito: il numero gira, o OL, secondo il verso dei puntali. Dentro c’è un circuito' : `${number.format(r)} Ω`; };
+        switch (kind) {
+          case 'look': return f === 'buzzer-reversed' ? 'Il buzzer: il segno + sta verso il transistor, non verso il +5 V. Sotto è chiuso con la resina nera.'
+            : f === 'passive-buzzer' ? 'Il buzzer: il segno + sta verso il +5 V. Sotto si vede la schedina verde.'
+            : 'Il buzzer: il segno + sta verso il +5 V. Sotto è chiuso con la resina nera.';
+          case 'cone': return f === 'cone-blocked' ? 'Il cono non si muove: è incollato, o la bobina sfrega.' : 'Il cono si muove morbido e torna su.';
+          case 'ohm-speaker': return `Altoparlante tolto, in Ω: ${ohms('speaker')}.`;
+          case 'ohm-buzzer': return `Buzzer tolto, in Ω: ${ohms('buzzer')}.`;
+        }
+        return '';
+      };
+      window.benchText = benchText;
+      function runBench(kind) {
+        const text = benchText(kind);
+        $('bench-result').textContent = text; $('bench-result').dataset.kind = kind;
+        recordText(`Al banco: ${text}`);
+      }
+      window.runBench = runBench;
+
+      // Il suono vero, solo su richiesta e piano: Web Audio, onde quadre filtrate, un clic per i pezzi in continua.
+      let audio = null;
+      function playSound() {
+        const s = window.soundOf(fault, commandOn);
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) { $('listen-note').textContent = 'Questo browser non fa suoni: vale la riga qui sopra.'; return; }
+        audio = audio || new AC();
+        const now = audio.currentTime + .03, end = now + 1;
+        const master = audio.createGain(); master.gain.value = .05; master.connect(audio.destination);
+        const tone = (freq, gain, cutoff) => {
+          const osc = audio.createOscillator(), g = audio.createGain(), lp = audio.createBiquadFilter();
+          osc.type = 'square'; osc.frequency.value = freq; lp.type = 'lowpass'; lp.frequency.value = cutoff;
+          g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(gain, now + .02); g.gain.setValueAtTime(gain, end - .03); g.gain.linearRampToValueAtTime(0, end);
+          osc.connect(lp); lp.connect(g); g.connect(master); osc.start(now); osc.stop(end + .05);
+        };
+        const click = () => {
+          const buffer = audio.createBuffer(1, Math.floor(audio.sampleRate * .006), audio.sampleRate), data = buffer.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = (1 - i / data.length) * (i % 2 ? .9 : -.9);
+          const src = audio.createBufferSource(); src.buffer = buffer; src.connect(master); src.start(now);
+        };
+        if (s.buzzer === 'beep') tone(2300, .6, 6000);
+        if (s.speaker === 'tone') tone(1000, .6, 6000);
+        if (s.speaker === 'muffled') tone(1000, .25, 300);
+        if (s.buzzer === 'click' || s.speaker === 'click') click();
+        const any = s.buzzer !== 'silent' || s.speaker !== 'silent';
+        $('listen-note').textContent = any ? 'Un secondo, a volume basso: quello che si sente col comando acceso.' : 'Silenzio: nessuno dei due suona.';
+      }
+
+      window.setProbes = (r, b) => { checkProbe(r); checkProbe(b); red = r; black = b; nextProbe = 'red'; update(); recordMeasurement(); };
+      window.setCommand = on => {
+        const changed = commandOn !== Boolean(on);
+        commandOn = Boolean(on);
+        const s = window.soundOf(fault, true);
+        // Un pezzo in continua fa clic quando la corrente parte e quando si ferma.
+        lastClick = changed && (s.buzzer === 'click' || s.speaker === 'click') ? (commandOn ? ' Al comando: clic.' : ' Allo spegnimento: clic.') : '';
+        update();
+        if (changed) recordMeasurement();
+      };
+      window.setScopePoint = point => {
+        checkProbe(point); scopePoint = point; drawScope();
+        recordText(`Oscilloscopio sul punto ${point}, comando ${commandOn ? 'acceso' : 'spento'}: ${$('scope-description').textContent.replace(/^Sonda sul punto \d+: /, '')}`);
+      };
+      function leaveQuiz() { quizActive = false; quizRevealed = false; window.quizFault = null; $('quiz-panel').hidden = true; $('quiz').hidden = false; }
+      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; lastClick = ''; $('bench-result').textContent = 'Scegli una prova.'; update(); };
+      function selectProbe(color, point) {
+        if (color === 'red') { red = point; nextProbe = 'black'; update(); }
+        else { black = point; nextProbe = 'red'; update(); recordMeasurement(); }
+      }
+      function activateWithKeyboard(element, action) {
+        element.addEventListener('click', action);
+        element.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); action(); } });
+      }
+      for (let n = 1; n <= 6; n++) for (const color of ['red', 'black']) {
+        const button = document.createElement('button'); button.type = 'button'; button.textContent = n;
+        button.dataset[color] = n; button.setAttribute('aria-label', `${color === 'red' ? 'Rosso' : 'Nero'} su ${n}: ${nodeLabels[n - 1]}`);
+        button.addEventListener('click', () => selectProbe(color, n)); $(`${color}-buttons`).appendChild(button);
+      }
+      document.querySelectorAll('[data-node]').forEach(node => activateWithKeyboard(node, () => selectProbe(nextProbe, Number(node.dataset.node))));
+      document.querySelectorAll('[data-scope]').forEach(b => b.addEventListener('click', () => window.setScopePoint(Number(b.dataset.scope))));
+      document.querySelectorAll('[data-bench]').forEach(b => b.addEventListener('click', () => runBench(b.dataset.bench)));
+      $('command').addEventListener('click', () => window.setCommand(!commandOn));
+      $('listen').addEventListener('click', playSound);
+      $('fault').addEventListener('input', () => window.setFault($('fault').value));
+      $('guess').innerHTML = $('fault').innerHTML;
+      function startQuiz() {
+        quizActive = true; quizRevealed = false; records = [];
+        fault = faultNames[Math.floor(Math.random() * faultNames.length)]; window.quizFault = fault;
+        commandOn = true; red = 4; black = 6; nextProbe = 'red'; scopePoint = 4; lastClick = '';
+        $('bench-result').textContent = 'Scegli una prova.';
+        $('quiz').hidden = true; $('quiz-panel').hidden = false; $('quiz-result').hidden = true;
+        $('again').hidden = true; $('verify').hidden = false; $('guess-control').hidden = false; $('guess').value = 'ok';
+        $('quiz-evidence').hidden = true;
+        update(); recordMeasurement();
+        $('big').scrollIntoView({block: 'center', behavior: 'instant'});
+      }
+      $('quiz').addEventListener('click', startQuiz); $('again').addEventListener('click', startQuiz);
+      window.quizVerdict = (guess, truth) => guess === truth ? 'Giusto!' : 'Non è questo.';
+      $('verify').addEventListener('click', () => {
+        quizRevealed = true;
+        const hints = {
+          ok: ' Nessuno scarto: buzzer e altoparlante suonano, e le misure sono quelle del sano.',
+          'speaker-open': ' La prova: l’altoparlante è muto, il collettore di Q2 resta a zero e, tolto, misura OL.',
+          'cone-blocked': ' La prova: le tensioni sono giuste, la bobina misura 7 Ω, ma il suono è soffocato e il cono non si muove.',
+          'buzzer-reversed': ' La prova: il buzzer è muto con i 5 V ai capi, e il suo + guarda il transistor.',
+          'passive-buzzer': ' La prova: un clic e poi niente; tolto, misura 16 Ω come una bobina; sotto si vede la schedina.',
+          'generator-stuck': ' La prova: sul punto 5 il tester legge 5 V invece di 2,5 V, e l’oscilloscopio mostra una riga piatta.'
+        };
+        $('quiz-result').textContent = `${window.quizVerdict($('guess').value, fault)} ${faultLabels[fault]}. Le barre arancioni segnalano le letture che si scostano da sano di almeno 0,30 V.${hints[fault] || ''}`;
+        $('quiz-result').hidden = false; $('again').hidden = false; $('verify').hidden = true; $('guess-control').hidden = true;
+        update(); renderLog();
+        const evidence = [];
+        for (const on of [true, false]) for (const [key, r, b] of keys) {
+          const value = window.measure(r, b, fault, on), healthy = window.measure(r, b, 'ok', on);
+          if (Math.abs(value - healthy) >= .3) evidence.push({key, r, b, on, value, healthy, difference: Math.abs(value - healthy)});
+        }
+        evidence.sort((a, b) => b.difference - a.difference);
+        $('quiz-evidence').replaceChildren();
+        const title = document.createElement('p');
+        title.textContent = evidence.length ? 'Le prove più nette · tocca per ripeterle' : 'Nessuna tensione lo tradisce: lo dicono l’orecchio e le prove al banco.';
+        $('quiz-evidence').appendChild(title);
+        for (const proof of evidence.slice(0, 3)) {
+          const button = document.createElement('button'); button.type = 'button';
+          button.style.cssText = 'width:100%;margin-top:8px;text-align:left;background:var(--current-soft)';
+          button.textContent = `${proof.r} → ${proof.b}, comando ${proof.on ? 'acceso' : 'spento'}: ${volts(proof.value)} · da sano ${volts(proof.healthy)}`;
+          button.addEventListener('click', () => { window.setCommand(proof.on); window.setProbes(proof.r, proof.b); });
+          $('quiz-evidence').appendChild(button);
+        }
+        $('quiz-evidence').hidden = false;
+      });
+      $('exit-quiz').addEventListener('click', () => { leaveQuiz(); update(); });
+      window.addEventListener('resize', drawLeads);
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(drawLeads).observe($('bench'));
+      motionPreference.addEventListener('change', syncAnimation);
+      document.addEventListener('visibilitychange', syncAnimation);
+      update();
+    })();
+  </script>
+</body>
+</html>

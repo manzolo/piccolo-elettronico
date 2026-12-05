@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Buzzer e altoparlante: una bobina che spinge l’aria. Il buzzer attivo vuole continua e ha un verso; il passivo e l’altoparlante vogliono un’onda. Funziona anche offline.">
+  <title>Buzzer e altoparlante · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .subtitle { display: block; margin: 4px 0 12px; color: var(--accent); font-size: 23px; font-weight: 600; }
+    .symbol-note, .hint { color: var(--muted); font-size: 14px; }
+    .symbol-note { margin-top: 6px; }
+    .circuit .base-flow .flow-arrow { stroke-width: 1.8; }
+    .circuit .collector-flow .flow-arrow { stroke-width: 3.8; }
+    .circuit .base-wire { stroke-width: 1.8; }
+    .symbol-arrow { fill: var(--wire); }
+    .shortcuts { display: flex; gap: 10px; margin-top: 10px; }
+    .shortcuts button { flex: 1; min-width: 0; min-height: 44px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--accent); font-weight: 650; cursor: pointer; }
+    .shortcuts button[aria-pressed="true"] { border-color: var(--accent); background: var(--water); }
+    .controls .hint { margin-top: 12px; }
+    .base-reading { margin-top: 8px; font-size: 18px; }
+    #base-current { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .state-message { margin-top: 14px; font-size: 20px; font-weight: 650; line-height: 1.4; }
+    #comparison { margin-top: 8px; font-size: 16px; }
+    .voltage-reading { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+    #collector-voltage { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .voltage-reading span { display: block; color: var(--muted); font-size: 14px; }
+    .analogy svg { margin: 10px 0 14px; }
+    .analogy p + p { margin-top: 10px; }
+    .graph { margin: 0 0 24px; padding: 16px 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .graph h2, .graph .hint { margin-inline: 8px; }
+    .graph .axis { stroke: var(--muted); stroke-width: 1; fill: none; }
+    .graph .grid { stroke: var(--line); stroke-width: 1; }
+    .graph .curve { stroke: var(--current); stroke-width: 3; fill: none; stroke-linejoin: round; }
+    .graph .limit { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .graph text { font-size: 13px; }
+    .graph .zone-label { fill: var(--ink); font-size: 13px; font-weight: 650; }
+    .repair p + p { margin-top: 10px; }
+    .table-wrap { overflow-x: auto; margin: 14px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    thead th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+    tbody th { font-weight: 650; }
+    .trap { margin: 0 0 24px; padding: 18px; border-radius: var(--radius); background: var(--current-soft); }
+    .trap h2 { color: var(--current); }
+    .trap p + p { margin-top: 10px; }
+    .loop-line { fill: none; stroke: var(--current); stroke-width: 2.5; }
+    .graph .grid { stroke: var(--line); }
+    .age-control { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; font-size: 15px; }
+    .age-control input { width: 22px; height: 22px; accent-color: var(--accent); }
+    .voltage-reading output { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  </style>
+<style>.lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}.lab-link small{display:block;font-weight:400;opacity:.9}.load-buttons button{white-space:nowrap;font-size:14px;padding:6px 2px}</style>
+<style>
+    .part-buttons button, .drive-buttons button { font-size: 13px; padding: 6px 2px; overflow-wrap: anywhere; }
+    .sound-wave { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; }
+    .q-body { fill: var(--surface); stroke: var(--wire); stroke-width: 2; }
+    .q-arrow { fill: var(--wire); }
+    .gen-box { fill: var(--surface); stroke: var(--wire); stroke-width: 2; }
+    .buzzer-case { fill: var(--wire); }
+    .buzzer-hole { fill: var(--surface); }
+    .cone { fill: var(--current-soft); stroke: var(--wire); stroke-width: 2; stroke-linejoin: round; }
+    #hear { margin-top: 10px; font-size: 20px; font-weight: 650; line-height: 1.4; }
+    #listen { width: 100%; min-height: 44px; margin-top: 12px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 10px; background: var(--surface); color: var(--accent); font-weight: 650; cursor: pointer; }
+    .flip-control { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 10px; font-size: 15px; }
+    .flip-control input { width: 22px; height: 22px; accent-color: var(--accent); }
+    .graph .curve-speaker { stroke: var(--accent); }
+    [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Buzzer e altoparlante</h1>
+        <span class="subtitle">una bobina che spinge l’aria</span>
+        <p>Dentro c’è una bobina vicino a un magnete, e una membrana o un cono. La corrente nella bobina spinge la membrana; se la corrente va e viene, la membrana va avanti e indietro e spinge l’aria: è il suono. Una spinta sola fa solo clic.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">I simboli e i pezzi veri</figcaption>
+        <svg viewBox="0 0 400 190" role="img" aria-labelledby="symbol-title symbol-description">
+          <title id="symbol-title">Buzzer e altoparlante: i simboli e i pezzi</title>
+          <desc id="symbol-description">Il buzzer si disegna come una mezza cupola su due fili, col più segnato. L’altoparlante è un rettangolo, la bobina, con un cono che si allarga. Il buzzer vero è un cilindretto nero con un buco in cima e due piedini, il più lungo è il più. L’altoparlante vero è un cono di carta con un magnete dietro.</desc>
+          <path class="wire" d="M30 60 H58 M102 60 H130 M58 60 V40 M102 60 V40"/>
+          <path class="wire primary-symbol" d="M54 40 Q80 4 106 40 Z"/>
+          <text x="50" y="32" text-anchor="end" style="font-size:15px">+</text>
+          <text x="80" y="88" text-anchor="middle" style="font-size:12px">buzzer</text>
+          <path class="wire" d="M30 140 H58 M30 170 H58 M58 140 V170"/>
+          <rect class="wire primary-symbol" x="58" y="138" width="16" height="34"/>
+          <path class="wire primary-symbol" d="M74 138 L98 118 V192 L74 172 Z"/>
+          <text x="120" y="160" style="font-size:12px">altoparlante</text>
+          <circle class="buzzer-case" cx="250" cy="52" r="30"/><circle class="buzzer-hole" cx="250" cy="52" r="5"/>
+          <text x="214" y="28" text-anchor="end" style="font-size:15px">+</text>
+          <path class="wire" d="M240 82 V112 M260 82 V104"/>
+          <text x="250" y="130" text-anchor="middle" style="font-size:12px">il più lungo è il +</text>
+          <path class="cone" d="M316 120 L346 104 V176 L316 160 Z"/>
+          <rect x="300" y="124" width="16" height="32" rx="3" fill="var(--wire)"/>
+          <text x="330" y="96" text-anchor="middle" style="font-size:12px">8 Ω</text>
+        </svg>
+        <p class="symbol-note">Il <strong>buzzer attivo</strong> ha un oscillatore dentro: gli basta la continua, nel verso giusto, e fischia sempre alla sua nota. Il <strong>buzzer passivo</strong> e l’<strong>altoparlante</strong> sono solo bobina e membrana: vogliono un’onda, e suonano alla frequenza dell’onda. Si somigliano tanto: sotto, l’attivo è di solito chiuso con la resina, il passivo mostra la schedina verde. Ci sono anche buzzer piezo, con un dischetto di ceramica al posto della bobina: anche loro, passivi, vogliono un’onda.</p>
+      </figure>
+
+      <section class="experiment" aria-label="Prova buzzer e altoparlante">
+        <h2 class="section-label">Scegli il pezzo, scegli cosa gli dai</h2>
+        <svg class="circuit" viewBox="0 0 360 330" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Il pezzo fra 5 volt e un transistor, con 47 ohm in serie</title>
+          <desc id="circuit-description">Il più dei 5 volt passa da una resistenza da 47 ohm e arriva al pezzo scelto; sotto il pezzo c’è il collettore di un transistor NPN, che il comando accende in continua oppure a onda quadra. L’emettitore va a massa.</desc>
+          <path class="wire" d="M40 168 V30 H200 V50 M200 110 V128 M200 202 V230 M200 274 V300 H40 V204"/>
+          <circle class="wire" cx="40" cy="186" r="18" fill="var(--surface)"/>
+          <text class="polarity" x="34" y="182" style="font-size:14px">+</text><text class="polarity" x="35" y="199" style="font-size:14px">−</text>
+          <text class="value" x="64" y="191">5 V</text>
+          <rect class="wire component" x="190" y="50" width="20" height="60"/>
+          <text class="value" x="218" y="85">47 Ω</text>
+          <g id="part-buzzer">
+            <circle class="buzzer-case" cx="200" cy="165" r="30"/>
+            <circle id="membrane" class="buzzer-hole" cx="200" cy="165" r="6"/>
+            <text id="buzzer-plus" class="polarity" x="166" y="140" text-anchor="end" style="font-size:16px">+</text>
+          </g>
+          <g id="part-speaker" hidden>
+            <rect class="wire component" x="190" y="135" width="20" height="60"/>
+            <path id="cone" class="cone" d="M210 145 L236 126 V204 L210 185 Z"/>
+          </g>
+          <text id="part-name" class="value" x="238" y="160" style="font-size:14px">buzzer attivo</text>
+          <text id="part-value" x="238" y="177" style="font-size:12px">nota sua, 2,3 kHz</text>
+          <g id="waves" aria-hidden="true"><path class="sound-wave" d="M244 192 q10 12 0 24"/><path class="sound-wave" d="M256 186 q16 18 0 36"/><path class="sound-wave" d="M268 180 q22 24 0 48"/></g>
+          <circle class="q-body" cx="200" cy="252" r="22"/>
+          <path class="wire" d="M150 252 H190 M190 240 V264 M190 247 L200 235 V230 M190 257 L200 269 V274"/>
+          <path class="q-arrow" d="M200 269 L191 266 L196 260 Z"/>
+          <text x="228" y="257" style="font-size:13px">NPN</text>
+          <rect class="gen-box" x="100" y="232" width="50" height="40" rx="5"/>
+          <path id="drive-glyph" class="wire" d="M108 258 H142" style="stroke-width:1.8"/>
+          <text x="125" y="290" text-anchor="middle" style="font-size:12px">comando</text>
+          <path class="wire" d="M40 300 V310 M28 310 H52 M32 315 H48 M36 320 H44"/>
+        </svg>
+        <div class="controls">
+          <p class="hint" style="margin-top:4px">Il pezzo</p>
+          <div class="shortcuts part-buttons" role="group" aria-label="Scegli il pezzo">
+            <button type="button" data-part="active" aria-pressed="true">buzzer attivo</button>
+            <button type="button" data-part="passive" aria-pressed="false">buzzer passivo</button>
+            <button type="button" data-part="speaker" aria-pressed="false">altoparlante</button>
+          </div>
+          <label class="flip-control" id="flip-control"><input type="checkbox" id="flip"> Montalo al contrario</label>
+          <p class="hint" style="margin-top:12px">Cosa gli dà il comando</p>
+          <div class="shortcuts drive-buttons" role="group" aria-label="Scegli il comando">
+            <button type="button" data-drive="dc" aria-pressed="true">continua</button>
+            <button type="button" data-drive="square" aria-pressed="false">onda quadra</button>
+          </div>
+          <div class="control" id="freq-control" style="margin-top:14px">
+            <label for="freq">Frequenza dell’onda <output id="freq-value" for="freq">1000 Hz</output></label>
+            <input id="freq" type="range" min="0" max="15" step="1" value="7" aria-valuetext="1000 hertz">
+            <div class="range-limits" aria-hidden="true"><span>100 Hz · grave</span><span>7 kHz · acuto</span></div>
+          </div>
+          <button type="button" id="listen">Ascolta · volume basso, 1 secondo</button>
+          <p id="listen-note" class="hint">Il suono parte solo se premi. Senza audio, la riga «Cosa senti» dice lo stesso.</p>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Cosa senti e quanta corrente passa" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label">Corrente media nel pezzo</h2>
+        <output id="big" data-amps="0" data-level="0" data-sound="silent">0 mA</output>
+        <p id="hear"></p>
+        <p id="calculation"></p>
+      </section>
+
+      <section class="graph" aria-labelledby="graph-title">
+        <h2 id="graph-title">Quanto forte, al variare della frequenza</h2>
+        <svg viewBox="0 0 360 250" role="img" aria-labelledby="plot-title plot-description">
+          <title id="plot-title">Volume indicativo del buzzer passivo e dell’altoparlante, da 100 hertz a 8 kilohertz</title>
+          <desc id="plot-description">Il buzzer passivo suona forte solo vicino alla sua nota, circa 2,7 kilohertz, e poco lontano da lì. L’altoparlante suona quasi uguale da qualche centinaio di hertz in su, e cala sotto i 300 hertz.</desc>
+          <path class="grid" d="M42 20 H344 M42 110 H344 M117.7 18 V200 M200.7 18 V200 M276.4 18 V200"/>
+          <path class="axis" d="M42 18 V200 H344"/>
+          <text x="34" y="24" text-anchor="end">forte</text><text x="34" y="204" text-anchor="end">0</text>
+          <text x="42" y="218" text-anchor="middle">100</text><text x="117.7" y="218" text-anchor="middle">300</text><text x="200.7" y="218" text-anchor="middle">1000</text><text x="276.4" y="218" text-anchor="middle">3000</text>
+          <text x="193" y="242" text-anchor="middle">Frequenza · Hz</text>
+          <path id="curve-passive" class="curve" d=""/>
+          <path id="curve-speaker" class="curve curve-speaker" d="" style="stroke-dasharray:7 5"/>
+          <circle id="graph-point" cx="200.7" cy="200" r="6" fill="var(--current)" stroke="var(--surface)" stroke-width="2"/>
+        </svg>
+        <p class="hint">Linea continua: il buzzer passivo. Tratteggio: l’altoparlante. Curve indicative, per un buzzer passivo da 2,7 kHz e un altoparlantino da 8 Ω: i valori veri sono nel foglio tecnico. Il buzzer attivo non c’è: suona sempre alla sua nota, circa 2,3 kHz, e la frequenza del comando non la decide lui.</p>
+      </section>
+
+      <section class="analogy" aria-labelledby="swing-title">
+        <h2 id="swing-title">Come un’altalena</h2>
+        <svg viewBox="0 0 360 120" role="img" aria-labelledby="swing-svg-title">
+          <title id="swing-svg-title">Un’altalena spinta una volta sola resta ferma in fondo; spinta a ritmo, va avanti e indietro</title>
+          <path class="wire" d="M40 14 H140 M220 14 H320"/>
+          <path class="wire" d="M90 14 L104 88 M270 14 L236 82 M270 14 L304 82" style="stroke-width:1.6"/>
+          <rect x="94" y="88" width="22" height="6" rx="2" fill="var(--current)"/>
+          <rect x="226" y="82" width="20" height="6" rx="2" fill="var(--current)" opacity=".35"/>
+          <rect x="294" y="82" width="20" height="6" rx="2" fill="var(--current)"/>
+          <text x="90" y="114" text-anchor="middle" style="font-size:12px">continua: una spinta</text>
+          <text x="270" y="114" text-anchor="middle" style="font-size:12px">onda: spinte a ritmo</text>
+        </svg>
+        <p>La membrana è un’altalena. La continua la spinge una volta: si sposta, clic, e resta lì, tenuta dalla corrente. L’onda la spinge e la lascia, mille volte al secondo a 1 kHz: va avanti e indietro, e spinge l’aria a ritmo.</p>
+        <p>Ogni altalena ha il suo ritmo preferito. Il buzzer passivo ce l’ha molto stretto: suona forte solo vicino alla sua nota. L’altoparlante è fatto apposta per non averlo: va bene quasi a ogni frequenza.</p>
+      </section>
+
+      <section class="trap" aria-labelledby="trap-title">
+        <h2 id="trap-title">Attivo o passivo? Si somigliano</h2>
+        <p>Stessa forma, stesso cilindretto nero. Un passivo montato al posto di un attivo, in continua, fa un clic e poi niente; e intanto la sua bobina, di pochi ohm, si prende tutta la corrente che trova. Un attivo pilotato con un’onda suona male, perché il suo oscillatore riparte a ogni impulso.</p>
+        <p>Per riconoscerli: a circuito spento, col tester in Ω. Il passivo misura la sua bobina, per esempio 16 Ω, uguale nei due versi. L’attivo non dà un valore pulito, perché dentro c’è un circuito. O guardali sotto: resina nera di solito vuol dire attivo, schedina verde passivo.</p>
+        <p class="hint">E l’altoparlante non si attacca mai direttamente a un piedino di un microcontrollore: 8 Ω a 5 V vorrebbero più di mezzo ampere. Ci vuole un transistor, e una resistenza o un amplificatore.</p>
+      </section>
+
+      <a class="lab-link" href="buzzer-speaker-faults.html"><span>Guasti con buzzer e altoparlante<small>La bobina interrotta, il cono bloccato, il buzzer girato o del tipo sbagliato, il generatore fermo.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Prima ascolta: muto, gracchia, o fa solo clic? Poi, a circuito spento e col pezzo tolto, il tester in Ω: un altoparlante da 8 Ω misura circa 7 Ω, perché il numero scritto vale per l’onda, non per la continua. <strong>OL</strong>: la bobina è interrotta. Un cono che non si muove, o che gratta quando lo spingi piano col dito, non lo vede nessuno strumento: la bobina è sana, il pezzo no.</p>
+        <p>Un buzzer attivo muto con la tensione giusta ai capi: guarda il segno +. Se è girato, rigiralo; se è nel verso giusto, è morto, o è un passivo.</p>
+      </aside>
+    </main>
+
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="crystal.html" rel="prev"><span>Scheda precedente</span>← Quarzo</a>
+      <a href="blinker-lab.html" rel="next"><span>Laboratorio di sezione</span>Il lampeggiatore →</a>
+    </nav>
+  </div>
+  <script>
+    (() => {
+      'use strict';
+      const V = 5, RS = 47, RON = 1;
+      const PARTS = {
+        active: {ohms: 200, name: 'buzzer attivo', note: 'nota sua, 2,3 kHz'},
+        passive: {ohms: 16, name: 'buzzer passivo', note: 'bobina da 16 Ω'},
+        speaker: {ohms: 7, name: 'altoparlante', note: 'bobina da 7 Ω'}
+      };
+      const REVERSED = 1e5, F0 = 2700, Q = 4, FS = 350, QS = .7, BUZZ = 2300;
+      const FREQS = [100, 150, 200, 300, 400, 500, 700, 1000, 1500, 2000, 2300, 2700, 3000, 4000, 5000, 7000];
+      // Quanto forte suonano, fra 0 e 1: il passivo è una risonanza stretta, l'altoparlante un passa-alto dolce.
+      const passiveLevel = f => 1 / Math.sqrt(1 + Q * Q * (f / F0 - F0 / f) ** 2);
+      const speakerLevel = f => { const x = f / FS; return Math.min(1, x * x / Math.sqrt((1 - x * x) ** 2 + (x / QS) ** 2)); };
+      // Il modello: corrente da acceso, corrente media, cosa si sente.
+      window.model = (part = 'active', drive = 'dc', f = 1000, reversed = false) => {
+        if (!(part in PARTS)) throw new RangeError('Pezzo sconosciuto.');
+        const ohms = part === 'active' && reversed ? REVERSED : PARTS[part].ohms;
+        const ion = V / (RS + ohms + RON), iavg = drive === 'dc' ? ion : ion / 2;
+        let sound = 'silent', level = 0, pitch = 0;
+        if (part === 'active') {
+          if (!reversed) { sound = drive === 'dc' ? 'beep' : 'rough'; level = drive === 'dc' ? 1 : .6; pitch = BUZZ; }
+        } else if (drive === 'dc') sound = 'click';
+        else { sound = 'tone'; pitch = f; level = part === 'passive' ? passiveLevel(f) : speakerLevel(f); }
+        return {ion, iavg, sound, level, pitch, resistorWatts: (drive === 'dc' ? ion * ion : ion * ion / 2) * RS};
+      };
+
+      const $ = id => document.getElementById(id);
+      const number = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 1});
+      const mA = a => a < 1e-4 ? `${number.format(a * 1e6)} µA` : `${number.format(a * 1e3)} mA`;
+      const hz = f => f >= 1000 ? `${number.format(f / 1000)} kHz` : `${f} Hz`;
+      let part = 'active', drive = 'dc', reversed = false;
+      const freq = () => FREQS[Number($('freq').value)];
+      const px = f => 42 + Math.log10(f / 100) / Math.log10(80) * 302, py = l => 200 - l * 180;
+      const curve = fn => Array.from({length: 121}, (_, i) => { const f = 100 * 80 ** (i / 120); return `${i ? 'L' : 'M'}${px(f).toFixed(1)} ${py(fn(f)).toFixed(1)}`; }).join(' ');
+      const loudness = l => l >= .7 ? 'forte' : l >= .3 ? 'a metà' : l >= .05 ? 'debole' : 'appena';
+
+      function hearing(m) {
+        const f = freq();
+        switch (m.sound) {
+          case 'beep': return 'Fischia, forte e fisso, alla sua nota: il suo oscillatore fa tutto da solo.';
+          case 'rough': return `Suona male, sporco: il suo oscillatore si accende e si spegne ${hz(f)} volte al secondo. Un attivo vuole la continua.`;
+          case 'click': return 'Clic, e poi silenzio: la continua sposta la membrana una volta e la tiene lì.';
+          case 'tone': return `Un tono a ${hz(f)}, ${loudness(m.level)}.${part === 'passive' && m.level < .3 ? ' Lontano dalla sua nota il passivo suona poco.' : ''}${part === 'speaker' && m.level < .5 ? ' Così in basso un altoparlantino ce la fa poco.' : ''}`;
+          default: return 'Niente: montato al contrario, l’oscillatore non parte. Passa pochissimo, qualche decina di microampere.';
+        }
+      }
+      // L'animazione: la membrana si muove al rallentatore, le onde si vedono quando suona.
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let frame = null;
+      function draw(time) {
+        const m = window.model(part, drive, freq(), reversed);
+        const still = motion.matches || time === null;
+        const wobble = still ? 0 : Math.sin(time / 70);
+        const push = m.sound === 'click' ? 3 : 0, swing = m.sound === 'silent' || m.sound === 'click' ? 0 : m.level * 2.5 * wobble;
+        $('cone').setAttribute('transform', `translate(${(push + swing).toFixed(2)} 0)`);
+        $('membrane').setAttribute('r', String(6 + (m.sound === 'click' ? 2 : swing * .6)));
+        $('waves').querySelectorAll('path').forEach((w, i) => {
+          const on = m.sound === 'silent' || m.sound === 'click' ? 0 : m.level;
+          w.style.opacity = String(on * (still ? 1 : .4 + .6 * Math.abs(Math.sin(time / 300 - i * .8))));
+        });
+      }
+      function loop(time) { frame = null; draw(time); if (!motion.matches && !document.hidden) frame = requestAnimationFrame(loop); }
+      function sync() { if (frame !== null) cancelAnimationFrame(frame); frame = null; draw(null); if (!motion.matches && !document.hidden) frame = requestAnimationFrame(loop); }
+
+      function update() {
+        const f = freq(), m = window.model(part, drive, f, reversed);
+        $('freq-value').textContent = `${f} Hz`;
+        $('freq').setAttribute('aria-valuetext', `${f} hertz`);
+        $('freq-control').hidden = drive === 'dc';
+        $('flip-control').hidden = part !== 'active';
+        $('part-buzzer').toggleAttribute('hidden', part === 'speaker');
+        $('part-speaker').toggleAttribute('hidden', part !== 'speaker');
+        $('buzzer-plus').style.opacity = part === 'active' ? '1' : '0';
+        $('buzzer-plus').setAttribute('y', reversed ? '204' : '140');
+        $('part-name').textContent = PARTS[part].name;
+        $('part-value').textContent = part === 'active' && reversed ? 'montato al contrario' : PARTS[part].note;
+        $('drive-glyph').setAttribute('d', drive === 'dc' ? 'M108 258 H142' : 'M106 262 H112 V246 H120 V262 H128 V246 H136 V262 H144');
+        document.querySelectorAll('[data-part]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.part === part)));
+        document.querySelectorAll('[data-drive]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.drive === drive)));
+        $('big').textContent = mA(m.iavg);
+        $('big').dataset.amps = String(m.iavg); $('big').dataset.level = String(m.level); $('big').dataset.sound = m.sound;
+        const said = hearing(m);
+        $('hear').textContent = `Cosa senti: ${said.charAt(0).toLowerCase()}${said.slice(1)}`;
+        const r = part === 'active' && reversed ? 'circa 100 kΩ, girato' : `${PARTS[part].ohms} Ω`;
+        $('calculation').textContent = `Da acceso: 5 V ÷ (47 Ω + ${r} + 1 Ω del transistor) = ${mA(m.ion)}${drive === 'square' ? `; acceso metà del tempo, la media è la metà: ${mA(m.iavg)}` : ''}.${m.resistorWatts > .25 ? ` La 47 Ω scalda ${number.format(m.resistorWatts)} W: un quarto di watt non basta, in continua non lasciarlo.` : ''}`;
+        const graphLevel = part === 'passive' ? passiveLevel(f) : part === 'speaker' ? speakerLevel(f) : 0;
+        $('graph-point').style.opacity = part === 'active' ? '0' : '1';
+        $('graph-point').setAttribute('cx', px(f).toFixed(1)); $('graph-point').setAttribute('cy', py(graphLevel).toFixed(1));
+        sync();
+      }
+
+      // Il suono vero, solo se richiesto e piano: Web Audio, un secondo.
+      let audio = null;
+      $('listen').addEventListener('click', () => {
+        const m = window.model(part, drive, freq(), reversed);
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) { $('listen-note').textContent = 'Questo browser non fa suoni: vale la riga «Cosa senti».'; return; }
+        audio = audio || new AC();
+        const now = audio.currentTime + .03, end = now + 1;
+        const master = audio.createGain(); master.gain.value = .05; master.connect(audio.destination);
+        if (m.sound === 'beep' || m.sound === 'tone' || m.sound === 'rough') {
+          const osc = audio.createOscillator(), g = audio.createGain();
+          osc.type = 'square'; osc.frequency.value = m.pitch;
+          const level = Math.max(.02, m.level) * .6;
+          g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(level, now + .02); g.gain.setValueAtTime(level, end - .03); g.gain.linearRampToValueAtTime(0, end);
+          osc.connect(g);
+          if (m.sound === 'rough') {
+            // Il comando accende e spegne l'oscillatore del buzzer: un'onda quadra moltiplica il suono.
+            const gate = audio.createGain(), lfo = audio.createOscillator(), depth = audio.createGain();
+            gate.gain.value = .5; lfo.type = 'square'; lfo.frequency.value = freq(); depth.gain.value = .5;
+            lfo.connect(depth); depth.connect(gate.gain); g.connect(gate); gate.connect(master); lfo.start(now); lfo.stop(end + .05);
+          } else g.connect(master);
+          osc.start(now); osc.stop(end + .05);
+          $('listen-note').textContent = 'Un secondo, a volume basso.';
+        } else if (m.sound === 'click') {
+          const buffer = audio.createBuffer(1, Math.floor(audio.sampleRate * .006), audio.sampleRate), data = buffer.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = (1 - i / data.length) * (i % 2 ? .9 : -.9);
+          const src = audio.createBufferSource(); src.buffer = buffer; src.connect(master); src.start(now);
+          $('listen-note').textContent = 'Clic, e basta.';
+        } else $('listen-note').textContent = 'Silenzio: montato al contrario non suona.';
+      });
+      document.querySelectorAll('[data-part]').forEach(b => b.addEventListener('click', () => { part = b.dataset.part; if (part !== 'active') reversed = false; $('flip').checked = reversed; update(); }));
+      document.querySelectorAll('[data-drive]').forEach(b => b.addEventListener('click', () => { drive = b.dataset.drive; update(); }));
+      $('flip').addEventListener('change', () => { reversed = $('flip').checked; update(); });
+      $('freq').addEventListener('input', update);
+      motion.addEventListener('change', sync);
+      document.addEventListener('visibilitychange', sync);
+      $('curve-passive').setAttribute('d', curve(passiveLevel));
+      $('curve-speaker').setAttribute('d', curve(speakerLevel));
+      update();
+    })();
+  </script>
+</body>
+</html>

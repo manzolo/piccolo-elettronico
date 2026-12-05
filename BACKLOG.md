@@ -244,7 +244,7 @@ Quello che si vede solo con l'oscilloscopio.
 | ✅ | PWM: un'onda quadra che regola luce e motori con quanto resta accesa (il 555 che comanda il MOSFET della sezione 3) | potenziometro del duty staccato (duty bloccato), diodo sul motore mancante, frequenza troppo bassa (il LED sfarfalla) |
 | ✅ | Amplificatore operazionale: confronta e amplifica, il guadagno dalle resistenze | retroazione aperta (uscita incollata al +), alimentazione mancante |
 | ✅ | Quarzo: il diapason del circuito digitale | quarzo morto (niente clock), condensatori di carico sbagliati |
-| ⬜ | Buzzer e altoparlante | bobina aperta, cono bloccato |
+| ✅ | Buzzer e altoparlante | bobina aperta, cono bloccato |
 
 **Laboratorio di sezione**: il lampeggiatore con il 555 visto con l'oscilloscopio.
 
