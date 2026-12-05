@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="L’amplificatore operazionale: confronta due tensioni, e con due resistenze amplifica un segnale. Il comparatore col LED, il guadagno 1 + Rf/Rg, l’uscita che non arriva ai 12 V. Funziona anche offline.">
+  <title>Operazionale · Il piccolo elettronico</title>
+  <style>
+    /* Tavolozza e componenti comuni alle schede del quaderno. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f5ef;
+      --surface: #fffefa;
+      --ink: #252e32;
+      --muted: #596368;
+      --line: #d7d9d3;
+      --wire: #39464b;
+      --current: #b94b0a;
+      --current-soft: #fff0df;
+      --accent: #28616b;
+      --water: #d4eaf0;
+      --repair-bg: #eaf0eb;
+      --track: #d8dedb;
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171d20;
+        --surface: #20292d;
+        --ink: #edf0e9;
+        --muted: #b2bfc2;
+        --line: #425056;
+        --wire: #d4dedb;
+        --current: #ffa65f;
+        --current-soft: #34291f;
+        --accent: #8bcbd5;
+        --water: #274c59;
+        --repair-bg: #24352f;
+        --track: #46565b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .page { width: 100%; max-width: 480px; margin-inline: auto; padding: 0 16px 28px; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 57px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; white-space: nowrap; }
+    .topbar span { text-align: right; }
+    .intro { padding-top: 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(36px, 9vw, 44px); line-height: 1.15; letter-spacing: -0.035em; }
+    p { margin: 0; }
+    .intro p { max-width: 38ch; }
+    .section-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .symbol { margin: 24px 0 20px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font-family: inherit; font-size: 14px; }
+    .wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .symbol .wire { stroke-width: 2; }
+    .symbol .primary-symbol { fill: var(--surface); }
+    .experiment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .experiment > .section-label { padding: 16px 18px 0; }
+    .circuit { padding: 0 4px; }
+    .circuit .component { fill: var(--current-soft); }
+    .circuit .value { fill: var(--ink); font-size: 16px; font-weight: 650; }
+    .circuit .polarity { fill: var(--ink); font-size: 20px; font-weight: 600; }
+    .flow-arrow { fill: none; stroke: var(--current); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pipe { fill: var(--water); stroke: var(--accent); stroke-width: 2; }
+    .controls { padding: 0 18px 18px; }
+    .control + .control { margin-top: 14px; }
+    .control label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .control output { color: var(--ink); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin: 5px 0 0;
+      background: transparent;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .range-limits { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+    .result { margin-top: 18px; padding: 18px 16px; border-radius: var(--radius); background: var(--current-soft); }
+    .result .section-label { color: var(--ink); }
+    #big { display: block; color: var(--current); font-size: 52px; font-weight: 750; line-height: 1.25; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    #calculation, #zero-note { color: var(--muted); font-size: 14px; }
+    #calculation { margin-top: 6px; }
+    .analogy { padding: 24px 0; }
+    h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+    .repair { padding: 18px; border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--repair-bg); }
+    .repair p { font-size: 15px; }
+    .page-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .page-nav a { min-height: 44px; font-size: 14px; }
+    .page-nav a:last-child { text-align: right; }
+    .page-nav span { display: block; color: var(--muted); font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Il JS ferma le frecce; tutti i controlli restano attivi. */
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .subtitle { display: block; margin: 4px 0 12px; color: var(--accent); font-size: 23px; font-weight: 600; }
+    .symbol-note, .hint { color: var(--muted); font-size: 14px; }
+    .symbol-note { margin-top: 6px; }
+    .circuit .base-flow .flow-arrow { stroke-width: 1.8; }
+    .circuit .collector-flow .flow-arrow { stroke-width: 3.8; }
+    .circuit .base-wire { stroke-width: 1.8; }
+    .symbol-arrow { fill: var(--wire); }
+    .shortcuts { display: flex; gap: 10px; margin-top: 10px; }
+    .shortcuts button { flex: 1; min-width: 0; min-height: 44px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--accent); font-weight: 650; cursor: pointer; }
+    .shortcuts button[aria-pressed="true"] { border-color: var(--accent); background: var(--water); }
+    .controls .hint { margin-top: 12px; }
+    .base-reading { margin-top: 8px; font-size: 18px; }
+    #base-current { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .state-message { margin-top: 14px; font-size: 20px; font-weight: 650; line-height: 1.4; }
+    #comparison { margin-top: 8px; font-size: 16px; }
+    .voltage-reading { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+    #collector-voltage { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .voltage-reading span { display: block; color: var(--muted); font-size: 14px; }
+    .analogy svg { margin: 10px 0 14px; }
+    .analogy p + p { margin-top: 10px; }
+    .graph { margin: 0 0 24px; padding: 16px 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .graph h2, .graph .hint { margin-inline: 8px; }
+    .graph .axis { stroke: var(--muted); stroke-width: 1; fill: none; }
+    .graph .grid { stroke: var(--line); stroke-width: 1; }
+    .graph .curve { stroke: var(--current); stroke-width: 3; fill: none; stroke-linejoin: round; }
+    .graph .limit { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .graph text { font-size: 13px; }
+    .graph .zone-label { fill: var(--ink); font-size: 13px; font-weight: 650; }
+    .repair p + p { margin-top: 10px; }
+    .table-wrap { overflow-x: auto; margin: 14px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    thead th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+    tbody th { font-weight: 650; }
+    .trap { margin: 0 0 24px; padding: 18px; border-radius: var(--radius); background: var(--current-soft); }
+    .trap h2 { color: var(--current); }
+    .trap p + p { margin-top: 10px; }
+    .loop-line { fill: none; stroke: var(--current); stroke-width: 2.5; }
+    .graph .grid { stroke: var(--line); }
+    .age-control { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; font-size: 15px; }
+    .age-control input { width: 22px; height: 22px; accent-color: var(--accent); }
+    .voltage-reading output { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  </style>
+<style>.lab-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0 0 20px;padding:14px 18px;border-radius:var(--radius);background:var(--accent);color:var(--surface);font-weight:700;text-decoration:none}.lab-link small{display:block;font-weight:400;opacity:.9}.load-buttons button{white-space:nowrap;font-size:14px;padding:6px 2px}</style>
+<style>
+    .mode-buttons { margin: 0 18px 12px; }
+    .scope { margin: 20px 0; padding: 16px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    :root { --screen: #0f1a1d; --screen-grid: rgba(150, 205, 200, .13); --trace: #ffa65f; --trace-in: #8bcbd5; --glow: rgba(255, 166, 95, .55); }
+    .scope-screen { fill: var(--screen); }
+    .scope .grid { stroke: var(--screen-grid); stroke-width: 1; fill: none; }
+    .scope svg text { fill: #a9c4c6; font-size: 11px; }
+    .scope .limit { stroke: #a9c4c6; stroke-width: 1; stroke-dasharray: 4 4; opacity: .6; }
+    #trace-in { fill: none; stroke: var(--trace-in); stroke-width: 2.2; stroke-linejoin: round; }
+    #trace-out { fill: none; stroke: var(--trace); stroke-width: 2.6; stroke-linejoin: round; filter: drop-shadow(0 0 3px var(--glow)); }
+    .pen { fill: #fff3e6; }
+    .scope-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; color: var(--muted); }
+    .scope-legend i { display: inline-block; width: 18px; height: 3px; margin-right: 6px; vertical-align: middle; border-radius: 2px; }
+    .led-glow { fill: #ed3b2e; }
+    [hidden] { display: none !important; }
+    .clip-note { margin-top: 8px; font-size: 15px; font-weight: 650; color: var(--current); }
+</style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html">← Indice</a>
+      <span>Il piccolo elettronico</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Operazionale</h1>
+        <span class="subtitle">confronta due tensioni, e amplifica</span>
+        <p>Un chip con due ingressi, il più e il meno, e un’uscita. Guarda la differenza fra i due ingressi e la moltiplica per centomila. Da solo decide chi è più alto: è un comparatore. Con due resistenze che riportano l’uscita sul meno diventa un amplificatore, e il guadagno lo decidi tu.</p>
+      </div>
+
+      <figure class="symbol">
+        <figcaption class="section-label">Il simbolo e il pezzo vero</figcaption>
+        <svg viewBox="0 0 400 190" role="img" aria-labelledby="symbol-title symbol-description">
+          <title id="symbol-title">Operazionale: un triangolo con due ingressi e un’uscita</title>
+          <desc id="symbol-description">Il simbolo è un triangolo che punta a destra: a sinistra l’ingresso più e l’ingresso meno, a destra l’uscita; sopra e sotto l’alimentazione. Il LM358 vero è un chip a otto piedini con due operazionali dentro: piedino 1 uscita, 2 ingresso meno, 3 ingresso più, 4 massa, 8 alimentazione; 5, 6 e 7 sono il secondo operazionale.</desc>
+          <path class="wire primary-symbol" d="M60 40 L60 150 L150 95 Z"/>
+          <path class="wire" d="M20 70 H60 M20 125 H60 M150 95 H190 M105 68 V30 M105 122 V160"/>
+          <text x="66" y="76" style="font-size:18px;fill:var(--ink)">−</text><text x="66" y="131" style="font-size:18px;fill:var(--ink)">+</text>
+          <text x="4" y="62" style="font-size:11px">ingresso −</text><text x="4" y="142" style="font-size:11px">ingresso +</text><text x="158" y="86">uscita</text>
+          <text x="112" y="34" style="font-size:12px">+ alimentazione</text><text x="112" y="164" style="font-size:12px">massa</text>
+          <rect x="262" y="40" width="76" height="120" rx="6" fill="var(--wire)"/>
+          <circle cx="300" cy="52" r="5" fill="var(--surface)"/>
+          <path class="wire" d="M248 62 H262 M248 90 H262 M248 118 H262 M248 146 H262 M338 62 H352 M338 90 H352 M338 118 H352 M338 146 H352"/>
+          <text x="300" y="104" text-anchor="middle" style="fill:var(--surface);font-size:13px;font-weight:700">LM358</text>
+          <text x="244" y="66" text-anchor="end" style="font-size:11px">1 uscita</text><text x="244" y="94" text-anchor="end" style="font-size:11px">2 −</text>
+          <text x="244" y="122" text-anchor="end" style="font-size:11px">3 +</text><text x="244" y="150" text-anchor="end" style="font-size:11px">4 massa</text>
+          <text x="356" y="66" style="font-size:11px">8 +</text><text x="356" y="94" style="font-size:11px">7</text><text x="356" y="122" style="font-size:11px">6</text><text x="356" y="150" style="font-size:11px">5</text>
+        </svg>
+        <p class="symbol-note">Il pallino sul chip segna il piedino 1; si conta in senso antiorario. Nel LM358 ci sono due operazionali uguali: qui usiamo il primo. Funziona con una sola alimentazione, da 3 a 32 V.</p>
+      </figure>
+
+      <section class="experiment" aria-label="Prova l’operazionale">
+        <h2 class="section-label">Due modi di usarlo</h2>
+        <div class="shortcuts mode-buttons" role="group" aria-label="Scegli il circuito">
+          <button type="button" data-mode="comparator" aria-pressed="true">Comparatore</button>
+          <button type="button" data-mode="amplifier" aria-pressed="false">Amplificatore</button>
+        </div>
+        <svg class="circuit" viewBox="0 0 360 290" role="img" aria-labelledby="circuit-title circuit-description">
+          <title id="circuit-title">Il circuito scelto, alimentato a 12 volt</title>
+          <desc id="circuit-description">Comparatore: un sensore porta da 0 a 6 volt sull’ingresso più; due resistenze da 30 e 10 kiloohm danno 3 volt fissi sull’ingresso meno; l’uscita accende un LED con una resistenza da 1 kiloohm. Amplificatore: un generatore manda un’onda da 1 kilohertz sull’ingresso più; l’uscita torna sul meno attraverso Rf, e dal meno Rg da 10 kiloohm va a massa.</desc>
+          <g id="comp-circuit">
+            <path class="wire" d="M100 20 H215 V93 M100 20 V35 M100 75 V100 M100 140 V145 M88 145 H112 M92 150 H108 M96 155 H104 M100 90 H170 M40 182 V150 H170 M40 218 V250 M28 250 H52 M32 255 H48 M36 260 H44 M215 147 V165 M203 165 H227 M207 170 H223 M211 175 H219 M260 120 H300 V140 M300 180 V200 M300 230 V250 M288 250 H312 M292 255 H308 M296 260 H304"/>
+            <rect class="wire component" x="90" y="35" width="20" height="40"/><text class="value" x="84" y="60" text-anchor="end" style="font-size:12px">30 kΩ</text>
+            <rect class="wire component" x="90" y="100" width="20" height="40"/><text class="value" x="84" y="125" text-anchor="end" style="font-size:12px">10 kΩ</text>
+            <circle class="wire" cx="40" cy="200" r="18" fill="var(--surface)"/><path class="wire" d="M30 210 L50 190 M44 190 H50 V196" style="stroke-width:2"/>
+            <text x="64" y="206" style="font-size:12px">sensore</text>
+            <text class="value" x="120" y="84" style="font-size:13px">3,00 V</text>
+            <text id="comp-plus-label" class="value" x="120" y="142" style="font-size:13px">2,50 V</text>
+            <path class="wire component" d="M170 70 L170 170 L260 120 Z"/>
+            <text x="177" y="97" style="font-size:18px;fill:var(--ink)">−</text><text x="177" y="157" style="font-size:18px;fill:var(--ink)">+</text>
+            <text class="value" x="140" y="12" style="font-size:12px">+12 V</text>
+            <rect class="wire component" x="290" y="140" width="20" height="40"/><text class="value" x="316" y="165" style="font-size:12px">1 kΩ</text>
+            <circle id="comp-led-glow" class="led-glow" cx="300" cy="214" r="22" opacity="0"/>
+            <path id="comp-led" class="wire" d="M288 200 H312 L300 222 Z M288 222 H312" fill="var(--surface)"/>
+            <text x="318" y="220" style="font-size:12px">LED</text>
+            <text id="comp-out-label" class="value" x="252" y="108" style="font-size:13px">0,01 V</text>
+          </g>
+          <g id="amp-circuit" hidden>
+            <path class="wire" d="M40 122 V90 H170 M40 158 V270 H135 M135 255 V270 M28 270 H52 M32 275 H48 M36 280 H44 M215 93 V20 M215 147 V165 M203 165 H227 M207 170 H223 M211 175 H219 M260 120 H330 M290 120 V200 H245 M175 200 H135 V150 H170 M135 200 V215"/>
+            <circle class="wire" cx="40" cy="140" r="18" fill="var(--surface)"/><path class="wire" d="M30 140 Q35 130 40 140 T50 140" style="stroke-width:2"/>
+            <text x="64" y="146" style="font-size:12px">1 kHz</text>
+            <path class="wire component" d="M170 70 L170 170 L260 120 Z"/>
+            <text x="177" y="97" style="font-size:18px;fill:var(--ink)">+</text><text x="177" y="157" style="font-size:18px;fill:var(--ink)">−</text>
+            <text class="value" x="222" y="22" style="font-size:12px">+12 V</text>
+            <rect class="wire component" x="175" y="190" width="70" height="20"/><text id="rf-label" class="value" x="210" y="232" text-anchor="middle" style="font-size:12px">Rf 47 kΩ</text>
+            <rect class="wire component" x="125" y="215" width="20" height="40"/><text class="value" x="119" y="240" text-anchor="end" style="font-size:12px">Rg 10 kΩ</text>
+            <text x="300" y="112" style="font-size:12px">uscita</text><text x="60" y="82" style="font-size:12px">ingresso</text>
+          </g>
+        </svg>
+        <div class="controls">
+          <div id="comp-controls">
+            <div class="control">
+              <label for="sensor">Il sensore, sul + <output id="sensor-value" for="sensor">2,50 V</output></label>
+              <input id="sensor" type="range" min="0" max="6" step="0.01" value="2.5" aria-valuetext="2,50 V">
+              <div class="range-limits" aria-hidden="true"><span>0 V</span><span>soglia 3 V</span><span>6 V</span></div>
+            </div>
+            <p class="hint">Sul − ci sono 3 V fissi: 12 V divisi da 30 e 10 kΩ. Porta il sensore poco sopra e poco sotto: basta un centesimo di volt.</p>
+          </div>
+          <div id="amp-controls" hidden>
+            <div class="control">
+              <label for="rf">Rf, la resistenza di ritorno <output id="rf-value" for="rf">47 kΩ</output></label>
+              <input id="rf" type="range" min="0" max="100" step="1" value="47" aria-valuetext="47 kΩ">
+              <div class="range-limits" aria-hidden="true"><span>0 · guadagno 1</span><span>100 kΩ · guadagno 11</span></div>
+            </div>
+            <div class="control">
+              <label for="amp">L’onda d’ingresso, picco <output id="amp-value" for="amp">0,20 V</output></label>
+              <input id="amp" type="range" min="0" max="1" step="0.05" value="0.2" aria-valuetext="0,20 V">
+              <div class="range-limits" aria-hidden="true"><span>0</span><span>1 V · da 0 a 2 V</span></div>
+            </div>
+            <p class="hint">L’onda sta seduta su 1 V e va su e giù del picco scelto. Guadagno = 1 + Rf ÷ Rg.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="result" aria-label="L’uscita" aria-live="polite" aria-atomic="true">
+        <h2 class="section-label" id="result-label">All’uscita, dalla massa</h2>
+        <output id="big" data-volts="0">0 V</output>
+        <p id="calculation"></p>
+        <p id="state" class="state-message"></p>
+      </section>
+
+      <section class="scope" id="scope" aria-labelledby="scope-title" hidden>
+        <h2 id="scope-title">Ingresso e uscita sull’oscilloscopio</h2>
+        <svg viewBox="0 0 320 200" role="img" aria-labelledby="scope-svg-title scope-description">
+          <title id="scope-svg-title">Oscilloscopio a due canali: ingresso e uscita, da 0 a 12 volt, in 2 millisecondi</title>
+          <desc id="scope-description"></desc>
+          <rect class="scope-screen" x="2" y="2" width="316" height="196" rx="12"/>
+          <path class="grid" d="M50 20 V172 M115 20 V172 M180 20 V172 M245 20 V172 M310 20 V172 M50 20 H310 M50 58 H310 M50 96 H310 M50 134 H310 M50 172 H310"/>
+          <path class="limit" d="M50 39 H310"/>
+          <text x="45" y="24" text-anchor="end">12 V</text><text x="45" y="100" text-anchor="end">6</text><text x="45" y="176" text-anchor="end">0</text>
+          <text x="306" y="35" text-anchor="end">10,5 V: più su non va</text>
+          <path id="trace-in"/><path id="trace-out"/>
+          <circle id="pen-in" class="pen" r="3" cx="50" cy="160"/><circle id="pen-out" class="pen" r="3.4" cx="50" cy="100"/>
+          <text x="50" y="190">0</text><text x="180" y="190" text-anchor="middle">1 ms</text><text x="310" y="190" text-anchor="end">2 ms</text>
+        </svg>
+        <div class="scope-legend"><span><i style="background:var(--trace-in)"></i>ingresso, sul +</span><span><i style="background:var(--trace)"></i>uscita</span></div>
+        <p class="hint" style="margin-top:8px">Al rallentatore: 2 ms veri durano 2,4 s. Con «Riduci movimento» la traccia sta ferma.</p>
+      </section>
+
+      <section class="analogy" aria-labelledby="lever-title">
+        <h2 id="lever-title">Come una leva incernierata a terra</h2>
+        <svg viewBox="0 0 360 140" role="img" aria-labelledby="lever-svg-title">
+          <title id="lever-svg-title">Una leva con il perno a terra: il dito spinge vicino al perno, la punta si muove molto di più</title>
+          <path class="wire" d="M30 120 L330 40"/>
+          <circle cx="30" cy="120" r="7" fill="var(--wire)"/><path class="wire" d="M18 132 H42"/>
+          <path class="flow-arrow" d="M86 140 V113 M80 120 L86 112 L92 120"/>
+          <path class="flow-arrow" d="M330 70 V36 M324 44 L330 34 L336 44"/>
+          <text x="40" y="138" style="font-size:12px">massa</text><text x="96" y="132" style="font-size:12px">il −, a Rg ÷ (Rf + Rg)</text>
+          <text x="318" y="86" text-anchor="end" style="font-size:12px">l’uscita</text>
+        </svg>
+        <p>Rf e Rg sono una leva lunga Rf + Rg con il perno sulla massa. Il meno sta vicino al perno, a un pezzo lungo Rg. L’operazionale alza la punta, l’uscita, finché il meno non arriva all’altezza del più. La punta si muove tante volte di più quanto la leva è più lunga del pezzo: 1 + Rf ÷ Rg.</p>
+        <p>Il comparatore è la leva senza perno: niente ritorno, e il minimo spostamento la manda a fine corsa.</p>
+      </section>
+
+      <section class="trap" aria-labelledby="trap-title">
+        <h2 id="trap-title">Non arriva ai 12 V</h2>
+        <p>Il LM358 alimentato a 12 V in alto si ferma a circa 10,5 V; in basso arriva quasi a zero. Chi aspetta 12 V in uscita crede che sia rotto, e non lo è. Esistono operazionali «rail-to-rail» che arrivano fino in cima: si sceglie dal foglio tecnico.</p>
+        <p>Anche gli ingressi hanno un limite: per il LM358 da zero fino a circa 1,5 V sotto l’alimentazione. E gli ingressi non vanno lasciati appesi: senza una strada verso una tensione decisa, l’uscita fa quello che vuole.</p>
+        <p>Il comparatore fatto con un operazionale ha un altro difetto: se il sensore trema proprio sulla soglia, il LED trema con lui. Nei circuiti veri si aggiunge un po’ di ritorno sul più, l’isteresi, perché scatti in modo deciso.</p>
+      </section>
+
+      <a class="lab-link" href="op-amp-faults.html"><span>Guasti con l’operazionale<small>La retroazione aperta, Rg interrotta, la resistenza sbagliata, l’alimentazione e l’ingresso staccati.</small></span><span aria-hidden="true">→</span></a>
+      <aside class="repair" aria-labelledby="repair-title">
+        <h2 id="repair-title">Per ripararlo</h2>
+        <p>Prima l’alimentazione, sui piedini del chip: 8 e 4. Poi il segnale sul più, con l’oscilloscopio. Poi la prova più utile: in un amplificatore sano il meno sta alla tensione del più, a pochi millivolt. Se fra più e meno ci sono volt, l’uscita è incollata in un estremo e la retroazione non funziona.</p>
+        <p>Il guadagno si controlla dividendo il picco-picco dell’uscita per quello dell’ingresso. Il tester in continua, su un’onda da 1 kHz, legge solo la media.</p>
+      </aside>
+    </main>
+
+    <nav class="page-nav" aria-label="Le altre schede">
+      <a href="pwm.html" rel="prev"><span>Scheda precedente</span>← PWM</a>
+      <a href="crystal.html" rel="next"><span>Scheda successiva</span>Quarzo →</a>
+    </nav>
+  </div>
+  <script>
+    (() => {
+      'use strict';
+      const VCC = 12, HIGH = VCC - 1.5, LOW = .005, AOL = 1e5, VREF = 12 * 10 / 40, LED_VF = 2, RLED = 1000;
+      const RG = 10e3, OFFSET = 1, FREQ = 1000, SAMPLES = 200;
+      const clamp = v => Math.min(HIGH, Math.max(LOW, v));
+      // Comparatore: l'uscita è la differenza per centomila, tagliata fra 5 mV e 10,5 V.
+      window.comparator = sensor => {
+        const vout = clamp(AOL * (sensor - VREF));
+        const iled = Math.max(0, (vout - LED_VF) / RLED);
+        return {vout, vminus: VREF, diff: sensor - VREF, iled, ledOn: iled > 1e-4};
+      };
+      // Amplificatore non invertente ideale: uscita = (1 + Rf/Rg) · ingresso, tagliata dagli stessi limiti.
+      window.amplifier = (rf, peak) => {
+        const gain = 1 + rf / RG;
+        const input = Array.from({length: SAMPLES}, (_, i) => OFFSET + peak * Math.sin(2 * Math.PI * FREQ * i / SAMPLES * 2 / FREQ));
+        const output = input.map(v => clamp(gain * v));
+        const max = Math.max(...output), min = Math.min(...output);
+        return {gain, input, output, max, min, pp: max - min, clipped: gain * (OFFSET + peak) > HIGH};
+      };
+
+      const $ = id => document.getElementById(id);
+      const two = new Intl.NumberFormat('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      const one = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 1});
+      const volts = v => `${two.format(Math.abs(v) < .005 ? 0 : v)} V`;
+      let mode = 'comparator', traces = null, frame = null, start = null;
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const X = i => 50 + i / (SAMPLES - 1) * 260, Y = v => 172 - v / 12 * 152;
+      const path = arr => arr.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ');
+
+      function showComparator() {
+        const s = Number($('sensor').value), r = window.comparator(s);
+        $('sensor-value').textContent = volts(s); $('sensor').setAttribute('aria-valuetext', volts(s));
+        $('big').textContent = volts(r.vout);
+        Object.assign($('big').dataset, {volts: String(r.vout), led: String(r.ledOn), iled: String(r.iled)});
+        $('comp-plus-label').textContent = volts(s); $('comp-out-label').textContent = volts(r.vout);
+        $('calculation').textContent = `Più ${volts(s)}, meno ${volts(VREF)}: differenza ${r.diff >= 0 ? '+' : '−'}${one.format(Math.abs(r.diff) * 1000)} mV, per centomila.`;
+        $('state').textContent = r.ledOn
+          ? `Il più è sopra il meno: l’uscita va in alto, ${volts(r.vout)}, e il LED si accende con ${one.format(r.iled * 1000)} mA.`
+          : 'Il più è sotto il meno (o uguale): l’uscita sta in basso e il LED è spento.';
+        $('comp-led-glow').setAttribute('opacity', r.ledOn ? '.35' : '0');
+        $('comp-led').style.fill = r.ledOn ? '#ed3b2e' : 'var(--surface)';
+      }
+      function showAmplifier() {
+        const rf = Number($('rf').value) * 1000, peak = Number($('amp').value), r = window.amplifier(rf, peak);
+        $('rf-value').textContent = `${rf / 1000} kΩ`; $('rf').setAttribute('aria-valuetext', `${rf / 1000} kΩ`);
+        $('amp-value').textContent = volts(peak); $('amp').setAttribute('aria-valuetext', volts(peak));
+        $('rf-label').textContent = rf ? `Rf ${rf / 1000} kΩ` : 'Rf 0 Ω, un filo';
+        $('big').textContent = `${two.format(r.pp)} V`;
+        Object.assign($('big').dataset, {volts: String(r.pp), gain: String(r.gain), max: String(r.max), min: String(r.min), clipped: String(r.clipped)});
+        $('calculation').textContent = `Guadagno 1 + ${one.format(rf / 1000)} ÷ 10 = ${two.format(r.gain)}. Ingresso ${two.format(2 * peak)} V picco-picco, uscita fra ${volts(r.min)} e ${volts(r.max)}.`;
+        $('state').textContent = r.clipped
+          ? `Tagliata in alto: l’uscita vorrebbe arrivare a ${volts(r.gain * (OFFSET + peak))}, ma il LM358 a 12 V si ferma a 10,5 V. La cima dell’onda diventa piatta: è la distorsione.`
+          : `L’onda esce uguale, solo ${two.format(r.gain)} volte più grande, anche la tensione su cui sta seduta.`;
+        traces = r;
+        $('trace-in').setAttribute('d', path(r.input)); $('trace-out').setAttribute('d', path(r.output));
+        $('scope-description').textContent = `Ingresso fra ${volts(OFFSET - peak)} e ${volts(OFFSET + peak)}; uscita fra ${volts(r.min)} e ${volts(r.max)}${r.clipped ? ', con la cima piatta' : ''}.`;
+        placePens(SAMPLES - 1);
+      }
+      function placePens(i) {
+        if (!traces) return;
+        $('pen-in').setAttribute('cx', X(i).toFixed(1)); $('pen-in').setAttribute('cy', Y(traces.input[i]).toFixed(1));
+        $('pen-out').setAttribute('cx', X(i).toFixed(1)); $('pen-out').setAttribute('cy', Y(traces.output[i]).toFixed(1));
+      }
+      // Le penne scorrono al rallentatore: 2 ms veri in 2,4 s. Ferme con «Riduci movimento» o pagina nascosta.
+      function tick(now) {
+        frame = null;
+        if (start === null) start = now;
+        placePens(Math.floor(((now - start) % 2400) / 2400 * SAMPLES));
+        schedule();
+      }
+      function schedule() { if (frame === null && mode === 'amplifier' && !motion.matches && !document.hidden) frame = requestAnimationFrame(tick); }
+      function stop() { if (frame !== null) cancelAnimationFrame(frame); frame = null; start = null; placePens(SAMPLES - 1); }
+      function update() {
+        const amp = mode === 'amplifier';
+        $('comp-circuit').toggleAttribute('hidden', amp); $('amp-circuit').toggleAttribute('hidden', !amp);
+        $('comp-controls').hidden = amp; $('amp-controls').hidden = !amp; $('scope').hidden = !amp;
+        document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+        $('big').dataset.mode = mode;
+        $('result-label').textContent = amp ? 'All’uscita, picco-picco' : 'All’uscita, dalla massa';
+        if (amp) showAmplifier(); else showComparator();
+        stop(); schedule();
+      }
+      window.setMode = m => { mode = m; update(); };
+      document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => window.setMode(b.dataset.mode)));
+      ['sensor', 'rf', 'amp'].forEach(id => $(id).addEventListener('input', update));
+      motion.addEventListener('change', update);
+      document.addEventListener('visibilitychange', update);
+      update();
+    })();
+  </script>
+</body>
+</html>

@@ -924,6 +924,45 @@ const cards = {
     { name: 'verdetto del quiz', fn: "quizVerdict('rg-open','rg-open') === 'Giusto!' && quizVerdict('ok','rg-open') === 'Non è questo.'", value: true },
     { name: 'movimento ridotto: ventola ferma all’angolo della velocità, nessun errore', reducedMotion: 'reduce', fn: "/rotate\\(58\\)/.test(document.getElementById('fan').getAttribute('transform'))", value: true },
   ],
+  // Operazionale, scheda: LM358 a 12 V, uscita fra 5 mV e 10,5 V. Conti a mano:
+  //   comparatore, meno a 12 × 10 ÷ 40 = 3 V: sensore 3,01 V → 10,5 V e LED con (10,5 − 2) ÷ 1 kΩ = 8,5 mA;
+  //   2,50 V → 5 mV; 3,00005 V → 100 000 × 50 µV = 5 V, la zona lineare è larga un decimo di millivolt;
+  //   amplificatore, Rf 47 kΩ, picco 0,2 V su 1 V: guadagno 5,7, uscita fra 4,56 e 6,84 V, 2,28 V picco-picco;
+  //   Rf 100 kΩ: guadagno 11, vorrebbe 13,2 V, tagliata a 10,5 V, in basso 8,8 V (1,7 V picco-picco).
+  'op-amp.html': [
+    { name: 'comparatore: 3,01 V → 10,5 V, LED a 8,5 mA', fn: `(${setRange('sensor', '3.01')}, (d => Math.abs(+d.volts - 10.5) < 1e-9 && d.led === 'true' && Math.abs(+d.iled - 0.0085) < 1e-9 && /10,50 V/.test(document.getElementById('big').textContent))(document.getElementById('big').dataset))`, value: true },
+    { name: 'comparatore: 2,50 V → 5 mV, LED spento', fn: `(${setRange('sensor', '2.5')}, (d => Math.abs(+d.volts - 0.005) < 1e-9 && d.led === 'false')(document.getElementById('big').dataset))`, value: true },
+    { name: 'comparatore: 50 µV sopra la soglia → 5 V, a metà', fn: "comparator(3.00005).vout", value: 5, tol: 1e-6 },
+    { name: 'amplificatore: guadagno 5,7, uscita fra 4,56 e 6,84 V', fn: "(setMode('amplifier'), (d => Math.abs(+d.gain - 5.7) < 1e-9 && Math.abs(+d.min - 4.56) < 1e-9 && Math.abs(+d.max - 6.84) < 1e-9 && Math.abs(+d.volts - 2.28) < 1e-9 && d.clipped === 'false')(document.getElementById('big').dataset))", value: true },
+    { name: 'amplificatore: Rf 100 kΩ → guadagno 11, tagliata a 10,5 V', fn: `(setMode('amplifier'), ${setRange('rf', 100)}, (d => Math.abs(+d.gain - 11) < 1e-9 && Math.abs(+d.max - 10.5) < 1e-9 && Math.abs(+d.min - 8.8) < 1e-9 && d.clipped === 'true' && /Tagliata in alto/.test(document.getElementById('state').textContent))(document.getElementById('big').dataset))`, value: true },
+    { name: 'amplificatore: Rf 0 e picco 1 V → guadagno 1, da 5 mV a 2 V', fn: "(a => a.gain === 1 && Math.abs(a.min - 0.005) < 1e-9 && Math.abs(a.max - 2) < 1e-9)(amplifier(0, 1))", value: true },
+    { name: 'oscilloscopio: la traccia d’uscita tocca 6,84 V sulla scala 0–12 V', fn: "(setMode('amplifier'), (d => d.match(/L/g).length === 199 && Math.min(...d.match(/[\\d.]+ ([\\d.]+)/g).map(p => +p.split(' ')[1])) === +(172 - 6.84 / 12 * 152).toFixed(1))(document.getElementById('trace-out').getAttribute('d')))", value: true },
+    { name: 'movimento ridotto: le penne stanno ferme in fondo alla traccia', reducedMotion: 'reduce', fn: "(setMode('amplifier'), document.getElementById('pen-out').getAttribute('cx') === '310.0')", value: true },
+  ],
+  // Laboratorio dell'operazionale: LM358 (A 100 000, uscita 10 Ω, fino a 12 − 1,5 V, giù a 5 mV, 30 nA che escono
+  // dagli ingressi, 17 kΩ di consumo), generatore 1 V + 0,2 V a 1 kHz con 50 Ω, 100 kΩ sul più, Rg 10 kΩ, Rf 47 kΩ
+  // (sbagliata 22 kΩ), carico 10 kΩ. Riferimento in Python (analisi nodale, tester 10 MΩ, media di 200 istanti;
+  // oscilloscopio 1 MΩ), controllato a mano sul sano: 5,7 × 0,9995 − 30 nA × 47 kΩ = 5,6957, meno il guadagno finito:
+  //   sano: 8 → 12,0000, generatore 0,9995, più 0,9995, uscita 5,6954, fra + e − 0,0001; uscita 2,2787 Vpp;
+  //   Rf aperta: uscita 10,4895 (10,5 × 10 000 ÷ 10 010), meno 0,0003, fra + e − 0,9982;
+  //   Rg aperta: uscita 0,9981, 0,3998 Vpp; Rf 22 kΩ: uscita 3,1976, 1,2793 Vpp;
+  //   senza alimentazione: 8 → 0, uscita 0, fra + e − 0,9986; ingresso staccato: generatore 1,0000, più 0,0030, uscita 0,0157.
+  'op-amp-faults.html': [
+    { name: 'sano: uscita 5,6954 V, il meno segue il più', fn: "Math.abs(measure(5, 6, 'ok') - 5.6954) < 0.0002 && Math.abs(measure(3, 4, 'ok')) < 0.0005 && Math.abs(measure(1, 6, 'ok') - 12) < 0.001", value: true },
+    { name: 'sano: oscilloscopio sull’uscita, 2,2787 V picco-picco a 1 kHz', fn: "(setProbes(5, 6), Math.abs(+document.getElementById('pp').dataset.volts - 2.2787) < 0.0005 && document.getElementById('freq').dataset.hz === '1000')", value: true },
+    { name: 'Rf aperta: uscita incollata a 10,4895 V, fra + e − 0,9982 V', fn: "Math.abs(measure(5, 6, 'rf-open') - 10.4895) < 0.0005 && Math.abs(measure(3, 4, 'rf-open') - 0.9982) < 0.0005 && Math.abs(measure(4, 6, 'rf-open')) < 0.001", value: true },
+    { name: 'Rf aperta: l’uscita è piatta', fn: "(s => Math.max(...s) - Math.min(...s) < 1e-6)(scopeTrace(5, 'rf-open'))", value: true },
+    { name: 'Rg aperta: guadagno 1, uscita 0,9981 V e 0,3998 Vpp', fn: "Math.abs(measure(5, 6, 'rg-open') - 0.9981) < 0.0005 && (s => Math.abs(Math.max(...s) - Math.min(...s) - 0.3998) < 0.0005)(scopeTrace(5, 'rg-open'))", value: true },
+    { name: 'Rf 22 kΩ: uscita 3,1976 V e 1,2793 Vpp, il meno segue il più', fn: "Math.abs(measure(5, 6, 'rf-wrong') - 3.1976) < 0.0005 && (s => Math.abs(Math.max(...s) - Math.min(...s) - 1.2793) < 0.0005)(scopeTrace(5, 'rf-wrong')) && Math.abs(measure(3, 4, 'rf-wrong')) < 0.0005", value: true },
+    { name: 'senza alimentazione: piedino 8 e uscita a zero, il segnale c’è sul più', fn: "Math.abs(measure(1, 6, 'no-supply')) < 0.001 && Math.abs(measure(5, 6, 'no-supply')) < 0.001 && (s => Math.abs(Math.max(...s) - Math.min(...s) - 0.3998) < 0.0005)(scopeTrace(3, 'no-supply'))", value: true },
+    { name: 'ingresso staccato: l’onda c’è sul 2 e non sul 3, uscita 16 mV', fn: "Math.abs(measure(3, 6, 'input-open') - 0.0030) < 0.0002 && Math.abs(measure(5, 6, 'input-open') - 0.0157) < 0.0005 && Math.abs(measure(2, 6, 'input-open') - 1) < 0.0005 && (s => Math.max(...s) - Math.min(...s) > 0.39)(scopeTrace(2, 'input-open')) && (s => Math.max(...s) - Math.min(...s) < 1e-4)(scopeTrace(3, 'input-open'))", value: true },
+    { name: 'pagina: tabella, Rf aperta, uscita e fra + e − evidenziate, alimentazione no', fn: "(setFault('rf-open'), document.querySelector('[data-key=vout]').classList.contains('evidence') && document.querySelector('[data-key=vdiff]').classList.contains('evidence') && !document.querySelector('[data-key=vsup]').classList.contains('changed'))", value: true },
+    { name: 'pagina: il segno del guasto si vede fuori dal quiz', fn: "(setFault('input-open'), document.getElementById('connector-link').hasAttribute('hidden')) && (setFault('rf-open'), !document.getElementById('rf-cut').hasAttribute('hidden'))", value: true },
+    { name: 'quiz: niente segni del guasto né traccia del sano; tornano dopo «Verifica»', fn: "(Math.random = () => 2.5 / 6, document.getElementById('quiz').click(), window.quizFault === 'rg-open' && document.getElementById('rg-cut').hasAttribute('hidden') && document.getElementById('scope-ghost').getAttribute('d') === '' && document.getElementById('key-table').hidden && /strumenti/.test(document.getElementById('observed').textContent) && (document.getElementById('verify').click(), !document.getElementById('rg-cut').hasAttribute('hidden') && document.getElementById('scope-ghost').getAttribute('d').length > 100))", value: true },
+    { name: 'quiz: Rf 22 kΩ non si legge sull’etichetta finché non si verifica', fn: "(Math.random = () => 3.5 / 6, document.getElementById('quiz').click(), window.quizFault === 'rf-wrong' && /47 kΩ/.test(document.getElementById('rf-label').textContent) && (document.getElementById('verify').click(), /22 kΩ/.test(document.getElementById('rf-label').textContent)))", value: true },
+    { name: 'quiz: ogni misura riporta anche l’oscilloscopio', fn: "(document.getElementById('quiz').click(), window.setProbes(3, 6), document.querySelectorAll('#measurement-log li').length === 2 && /oscilloscopio sul 3/.test(document.getElementById('measurement-log').textContent))", value: true },
+    { name: 'pagina: indovina il guasto pesca un guasto', fn: "(document.getElementById('quiz').click(), typeof window.quizFault === 'string' && window.quizFault.length > 1)", value: true },
+  ],
 };
 
 (async () => {
