@@ -219,6 +219,32 @@
     #quiz-result { font-weight: 650; }
     details { margin-top: 22px; font-size: 14px; color: var(--muted); }
     summary { cursor: pointer; min-height: 44px; color: var(--accent); }
+    /* tour:start · Giro guidato, uguale in ogni laboratorio. */
+    .tour-open { width: 100%; margin-bottom: 14px; font-weight: 650; }
+    #tour { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; padding: 0 8px calc(8px + env(safe-area-inset-bottom)); pointer-events: none; }
+    #tour[hidden] { display: none; }
+    body.tour-on { padding-bottom: 46vh; }
+    .tour-card { pointer-events: auto; width: 100%; max-width: 464px; max-height: 56vh; overflow: auto; background: var(--surface); border: 2px solid var(--accent); border-radius: var(--radius); padding: 12px 14px; box-shadow: 0 -6px 24px rgba(0, 0, 0, .22); }
+    .tour-head { display: flex; align-items: center; gap: 10px; }
+    .tour-head h2 { margin: 0; flex: 1; font-size: 16px; line-height: 1.25; }
+    .tour-head h2 span { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+    .tour-head button { min-width: 44px; }
+    .tour-clock { width: 44px; height: 44px; flex: none; padding: 0; border: 0; background: none; }
+    .tour-clock circle { fill: none; stroke-width: 4; }
+    .tour-clock .track { stroke: var(--track); }
+    .tour-clock .hand { stroke: var(--current); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+    .tour-clock text { font-size: 14px; font-weight: 750; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+    .tour-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 8px; }
+    .tour-tiles div { min-width: 0; padding: 5px 8px; border-radius: 9px; background: var(--current-soft); }
+    .tour-tiles b { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .tour-tiles span { font-size: 16px; font-weight: 750; white-space: nowrap; }
+    #tour-text { margin: 0; font-size: 15px; line-height: 1.45; }
+    .tour-actions { display: flex; gap: 6px; margin-top: 10px; }
+    .tour-actions button { flex: 1; }
+    #tour-glow { fill: none; stroke: var(--current); stroke-width: 16; stroke-linecap: round; opacity: .3; pointer-events: none; }
+    @media (prefers-reduced-motion: no-preference) { #tour-glow { animation: tour-pulse 1.4s ease-in-out infinite; } }
+    @keyframes tour-pulse { 50% { opacity: .12; } }
+    /* tour:end */
   </style>
 </head>
 <body>
@@ -268,6 +294,7 @@
             <path id="resistor-path" d="M88 252 V320" fill="none"/>
             <path id="led-path" d="M88 354 V410" fill="none"/>
             <g id="supply-arrows" aria-hidden="true"></g><g id="resistor-arrows" aria-hidden="true"></g><g id="led-arrows" aria-hidden="true"></g>
+            <path id="tour-glow" hidden/>
             <g class="node" data-node="1" role="button" tabindex="0" aria-label="Punto 1: positivo, 9 volt"><circle cx="88" cy="40" r="22"/><text x="88" y="40">1</text></g>
             <text class="value" x="128" y="45">+ · 9 V</text>
             <g class="node" data-node="2" role="button" tabindex="0" aria-label="Punto 2: dopo l’interruttore"><circle cx="88" cy="166" r="22"/><text x="88" y="166">2</text></g>
@@ -279,6 +306,7 @@
           </svg>
           <div class="controls">
             <button type="button" id="switch" class="switch-button" data-on="1" aria-pressed="true">Interruttore chiuso · apri</button>
+            <button type="button" id="tour-open" class="tour-open">Giro guidato · perché questi numeri</button>
             <div class="control" id="fault-control">
               <label for="fault">Il pezzo da rompere</label>
               <select id="fault">
@@ -352,6 +380,7 @@
           <p id="quiz-count" aria-live="polite">0 misure</p>
           <p class="small">La lettura iniziale conta. Aggiungi una misura scegliendo il nero, oppure cambiando l’interruttore.</p>
           <ol id="measurement-log" aria-label="Le tue misure"></ol>
+          <button type="button" id="tour-help" style="width:100%;margin-bottom:12px">Aiuto da casa · il giro guidato delle misure</button>
           <div id="guess-control"><label for="guess">Il colpevole è…</label><select id="guess"></select></div>
           <button type="button" id="verify" class="primary">Verifica</button>
           <p id="quiz-result" role="status" hidden></p>
@@ -405,6 +434,26 @@
       <a href="index.html"><span>Tutte le schede</span>Indice →</a>
     </nav>
   </div>
+  <!-- tour:start -->
+  <div id="tour" hidden>
+    <section class="tour-card" aria-labelledby="tour-title">
+      <div class="tour-head">
+        <button type="button" class="tour-clock" id="tour-clock" aria-label="Pausa">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><circle class="track" cx="20" cy="20" r="16"/><circle class="hand" id="tour-hand" cx="20" cy="20" r="16"/><text id="tour-number" x="20" y="20">1</text></svg>
+        </button>
+        <h2 id="tour-title" aria-live="polite"><span id="tour-count"></span><em id="tour-name" style="font-style:normal"></em></h2>
+        <button type="button" id="tour-close" aria-label="Chiudi il giro guidato">✕</button>
+      </div>
+      <div class="tour-tiles">
+        <div><b>Volt</b><span id="tour-volts"></span></div>
+        <div><b>Ampere</b><span id="tour-amps"></span></div>
+        <div><b>Ohm</b><span id="tour-ohms"></span></div>
+      </div>
+      <p id="tour-text" aria-live="polite"></p>
+      <div class="tour-actions"><button type="button" id="tour-prev">◀ Indietro</button><button type="button" id="tour-next" class="primary">Avanti ▶</button></div>
+    </section>
+  </div>
+  <!-- tour:end -->
   <script>
     (() => {
       'use strict';
@@ -654,18 +703,166 @@
         records.push({red, black, on: switchOn, value: Number($('big').dataset.volts), healthy: window.measure(red, black, 'ok', switchOn)});
         renderLog();
       }
+
+      // tour:start · Giro guidato. Il motore è uguale in ogni laboratorio; la pagina fornisce tourSteps() e tourApply(step).
+      const tour = (() => {
+        const RING = 2 * Math.PI * 16;
+        let steps = [], index = 0, active = false, playing = false, elapsed = 0, last = null, frame = null;
+        $('tour-hand').style.strokeDasharray = String(RING);
+        const duration = () => 3000 + 50 * steps[index].text.length;
+        const drawClock = () => { $('tour-hand').style.strokeDashoffset = String(RING * (1 - Math.min(1, elapsed / duration()))); };
+        function tick(time) {
+          frame = null;
+          if (!active || !playing) return;
+          if (last !== null) elapsed += Math.min(time - last, 100);
+          last = time; drawClock();
+          if (elapsed >= duration()) {
+            if (index < steps.length - 1) return show(index + 1);
+            playing = false; return renderControls();
+          }
+          frame = requestAnimationFrame(tick);
+        }
+        function run() {
+          if (frame !== null) cancelAnimationFrame(frame);
+          frame = null; last = null;
+          if (active && playing && !document.hidden) frame = requestAnimationFrame(tick);
+        }
+        function renderControls() {
+          $('tour-clock').setAttribute('aria-label', playing ? 'Pausa' : 'Riprendi');
+          $('tour-clock').style.opacity = playing ? '1' : '.55';
+          $('tour-prev').disabled = index === 0;
+          $('tour-next').textContent = index === steps.length - 1 ? 'Chiudi' : 'Avanti ▶';
+        }
+        function centre(a) {
+          const c = document.querySelector(`[data-node="${a}"] circle`);
+          return [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))];
+        }
+        function show(i) {
+          index = Math.max(0, Math.min(steps.length - 1, i));
+          const step = steps[index];
+          tourApply(step);
+          $('tour-number').textContent = String(index + 1);
+          $('tour-count').textContent = `Passo ${index + 1} di ${steps.length}`;
+          $('tour-name').textContent = step.title;
+          $('tour-volts').textContent = step.volts; $('tour-amps').textContent = step.amps; $('tour-ohms').textContent = step.ohms;
+          $('tour-text').textContent = step.text;
+          const glow = $('tour-glow');
+          const [x1, y1] = centre(step.red), [x2, y2] = centre(step.black);
+          glow.setAttribute('d', step.glow || `M${x1} ${y1} L${x2} ${y2}`);
+          glow.toggleAttribute('hidden', step.red === step.black);
+          elapsed = 0; drawClock(); renderControls(); run();
+          // Il tratto misurato al centro dello spazio libero sopra il pannello.
+          const box = glow.getBoundingClientRect(), free = window.innerHeight - $('tour').firstElementChild.getBoundingClientRect().height;
+          const shift = box.top + box.height / 2 - free / 2;
+          if (Math.abs(shift) > 24) window.scrollBy({top: shift, behavior: motionPreference.matches ? 'instant' : 'smooth'});
+        }
+        function open(autoplay = !motionPreference.matches) {
+          steps = tourSteps(); active = true; playing = Boolean(autoplay);
+          $('tour').hidden = false; document.body.classList.add('tour-on');
+          show(0);
+        }
+        function close() {
+          if (!active) return;
+          active = false; playing = false; run();
+          $('tour').hidden = true; document.body.classList.remove('tour-on'); $('tour-glow').setAttribute('hidden', '');
+        }
+        // Dopo un cambio di guasto o di comando: stessi passi, numeri nuovi.
+        function refresh() { if (active) { steps = tourSteps(); show(index); } }
+        $('tour-clock').addEventListener('click', () => { playing = !playing; renderControls(); run(); });
+        $('tour-close').addEventListener('click', close);
+        $('tour-prev').addEventListener('click', () => { playing = false; show(index - 1); });
+        $('tour-next').addEventListener('click', () => { if (index === steps.length - 1) return close(); playing = false; show(index + 1); });
+        document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+        document.addEventListener('visibilitychange', run);
+        return {open, close, refresh, show, state: () => ({active, playing, index, steps})};
+      })();
+      window.tour = tour;
+      // tour:end
+
+      // I passi del giro: ogni testo nasce dai numeri del risolutore, col tester collegato fra quei due punti.
+      // Nel quiz («aiuto da casa») il testo ragiona solo su ciò che il tester legge, senza nominare il guasto.
+      function tourSteps() {
+        const hidden = quizActive && !quizRevealed;
+        const closed = switchOn && fault !== 'switch-dead';
+        const R = fault === 'r-too-small' ? 47 : 470;
+        const ohm = x => x >= 1e6 ? `${number.format(x / 1e6)} MΩ` : x >= 1e3 ? `${number.format(x / 1e3)} kΩ` : `${number.format(x >= 100 ? Math.round(x) : x)} Ω`;
+        const amp = a => Math.abs(a) < 1e-7 ? '0 A' : current(a);
+        const tiny = v => Math.abs(v) < .05;
+        const at = (r, b) => { const s = solve(fault, switchOn, r, b); return {s, v: s.v[nodeNames[r - 1]] - s.v[nodeNames[b - 1]]}; };
+        const meterAmps = v => current(Math.abs(v) / METER);
+        const steps = [];
+        const add = (red, black, title, value, amps, ohms, text) => steps.push({red, black, title, volts: volts(value), amps: hidden ? '?' : amps, ohms: hidden ? '?' : ohms, text});
+        const free = solve(fault, switchOn), flowing = Math.abs(free.ir) > 1e-7;
+
+        const supply = at(1, 4);
+        add(1, 4, 'La pila · 1 → 4', supply.v, amp(free.ir), flowing ? ohm(9 / free.ir) : '∞',
+          hidden ? 'La pila tiene 9 V fra il + e la massa: è il dislivello di tutta la cascata, e c’è anche quando non passa corrente. I tratti che seguono se lo dividono: guarda chi se ne prende di più.'
+          : flowing ? `La pila tiene 9 V fra il + e la massa: è il dislivello di tutta la cascata. Spinge ${current(free.ir)} nel circuito, che per lei vale in tutto 9 V ÷ ${current(free.ir)} = ${ohm(9 / free.ir)}. I tratti che seguono si dividono questi 9 V.`
+          : 'La pila tiene 9 V fra il + e la massa anche se non passa corrente: il dislivello c’è, ma la strada è interrotta. Dove? Nel tratto che si tiene tutta la tensione.');
+
+        const sw = at(1, 2);
+        if (hidden) add(1, 2, 'L’interruttore · 1 → 2', sw.v, '', '', tiny(sw.v)
+          ? 'Zero volt: o il contatto è chiuso (un filo non trattiene tensione), o in questo ramo non passa corrente e la tensione sta tutta altrove. Da sola questa lettura non decide: servono i tratti dopo.'
+          : `Quasi tutta la tensione è qui: fra questi due punti la corrente non passa. Non sono 9 V tondi perché il tester da 10 MΩ fa passare ${meterAmps(sw.v)}, e il resto del circuito si tiene ${volts(9 - sw.v)}.`);
+        else if (!tiny(sw.v)) add(1, 2, 'L’interruttore · 1 → 2', sw.v, meterAmps(sw.v), 'aperto',
+          `Il contatto ${switchOn ? 'non chiude' : 'è aperto'}: è la diga. Ma non sono 9 V tondi: il tester da 10 MΩ fa da ponticello e lascia passare ${volts(sw.v)} ÷ 10 MΩ = ${meterAmps(sw.v)}. Con quel filo di corrente il LED sano si tiene ${volts(sw.s.v.led)}: qui restano ${volts(sw.v)}.`);
+        else if (!closed) add(1, 2, 'L’interruttore · 1 → 2', sw.v, '0 A', 'aperto',
+          'Il contatto è aperto, eppure leggi zero. Il tester legge solo se il resto del circuito lo collega alla massa: qui c’è una seconda interruzione più avanti, e il puntale nero resta appeso.');
+        else if (Math.abs(sw.s.isw) > 1e-7) add(1, 2, 'L’interruttore · 1 → 2', sw.v, amp(sw.s.isw), '0,01 Ω',
+          `Il contatto chiuso è un filo da 0,01 Ω. Ci passano ${current(sw.s.isw)}, ma V = R × I = 0,01 Ω × ${current(sw.s.isw)} fa ${voltFormat.format(Math.abs(sw.s.isw) * 10)} mV: sul display è zero. Un filo porta corrente senza trattenere tensione.`);
+        else add(1, 2, 'L’interruttore · 1 → 2', sw.v, '0 A', '0,01 Ω',
+          'Il contatto è chiuso, ma non passa corrente: senza corrente nemmeno un filo ha tensione. Zero qui non dice dov’è il guasto: l’interruzione è più avanti.');
+
+        const r = at(2, 3);
+        if (hidden) add(2, 3, 'La resistenza · 2 → 3', r.v, '', '', tiny(r.v)
+          ? 'Zero volt su una resistenza vuol dire zero corrente (I = V ÷ R): in questo ramo non passa niente. Qualcosa lo interrompe.'
+          : `Su una resistenza i volt dicono la corrente: I = V ÷ R. Se vale i 470 Ω stampati, ${volts(r.v)} ÷ 470 Ω = ${current(r.v / 470)}. Se invece è interrotta, questi volt li vede solo il tester. I volt non dicono se il valore è giusto: quello si misura in ohm, a circuito spento.`);
+        else if (fault === 'r-open') add(2, 3, 'La resistenza · 2 → 3', r.v, tiny(r.v) ? '0 A' : meterAmps(r.v), 'interrotta', tiny(r.v)
+          ? 'La resistenza è interrotta, ma leggi zero: l’interruttore aperto è una seconda interruzione e il tester non trova la strada verso il +. Chiudi l’interruttore e rimisura.'
+          : `La resistenza è interrotta: è la diga. Il tester la scavalca: al posto suo passano ${volts(r.v)} ÷ 10 MΩ = ${meterAmps(r.v)}. Con quel filo di corrente il LED sano si tiene ${volts(r.s.v.led)}: qui restano ${volts(r.v)}, non 9 V tondi.`);
+        else if (tiny(r.v)) add(2, 3, 'La resistenza · 2 → 3', r.v, '0 A', `${R} Ω`,
+          `Zero volt su ${R} Ω: per la legge di Ohm, I = V ÷ R = 0. La resistenza è sana ma ferma: qui non passa corrente, l’interruzione sta in un altro tratto.`);
+        else add(2, 3, 'La resistenza · 2 → 3', r.v, amp(r.s.ir), `${R} Ω`,
+          `Legge di Ohm: V = R × I. La resistenza vale ${R} Ω e ci passano ${current(r.s.ir)}: ${R} Ω × ${current(r.s.ir)} = ${volts(r.v)}. È lei che decide la corrente: (9 V − i volt del LED) ÷ ${R} Ω.${fault === 'r-too-small' ? ' Ma vale 47 Ω, non 470: la tensione è quasi la stessa, la corrente dieci volte tanto.' : ''}`);
+
+        const led = at(3, 4), conducting = Math.abs(led.s.iled) > 1e-4;
+        if (hidden) add(3, 4, 'Il LED · 3 → 4', led.v, '', '', tiny(led.v)
+          ? 'Zero volt: al LED non arriva tensione. Non è lui a trattenerla: l’interruzione è prima.'
+          : led.v > 2.6 ? `Un LED rosso che conduce non supera circa 2 V. Qui ce ne sono ${volts(led.v)}: la tensione arriva, ma lui non conduce. Interrotto o girato: i volt non li distinguono, serve la prova diodi a circuito spento.`
+          : 'Circa 2 V: è la tensione di un LED rosso che conduce, quindi la corrente passa. Se è spento o annerito, il problema è quanta ne passa: lo dice la resistenza.');
+        else if (conducting) add(3, 4, 'Il LED · 3 → 4', led.v, amp(led.s.iled), `≈ ${ohm(led.v / led.s.iled)}`,
+          `Il LED non segue la legge di Ohm: quando conduce si tiene circa 2 V, con poca o tanta corrente. Qui ${volts(led.v)} con ${current(led.s.iled)}${led.s.iled > .03 ? ': troppi. Oltre 30 mA brucia, e la colpa è di chi doveva limitare la corrente.' : `: fa luce. V ÷ I darebbe ${ohm(led.v / led.s.iled)}, ma è un numero che cambia con la corrente.`}`);
+        else if (tiny(led.v)) add(3, 4, 'Il LED · 3 → 4', led.v, '0 A', 'non conduce', ['led-open', 'led-reversed'].includes(fault)
+          ? 'Zero volt: con l’interruttore aperto al LED non arriva niente, e il suo guasto non si vede. Chiudi l’interruttore e rimisura.'
+          : 'Zero volt e zero corrente: al LED non arriva niente. Non è lui la diga: è sano, ma aspetta.');
+        else add(3, 4, 'Il LED · 3 → 4', led.v, '0 A', 'non conduce',
+          `Un LED che conduce non supera circa 2 V. Qui ce ne sono ${volts(led.v)} e non passa corrente: è lui la diga. ${fault === 'led-reversed' ? 'È montato al contrario: in quel verso non conduce.' : 'È interrotto dentro.'} Col voltmetro i due casi sono identici: li distingue la prova diodi, a circuito spento.`);
+
+        const sum = sw.v + r.v + led.v;
+        add(1, 4, 'La somma dei tratti', sum, amp(free.ir), '—',
+          `Somma dei tre tratti: ${volts(sw.v)} + ${volts(r.v)} + ${volts(led.v)} = ${volts(sum)}. ${Math.abs(sum - 9) < .06 ? 'Sono i 9 V della pila: i tratti se li dividono e niente si perde.' : tiny(sum) ? 'Fa zero: con due interruzioni in fila il tester non trova mai la strada per chiudere il circuito. Chiudi l’interruttore e rifai il giro.' : 'Non fa 9 V: ogni misura è fatta a parte, e dove il ramo è interrotto è il tester a chiudere il circuito, cambiandolo un poco.'}${hidden ? ' Ora tocca a te: quale tratto ha una tensione che da sano non avrebbe?' : ''}`);
+        if (!hidden) add(3, 4, `In breve · ${faultLabels[fault]}`, led.v, amp(free.iled), '—', $('fault-explanation').textContent);
+        return steps;
+      }
+      function tourApply(step) {
+        if (quizActive && !quizRevealed) helpUsed = true;
+        if (red !== step.red || black !== step.black) window.setProbes(step.red, step.black);
+      }
+      let helpUsed = false;
       window.setProbes = (r, b) => {
         checkProbe(r); checkProbe(b); red = r; black = b; nextProbe = 'red'; update(); recordMeasurement();
       };
       window.setSwitch = on => {
         const changed = switchOn !== Boolean(on); switchOn = Boolean(on); update(); if (changed) recordMeasurement();
+        tour.refresh();
       };
       function leaveQuiz() {
         quizActive = false; quizRevealed = false; window.quizFault = null;
         $('quiz-panel').hidden = true; $('quiz').hidden = false;
       }
-      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; update(); };
+      window.setFault = name => { checkFault(name); leaveQuiz(); fault = name; update(); tour.refresh(); };
       function selectProbe(color, point) {
+        tour.close();
         if (color === 'red') { red = point; nextProbe = 'black'; update(); }
         else { black = point; nextProbe = 'red'; update(); recordMeasurement(); }
       }
@@ -686,6 +883,7 @@
       $('fault').addEventListener('input', () => window.setFault($('fault').value));
       $('guess').innerHTML = $('fault').innerHTML;
       function startQuiz() {
+        tour.close(); helpUsed = false;
         quizActive = true; quizRevealed = false; records = [];
         fault = faultNames[Math.floor(Math.random() * faultNames.length)]; window.quizFault = fault;
         switchOn = true; red = 3; black = 4; nextProbe = 'red';
@@ -696,12 +894,16 @@
         $('big').scrollIntoView({block: 'center', behavior: 'instant'});
       }
       $('quiz').addEventListener('click', startQuiz); $('again').addEventListener('click', startQuiz);
+      $('tour-open').addEventListener('click', () => tour.open());
+      $('tour-help').addEventListener('click', () => tour.open());
       $('verify').addEventListener('click', () => {
+        tour.close();
         quizRevealed = true;
         const correct = $('guess').value === fault;
         const ambiguous = ['led-open', 'led-reversed'].includes(fault);
         const compatible = ambiguous && ['led-open', 'led-reversed'].includes($('guess').value);
         $('quiz-result').textContent = `${correct ? 'Giusto!' : compatible ? 'Diagnosi compatibile con le misure.' : 'Non è questo.'} Guasto estratto: ${faultLabels[fault]}. Le barre arancioni segnalano le letture che si scostano da sano di almeno 0,05 V.${fault === 'ok' ? ' Nessuno scarto: le misure sono compatibili con il circuito sano.' : ''}${ambiguous ? ' LED girato e LED interrotto danno le stesse tensioni: per distinguerli serve la prova diodi a circuito spento.' : ''}`;
+        if (helpUsed) $('quiz-result').textContent += ' Hai usato l’aiuto da casa.';
         $('quiz-result').hidden = false; $('again').hidden = false; $('verify').hidden = true; $('guess-control').hidden = true;
         update(); renderLog();
         // Ripeti le misure chiave con l’interruttore chiuso.
@@ -725,7 +927,7 @@
           $('quiz-evidence').hidden = false;
         }
       });
-      $('exit-quiz').addEventListener('click', () => { leaveQuiz(); update(); });
+      $('exit-quiz').addEventListener('click', () => { tour.close(); leaveQuiz(); update(); });
       motionPreference.addEventListener('change', syncAnimation);
       document.addEventListener('visibilitychange', syncAnimation);
       window.addEventListener('resize', drawLeads);

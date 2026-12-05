@@ -79,6 +79,18 @@ Lasciati come sono, perché dichiarati nella pagina o sotto l'1–3 %:
 - PNP, emettitore–base interrotto: stesso schema del transistor (il termine di trasporto resta), ma qui il collettore
   non va mai sopra la base e la corrente in gioco è 10⁻¹⁴ A: nessuna lettura cambia.
 
+## Giro guidato («aiuto da casa») ⬜
+
+Chiesto da Andrea il 2026-12-05: un giro che misura il circuito tratto per tratto e spiega perché ci sono quei volt,
+quegli ampere, quegli ohm, con un orologio che lo fa avanzare; richiamabile quando serve, anche nel quiz.
+
+- ✅ Prototipo nel laboratorio del LED (`led-faults.html`): pannello in basso, orologio che avanza da solo (tocco =
+  pausa), puntali che si spostano, tratto illuminato, tre caselle volt / ampere / ohm. I testi nascono dai numeri del
+  risolutore col tester collegato in quel tratto, in ogni guasto e a interruttore aperto o chiuso. Nel quiz («Aiuto da
+  casa») ragiona solo su ciò che il tester legge, non nomina il guasto, costa le sue misure e resta scritto nell'esito.
+  Il motore sta fra i segni `tour:start` / `tour:end`, uguale per ogni pagina; la pagina fornisce `tourSteps()`.
+- ⬜ Dopo lo sguardo di Andrea: gli altri 24 laboratori, poi le schede dei componenti.
+
 ## Guasti a catena (2026-12-05)
 
 Chiesti da Andrea: un pezzo rotto che ne fa saltare un altro. Si scrivono come tali («A catena: …»), con la causa e il
