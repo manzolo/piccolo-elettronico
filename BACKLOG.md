@@ -38,13 +38,46 @@ Dove siamo e dove dobbiamo arrivare. **In testa lo stato**, sotto il piano. Si a
   scelte prese da sole sono nel piano, sotto, e vanno riviste da lui. Rivista da Codex (29 punti, sotto). PDF e file
   unico della sezione 3 inviati il 2026-12-04.
 
-## Revisione dei guasti, laboratorio per laboratorio ⬜
+## Revisione dei guasti, laboratorio per laboratorio ✅ (2026-12-05)
 
 Chiesta da Andrea il 2026-12-05: ogni lettura di ogni guasto, in tutti i 25 laboratori, deve corrispondere alla
 fisica, un guasto alla volta (niente tensione dove c'è solo corrente e viceversa, «Al banco» e spiegazione d'accordo
-coi numeri, «da sano» davvero sano). Preparata la lettura completa di tutti i guasti; Codex si è fermato al limite
-d'uso dopo il primo punto (la temperatura in protezione termica, corretta). La finisce Claude, con un conto
-indipendente e un caso noto per ogni difetto.
+coi numeri, «da sano» davvero sano). Codex si è fermato dopo il primo punto (la temperatura in protezione termica);
+l'ha finita Claude: tutte le coppie di punti, in ogni stato dei comandi, rifatte con un conto a mano. Ogni difetto ha
+un caso noto in `tools/check.js` che fallisce sulla pagina di prima (759 casi).
+
+Difetti del modello, corretti:
+
+- ✅ Alimentatore completo: il tester da 10 MΩ non entrava nel circuito. Fra primario e secondario (1 → 3) leggeva
+  −8,89 V invece di −5,04; 1 → 4 dava 0,29 V invece di 1,52.
+- ✅ PNP, emettitore–collettore interrotto, e transistor, C–E interrotto: la giunzione di base restava con la sola
+  corrente di ricombinazione e leggeva più che da sana (0,84 e 0,75 V). Col collettore staccato porta la sola corrente
+  di base: 0,73 V il PNP, 0,65 V l'NPN, come col carico interrotto.
+- ✅ Transistor, B–E interrotta: dall'emettitore staccato usciva ancora corrente. Ora resta il solo diodo
+  base–collettore (collettore a 4,54 V col tester, erano 4,56).
+- ✅ 7805, uscita in corto: la riga dell'ondulazione in tabella diceva 0 V mentre l'oscilloscopio ne mostrava 0,08.
+
+Spiegazioni che non andavano d'accordo coi numeri, corrette: trasformatore (secondario interrotto col carico acceso),
+7805 (uscita in corto: media del tester), fusibile (saltato e misurato nel circuito: qualche centinaio di ohm, non OL),
+NTC e varistore (varistore in corto: anche i pezzi sani leggono basso), PWM (100 nF agli estremi della manopola),
+quarzo (68 pF: ampiezza con e senza sonda), buzzer (comando spento), MOSFET e PNP (carico interrotto a comando
+aperto: due interruzioni in fila), transistor (LED in corto: 32 mA, non 33).
+
+Senza difetti: resistenze, diodo, LED, condensatore, bobina, ponte, Zener, 555, operazionale, lampeggiatore, relè,
+fotoaccoppiatore, potenziometro, laboratorio del relè.
+
+Lasciati come sono, perché dichiarati nella pagina o sotto l'1–3 %:
+
+- Fusibile: l'uscita a vuoto si ferma a 15,5 V dopo cinque periodi; a regime salirebbe ancora un poco.
+- Gli «aperti» da 1 GΩ lasciano qualche centesimo di volt (fusibile 0,04 V~, altoparlante interrotto 0,02–0,05 V,
+  bobina interrotta 0,09 V col tester ai suoi capi).
+- 555 e lampeggiatore: scarica verso 0 V col piedino 7 a 0,1 V (tempo spento −2,5 %); tester sul condensatore con
+  R2 da 680 kΩ (dichiarato). Con una resistenza interrotta il condensatore resta a zero: le correnti di polarizzazione
+  di un 555 bipolare non sono modellate.
+- PWM, resistenza di gate interrotta: ai suoi capi il tester leggerebbe 7,19 V invece di 7,26.
+- Quarzo: la capacità dei puntali del tester non è contata (dichiarato).
+- PNP, emettitore–base interrotto: stesso schema del transistor (il termine di trasporto resta), ma qui il collettore
+  non va mai sopra la base e la corrente in gioco è 10⁻¹⁴ A: nessuna lettura cambia.
 
 ## Guasti a catena (2026-12-05)
 
