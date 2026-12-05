@@ -486,6 +486,7 @@
         <p style="margin-top:8px">Pezzi: fusibile 0,05 Ω (saltato: aperto); varistore 275 VAC, in ohm 10 GΩ perché la pila dell’ohmmetro sta molto sotto la sua soglia (in corto: 2,5 Ω; esploso: aperto); NTC 10 Ω a 25 °C, B = 3000 K, dissipazione 12 mW/K; primario 5 Ω; secondario 0,04 Ω; fra primario e secondario 1 TΩ. Carico 1,5 Ω.</p>
         <p style="margin-top:8px">A spina attaccata: trasformatore ideale 230 → 13 V a vuoto, con le resistenze del primario riportate al secondario (divise per il rapporto al quadrato); la temperatura della NTC si cerca per bisezione dove il calore che riceve (I² · R) è uguale a quello che cede all’aria. Il primario non si misura.</p>
         <p style="margin-top:8px">Ganci: solve(fault) dà lo stato a spina attaccata; ohms(a, b, fault) la resistenza; measure(red, black, fault, mode) con mode 'ohm' o 'ac' (NaN dove non si misura); look(fault) l’aspetto dei pezzi.</p>
+        <p style="margin-top:8px"><strong>Un guasto alla volta.</strong> Qui si rompe un solo pezzo per volta. Al banco se ne possono rompere più d’uno insieme, e allora le misure si mescolano: si trova il primo, si ripara, si rimisura e si cerca il successivo.</p>
       </details>
       <noscript><p>Attiva JavaScript per risolvere il circuito e usare gli strumenti. La pagina funziona anche senza connessione.</p></noscript>
     </main>

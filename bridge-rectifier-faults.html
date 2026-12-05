@@ -470,6 +470,7 @@
         <p style="margin-top:8px">Secondario: 12 V efficaci a 50 Hz con 0,5 Ω di avvolgimento; fusibile 0,1 Ω, ritardato da 1 A. Diodi di Shockley: IS = 10⁻⁸ A, N = 1,8. Elettrolitico 1000 µF con ESR 0,1 Ω; secco: 47 µF e 2 Ω. Carico 150 Ω.</p>
         <p style="margin-top:8px">Il fusibile si apre se la corrente efficace supera 2 A (il doppio della portata); allora si risimula col fusibile aperto. V⎓ è la media della differenza fra i puntali; V~ è il valore efficace vero (true-RMS) della sola parte alternata. Il voltmetro è nel circuito: 10 MΩ fra il rosso e il nero, e il circuito si risolve di nuovo per ogni coppia di puntali. Conta col fusibile saltato: il punto 2 resta appeso ai diodi, e i 10 MΩ lo tirano. L’oscilloscopio guarda la stessa soluzione: la sua sonda differenziale virtuale non carica altro.</p>
         <p style="margin-top:8px">Ganci: solve(fault, red, black) restituisce i campioni (senza puntali, senza voltmetro); measure(red, black, fault, mode) legge in 'dc' o 'ac'; rippleFreq(fault, red, black) dà 50 o 100 Hz; scopeGroundOk() dice se il nero è sulla massa.</p>
+        <p style="margin-top:8px"><strong>Un guasto alla volta.</strong> Qui si rompe un solo pezzo per volta. Al banco se ne possono rompere più d’uno insieme, e allora le misure si mescolano: si trova il primo, si ripara, si rimisura e si cerca il successivo.</p>
       </details>
       <noscript><p>Attiva JavaScript per risolvere il circuito e usare gli strumenti. La pagina funziona anche senza connessione.</p></noscript>
     </main>
